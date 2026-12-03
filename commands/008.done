@@ -1,0 +1,5 @@
+{
+  "scenario": "D03_start_without_spinning",
+  "ms": 2000,
+  "action": "wait"
+}

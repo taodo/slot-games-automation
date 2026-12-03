@@ -1,0 +1,16 @@
+[
+  {
+    "timestamp": "2026-11-25T02:22:46.166463+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "requestfailed",
+    "url": "https://sakura-neko.chalarm.co/sakura-neko/spin",
+    "failure": "net::ERR_INTERNET_DISCONNECTED"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:18.821050+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "requestfailed",
+    "url": "https://sakura-neko.chalarm.co/sakura-neko/spin",
+    "failure": "net::ERR_INTERNET_DISCONNECTED"
+  }
+]

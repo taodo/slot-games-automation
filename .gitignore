@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.env
+*.tmp
+
+# Large live run artifacts (~5 GB)
+evidence/network/auto-runs/
+evidence/screenshots/
+evidence/reports/
+results/*.png
+results/*.jpg
+results/*.jsonl

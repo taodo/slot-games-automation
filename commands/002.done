@@ -1,0 +1,5 @@
+{
+  "path": "evidence/screenshots/desktop-initial.png",
+  "action": "screenshot",
+  "scenario": "D01_initial_discovery"
+}

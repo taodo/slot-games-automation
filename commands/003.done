@@ -1,0 +1,5 @@
+{
+  "action": "click",
+  "scenario": "D02_open_demo",
+  "selector": "button:has-text(\"Play for free\")"
+}

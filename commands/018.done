@@ -1,0 +1,5 @@
+{
+  "path": "evidence/rules/rules-01.png",
+  "action": "screenshot",
+  "scenario": "D04_open_rules"
+}

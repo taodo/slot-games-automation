@@ -1,0 +1,5 @@
+{
+  "action": "wait",
+  "ms": 10000,
+  "scenario": "D02_open_demo"
+}

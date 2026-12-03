@@ -1,0 +1,32 @@
+{
+  "default_game": "fur-balls",
+  "games": {
+    "fur-balls": {
+      "name": "Fur Balls",
+      "provider": "pariplay",
+      "url": "https://www.gambl.com/games/pariplay/fur-balls",
+      "profile": "profiles/fur-balls.json"
+    },
+    "sakura-neko": {
+      "name": "Sakura Neko",
+      "provider": "naga-games",
+      "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+      "profile": "profiles/sakura-neko.json"
+    },
+    "gushers-gold": {
+      "name": "Gusher Gold",
+      "provider": "rival-powered",
+      "url": "https://www.gambl.com/games/rival-powered/gushers-gold"
+    },
+    "crazy-faces": {
+      "name": "Crazy Faces",
+      "provider": "espresso-games",
+      "url": "https://www.gambl.com/games/espresso-games/crazy-faces"
+    },
+    "karak-forge": {
+      "name": "Karak Forge",
+      "provider": "gaming1",
+      "url": "https://www.gambl.com/games/gaming1/karak-forge"
+    }
+  }
+}

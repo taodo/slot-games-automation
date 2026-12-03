@@ -1,0 +1,261 @@
+[
+  {
+    "id": "TC-01",
+    "scenario": "Cold host/demo loading",
+    "status": "PASS",
+    "detail": "Initial demo and Start reached; readiness distinguished from document load.",
+    "evidence": "evidence/screenshots/demo-first-launch.png"
+  },
+  {
+    "id": "TC-02",
+    "scenario": "Iframe/canvas discovery",
+    "status": "PASS",
+    "detail": "Cross-origin Cocos canvas identified.",
+    "evidence": "evidence/performance/cold-loaded.json"
+  },
+  {
+    "id": "TC-03",
+    "scenario": "Rules/paytable discovery and capture",
+    "status": "PASS",
+    "detail": "Both tabs and scrollable sections captured; pre-rules restart deviation disclosed.",
+    "evidence": "evidence/rules/rules-top.png"
+  },
+  {
+    "id": "TC-04",
+    "scenario": "Normal spin lifecycle",
+    "status": "PASS",
+    "detail": "Spin, cascades and return to idle observed.",
+    "evidence": "evidence/screenshots/normal-spin-settled.png"
+  },
+  {
+    "id": "TC-05",
+    "scenario": "Rapid double-click",
+    "status": "PASS",
+    "detail": "One 0.20 debit in one double-click sample; final award 4.52 reconciled.",
+    "evidence": "evidence/screenshots/viewport-small-mobile.png"
+  },
+  {
+    "id": "TC-06",
+    "scenario": "Active-round bet adjustment",
+    "status": "PASS",
+    "detail": "Plus input during active round did not change 0.20 accepted bet.",
+    "evidence": "evidence/screenshots/active-controls.png"
+  },
+  {
+    "id": "TC-07",
+    "scenario": "Minimum bet boundary",
+    "status": "PASS",
+    "detail": "Repeated decrement stayed at 0.20.",
+    "evidence": "evidence/screenshots/minimum-bet-boundary-repeat.png"
+  },
+  {
+    "id": "TC-08",
+    "scenario": "Maximum bet boundary",
+    "status": "PASS",
+    "detail": "Max Bet applied; subsequent plus input retained 40.00.",
+    "evidence": "evidence/screenshots/verified-max-bet-boundary.png"
+  },
+  {
+    "id": "TC-09",
+    "scenario": "Settled balance reconciliation",
+    "status": "PASS",
+    "detail": "Three initial round totals reconciled; no backend-ledger assertion.",
+    "evidence": "evidence/screenshots/normal-spin-settled.png"
+  },
+  {
+    "id": "TC-10",
+    "scenario": "Cascading transitions",
+    "status": "PASS",
+    "detail": "Winning-symbol removal, new symbols, additional awards and settlement observed visually.",
+    "evidence": "evidence/screenshots/third-round-later.png"
+  },
+  {
+    "id": "TC-11",
+    "scenario": "Cat multiplier presentation",
+    "status": "PASS",
+    "detail": "Main/bonus multiplier presentations observed; full arithmetic is separate.",
+    "evidence": "evidence/screenshots/bonus-cpu-4x.png"
+  },
+  {
+    "id": "TC-12",
+    "scenario": "Independent ways/multiplier payout calculation",
+    "status": "NOT_TESTED",
+    "detail": "No complete per-tumble symbol/outcome record; canvas screenshots are insufficient for an exhaustive arithmetic oracle.",
+    "evidence": ""
+  },
+  {
+    "id": "TC-13",
+    "scenario": "Idle menus and rules closure",
+    "status": "PASS",
+    "detail": "Game Info and menus opened and closed; bet dialog inspected.",
+    "evidence": "evidence/screenshots/game-menu-after-wait.png"
+  },
+  {
+    "id": "TC-14",
+    "scenario": "Menu input during active round",
+    "status": "PASS",
+    "detail": "Active input caused no observed round interruption; menu opened when idle.",
+    "evidence": "evidence/screenshots/active-controls.png"
+  },
+  {
+    "id": "TC-15",
+    "scenario": "Auto Spin start/stop",
+    "status": "PASS",
+    "detail": "Selected 10, observed counter 9, pressed Stop and returned to a normal spin control; no full 10-round run.",
+    "evidence": "evidence/screenshots/autoplay-active.png"
+  },
+  {
+    "id": "TC-16",
+    "scenario": "Turbo control and spin",
+    "status": "PASS",
+    "detail": "Turbo indicator enabled; subsequent spin and settlement observed. Exact speed improvement not measured.",
+    "evidence": "evidence/screenshots/turbo-enabled.png"
+  },
+  {
+    "id": "TC-17",
+    "scenario": "Buy Feature cost and deduction",
+    "status": "PASS",
+    "detail": "0.40 \u00d7 75 = 30.00 shown and deducted on confirmation.",
+    "evidence": "evidence/screenshots/bonus-entry.png"
+  },
+  {
+    "id": "TC-18",
+    "scenario": "Purchased free-spin entry",
+    "status": "PASS",
+    "detail": "Feature entered and remaining counter plus initial multiplier observed. Exact award splash was not captured.",
+    "evidence": "evidence/screenshots/repro2-bonus-before-interruption.png"
+  },
+  {
+    "id": "TC-19",
+    "scenario": "Uninterrupted bonus completion and total settlement",
+    "status": "NOT_TESTED",
+    "detail": "Both purchased feature sessions were interrupted for recovery validation within the timebox.",
+    "evidence": ""
+  },
+  {
+    "id": "TC-20",
+    "scenario": "Bonus retrigger",
+    "status": "NOT_TESTED",
+    "detail": "No verified retrigger occurred during observed feature windows; outcomes were not forced.",
+    "evidence": ""
+  },
+  {
+    "id": "TC-21",
+    "scenario": "Naturally triggered bonus",
+    "status": "NOT_TESTED",
+    "detail": "No natural base-game trigger was observed; only the permitted Buy Feature path was exercised.",
+    "evidence": ""
+  },
+  {
+    "id": "TC-22",
+    "scenario": "Tab switch during active round",
+    "status": "PASS",
+    "detail": "Two-second tab switch followed by a settled playable round.",
+    "evidence": "evidence/screenshots/normal-spin-settled.png"
+  },
+  {
+    "id": "TC-23",
+    "scenario": "Resize after active spin input",
+    "status": "PASS",
+    "detail": "Resized 1920\u00d71080 to 1366\u00d7768 200 ms after spin input; game continued and remained usable.",
+    "evidence": "evidence/screenshots/resize-during-turbo-round.png"
+  },
+  {
+    "id": "TC-24",
+    "scenario": "Refresh during active round",
+    "status": "FAIL",
+    "detail": "One active-round refresh attempt reopened a fresh demo at initial balance/default bet rather than the interrupted 40.00-bet state. Supporting interruption-recovery failure; exact refresh trigger not reproduced independently and backend settlement unknown.",
+    "evidence": "evidence/screenshots/refresh-final-recovery.png"
+  },
+  {
+    "id": "TC-25",
+    "scenario": "Brief offline interruption and recovery",
+    "status": "FAIL",
+    "detail": "BUG-001: bonus entitlement discarded after recovery in 2/2 attempts.",
+    "evidence": "evidence/screenshots/repro2-reset-base-game.png"
+  },
+  {
+    "id": "TC-26",
+    "scenario": "Viewport 1920\u00d71080",
+    "status": "PASS",
+    "detail": "Canvas fit inspected; portrait layout retained. Landscape usability recorded separately; no physical-device claim.",
+    "evidence": "evidence/screenshots/viewport-desktop.png"
+  },
+  {
+    "id": "TC-27",
+    "scenario": "Viewport 1366\u00d7768",
+    "status": "PASS",
+    "detail": "Canvas fit inspected; portrait layout retained. Landscape usability recorded separately; no physical-device claim.",
+    "evidence": "evidence/screenshots/viewport-laptop.png"
+  },
+  {
+    "id": "TC-28",
+    "scenario": "Viewport 320\u00d7568",
+    "status": "PASS",
+    "detail": "Canvas fit inspected; portrait layout retained. Landscape usability recorded separately; no physical-device claim.",
+    "evidence": "evidence/screenshots/viewport-small-mobile.png"
+  },
+  {
+    "id": "TC-29",
+    "scenario": "Viewport 375\u00d7667",
+    "status": "PASS",
+    "detail": "Canvas fit inspected; portrait layout retained. Landscape usability recorded separately; no physical-device claim.",
+    "evidence": "evidence/screenshots/viewport-iphone-se.png"
+  },
+  {
+    "id": "TC-30",
+    "scenario": "Viewport 360\u00d7800",
+    "status": "PASS",
+    "detail": "Canvas fit inspected; portrait layout retained. Landscape usability recorded separately; no physical-device claim.",
+    "evidence": "evidence/screenshots/viewport-android.png"
+  },
+  {
+    "id": "TC-31",
+    "scenario": "Viewport 393\u00d7852",
+    "status": "PASS",
+    "detail": "Canvas fit inspected; portrait layout retained. Landscape usability recorded separately; no physical-device claim.",
+    "evidence": "evidence/screenshots/viewport-modern-iphone.png"
+  },
+  {
+    "id": "TC-32",
+    "scenario": "Viewport 844\u00d7390",
+    "status": "PASS",
+    "detail": "Canvas fit inspected; portrait layout retained. Landscape usability recorded separately; no physical-device claim.",
+    "evidence": "evidence/screenshots/viewport-landscape.png"
+  },
+  {
+    "id": "TC-33",
+    "scenario": "Small-mobile menu/paytable",
+    "status": "PASS",
+    "detail": "Menu and paytable reachable at 320\u00d7568 using mouse input.",
+    "evidence": "evidence/screenshots/mobile-paytable.png"
+  },
+  {
+    "id": "TC-34",
+    "scenario": "Portrait/landscape and fullscreen transitions",
+    "status": "PASS",
+    "detail": "Rotated by resizing and opened/closed host overlay; Close ended demo. Preservation on Close not asserted.",
+    "evidence": "evidence/screenshots/host-small-mobile.png"
+  },
+  {
+    "id": "TC-35",
+    "scenario": "Cold/warm loading and resources",
+    "status": "PASS",
+    "detail": "Individual fresh-context and same-context warm samples captured; not a controlled benchmark.",
+    "evidence": "evidence/performance/cold-loaded.json"
+  },
+  {
+    "id": "TC-36",
+    "scenario": "Bounded CPU/animation observation",
+    "status": "PASS",
+    "detail": "Game-frame 4\u00d7 CPU command applied and reset; buffer reset and metrics captured. No production-performance defect inferred.",
+    "evidence": "evidence/performance/game-target-cpu-4x.json"
+  },
+  {
+    "id": "TC-37",
+    "scenario": "Heap and DOM across limited rounds",
+    "status": "PASS",
+    "detail": "Dedicated game-frame heap/DOM before, during and after three initiated rounds plus verified idle captured. No leak conclusion.",
+    "evidence": "evidence/performance/verified-idle-heap.json"
+  }
+]

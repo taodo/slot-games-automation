@@ -1,0 +1,5 @@
+{
+  "action": "screenshot",
+  "path": "evidence/screenshots/game-menu.png",
+  "scenario": "D04_open_rules"
+}

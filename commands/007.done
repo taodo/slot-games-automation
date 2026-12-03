@@ -1,0 +1,6 @@
+{
+  "scenario": "D03_start_without_spinning",
+  "x": 814,
+  "y": 634,
+  "action": "coordinate_click"
+}

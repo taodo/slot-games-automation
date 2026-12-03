@@ -1,0 +1,88 @@
+{
+  "generated_at": "2026-11-25T02:35:06.435962+00:00",
+  "summary": {
+    "planned": 37,
+    "executed": 33,
+    "passed": 31,
+    "failed": 2,
+    "not_tested": 4,
+    "pending": 0,
+    "confirmed_critical_major": 1,
+    "confirmed_minor_trivial": 0,
+    "suspected_issues": 1,
+    "optimization_opportunities": 1,
+    "host_page_issues": 0
+  },
+  "findings": [
+    {
+      "id": "BUG-001",
+      "classification": "CONFIRMED_BUG",
+      "severity_category": "Critical/Major",
+      "severity": "Major",
+      "title": "Network recovery discards purchased free spins and restarts the demo",
+      "owner": "embedded game demo / integration",
+      "attempts": 2,
+      "reproduced": 2,
+      "actual": "Seven and thirteen remaining free spins lost; both recoveries reset demo balance to 100000000.00.",
+      "expected": "Resume interrupted session according to in-game Disconnection rule.",
+      "evidence": [
+        "evidence/screenshots/repro2-reconnected.png",
+        "evidence/screenshots/repro2-reset-base-game.png",
+        "evidence/rules/rules-06.png",
+        "evidence/console/BUG-001-correlated-events.json"
+      ]
+    },
+    {
+      "id": "SUS-001",
+      "classification": "SUSPECTED_ISSUE",
+      "severity_category": null,
+      "title": "Unhandled isEGTD null-reference exception during demo reopen",
+      "occurrences": 1,
+      "exact_sequence_attempts": 1,
+      "impact": "No player-visible failure established; not a confirmed gameplay defect.",
+      "evidence": [
+        "evidence/console/events.jsonl"
+      ]
+    },
+    {
+      "id": "OPT-001",
+      "classification": "OPTIMIZATION_OPPORTUNITY",
+      "severity_category": null,
+      "title": "Small financial text and peripheral controls in portrait playfield at landscape viewport",
+      "impact": "Readability/targeting observation; intentional orientation layout not classified as a defect.",
+      "evidence": [
+        "evidence/screenshots/viewport-landscape.png"
+      ]
+    }
+  ],
+  "not_tested": [
+    {
+      "id": "TC-12",
+      "scenario": "Independent ways/multiplier payout calculation",
+      "status": "NOT_TESTED",
+      "detail": "No complete per-tumble symbol/outcome record; canvas screenshots are insufficient for an exhaustive arithmetic oracle.",
+      "evidence": ""
+    },
+    {
+      "id": "TC-19",
+      "scenario": "Uninterrupted bonus completion and total settlement",
+      "status": "NOT_TESTED",
+      "detail": "Both purchased feature sessions were interrupted for recovery validation within the timebox.",
+      "evidence": ""
+    },
+    {
+      "id": "TC-20",
+      "scenario": "Bonus retrigger",
+      "status": "NOT_TESTED",
+      "detail": "No verified retrigger occurred during observed feature windows; outcomes were not forced.",
+      "evidence": ""
+    },
+    {
+      "id": "TC-21",
+      "scenario": "Naturally triggered bonus",
+      "status": "NOT_TESTED",
+      "detail": "No natural base-game trigger was observed; only the permitted Buy Feature path was exercised.",
+      "evidence": ""
+    }
+  ]
+}

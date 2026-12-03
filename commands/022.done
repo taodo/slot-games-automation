@@ -1,0 +1,4 @@
+{
+  "scenario": "instrumentation_restart",
+  "action": "stop"
+}

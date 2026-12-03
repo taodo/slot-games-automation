@@ -1,0 +1,176 @@
+{
+  "https://sakura-neko.chalarm.co/client/player/authorize-game": {
+    "fields": [
+      "balance",
+      "freeSpins",
+      "isFun",
+      "baseBet",
+      "betSize",
+      "betLevel",
+      "totalWin",
+      "isFreeSpin",
+      "isGetFreeSpin",
+      "isLastFreeSpins",
+      "totalWinFreeSpin",
+      "excludeLog"
+    ],
+    "identifiers": [
+      "lastBetId"
+    ]
+  },
+  "https://sakura-neko.chalarm.co/sakura-neko/config": {
+    "fields": [
+      "value",
+      "default",
+      "baseBet",
+      "payTable",
+      "symbol",
+      "blockCode",
+      "blockType",
+      "blockLife",
+      "scatterIndex",
+      "wildIndex"
+    ]
+  },
+  "https://sakura-neko.chalarm.co/sakura-neko/spin": {
+    "fields": [
+      "betSize",
+      "betLevel",
+      "totalBet",
+      "updatedBalance",
+      "totalWinFreeSpin",
+      "totalWinMFS",
+      "freeSpins",
+      "isGetFreeSpin",
+      "isLastFreeSpins",
+      "totalWin",
+      "isStartFG",
+      "fsIndex",
+      "bonusBuyType",
+      "symbol",
+      "blockLife",
+      "blockType",
+      "blockCode",
+      "winlines",
+      "winAmount",
+      "currentMul",
+      "way",
+      "column"
+    ]
+  },
+  "https://sakura-neko.chalarm.co/sakura-neko/bets": {
+    "fields": [
+      "betSize",
+      "betLevel",
+      "amount",
+      "earn",
+      "endingBalance",
+      "isGetFreeSpin",
+      "totalWin",
+      "totalBet",
+      "updatedBalance",
+      "freeSpins"
+    ],
+    "identifiers": [
+      "id",
+      "parentBetId"
+    ]
+  },
+  "https://rgstorgs.stage.pariplaygames.com/client/loadgame": {
+    "fields": [
+      "Stakes",
+      "DefaultStake",
+      "AutoBetRounds",
+      "MaxAutoBetSpins",
+      "CurrencyCode",
+      "CurrencyMultiplier",
+      "VirtualCurrencyCode",
+      "GameVersion",
+      "GameName",
+      "GameCode",
+      "DebugMode",
+      "Rtp",
+      "GameTypeId",
+      "MultiStep",
+      "ErrCode",
+      "ErrType",
+      "UniqueErrorCode",
+      "FinancialMode",
+      "Balance",
+      "RealBalance",
+      "BonusBalance",
+      "RoundsLeft"
+    ],
+    "identifiers": []
+  },
+  "https://rgstorgs.stage.pariplaygames.com/client/PlaceBet": {
+    "fields": [
+      "Lines",
+      "Stake",
+      "Matrix",
+      "IsWin",
+      "PaytableId",
+      "TotalBet",
+      "TotalWinAmount",
+      "IsFreeRound",
+      "BalanceBefore",
+      "BalanceAfter",
+      "TotalBetAmount",
+      "TotalFreeSpinsWinAmount",
+      "RoundsLeftBefore",
+      "RoundsLeftAfter",
+      "ErrCode",
+      "ErrType",
+      "UniqueErrorCode"
+    ],
+    "identifiers": [
+      "Id"
+    ]
+  },
+  "wss://demo.espressogames.com/websocket": {
+    "fields": [
+      "cmd",
+      "type",
+      "currency",
+      "betwin",
+      "coins",
+      "bet",
+      "win",
+      "totalBet",
+      "totalWin",
+      "balance",
+      "Balance",
+      "TotalCoins",
+      "freeSpins"
+    ],
+    "identifiers": [
+      "txID",
+      "hid"
+    ]
+  },
+  "wss://gameserver-lobby-prod.gaming1.com/socket.io/1/websocket/[omitted]": {
+    "fields": [
+      "Value",
+      "PlayerCredits",
+      "GameCredits",
+      "CurrentRoundCreditsWinnings",
+      "CurrentWinningsCredits",
+      "MinStake",
+      "MaxStake",
+      "NextStake",
+      "IsRunningBonus",
+      "IsFinishedBonus"
+    ],
+    "identifiers": [
+      "RoundId",
+      "GameNum"
+    ]
+  },
+  "https://sakura-neko.chalarm.co/sakura-neko/total-bets": {
+    "fields": [
+      "sumBetAmount",
+      "sumProfit",
+      "totalBets"
+    ]
+  }
+}

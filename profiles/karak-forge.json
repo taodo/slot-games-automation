@@ -1,0 +1,96 @@
+{
+  "name": "karak-forge",
+  "url": "https://www.gambl.com/games/gaming1/karak-forge",
+  "capability_level": "L1",
+  "host_button": "Play for free",
+  "fullscreen_button": "Fullscreen",
+  "iframe_host": "game-lobby.gaming1.com",
+  "extra_api_hosts": [],
+  "endpoints": {},
+  "coords": {
+    "start": {
+      "rx": 0.4247,
+      "ry": 0.6416
+    },
+    "spin": {
+      "rx": 0.496,
+      "ry": 0.9005
+    },
+    "bet_plus": {
+      "rx": 0.364,
+      "ry": 0.9005
+    },
+    "bet_minus": {
+      "rx": 0.237,
+      "ry": 0.9005
+    },
+    "autoplay": {
+      "rx": 0.4236,
+      "ry": 0.9005
+    },
+    "help": {
+      "rx": 0.1785,
+      "ry": 0.9005
+    },
+    "buy_feature": {
+      "rx": 0.568,
+      "ry": 0.9005
+    },
+    "yes": {
+      "rx": 0.4247,
+      "ry": 0.6426
+    },
+    "no": {
+      "rx": 0.5754,
+      "ry": 0.6426
+    },
+    "paytable": {
+      "rx": 0.094,
+      "ry": 0.862
+    },
+    "skip": {
+      "rx": 0.4961,
+      "ry": 0.8975
+    }
+  },
+  "use_space_spin": true,
+  "reconcile": null,
+  "hud_regions": {
+    "balance": {
+      "rx": 0.6624,
+      "ry": 0.9056,
+      "rw": 0.11,
+      "rh": 0.091
+    },
+    "win": {
+      "rx": 0.785,
+      "ry": 0.9056,
+      "rw": 0.113,
+      "rh": 0.091
+    },
+    "bet": {
+      "rx": 0.3014,
+      "ry": 0.9056,
+      "rw": 0.11,
+      "rh": 0.091
+    }
+  },
+  "protocol": {
+    "transport": "websocket",
+    "precision": 2,
+    "operations": [
+      {
+        "operation": "spin_init",
+        "transport": "websocket",
+        "response_has_key": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.RoundId"
+      }
+    ],
+    "field_map": {
+      "round_id": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.RoundId",
+      "balance_before": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.InitialGameCredits.InnerList.SingleRetribution.Value",
+      "balance_after": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentGameCredits.InnerList.SingleRetribution.Value",
+      "total_bet": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentStake.InnerList.SingleRetribution.Value",
+      "total_win": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentRoundWinnings.InnerList.SingleRetribution.Value"
+    }
+  }
+}

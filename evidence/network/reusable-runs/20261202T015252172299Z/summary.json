@@ -1,0 +1,28 @@
+{
+  "round_inputs": [],
+  "errors": [
+    {
+      "scenario": "open-demo",
+      "kind": "pageerror",
+      "observed_field": null
+    },
+    {
+      "scenario": "open-demo",
+      "kind": "pageerror",
+      "observed_field": "isEGTD"
+    },
+    {
+      "scenario": "open-demo",
+      "kind": "pageerror",
+      "observed_field": "isEGTD"
+    }
+  ],
+  "reconciliation": {
+    "status": "unavailable",
+    "reason": "StopIteration"
+  },
+  "history": {
+    "response_seen": false,
+    "exact_ui_id_match": "manual check required"
+  }
+}

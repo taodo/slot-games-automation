@@ -1,0 +1,5 @@
+{
+  "action": "wait",
+  "scenario": "R01_fullscreen_rules",
+  "ms": 700
+}

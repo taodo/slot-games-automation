@@ -1,0 +1,13 @@
+{
+  "round_inputs": [],
+  "errors": [],
+  "status": "stopped by operator",
+  "reconciliation": {
+    "status": "unavailable",
+    "reason": "StopIteration"
+  },
+  "history": {
+    "response_seen": false,
+    "exact_ui_id_match": "manual check required"
+  }
+}

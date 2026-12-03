@@ -1,0 +1,58 @@
+{
+  "name": "sakura-neko",
+  "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+  "capability_level": "L3",
+  "host_button": "Play for free",
+  "fullscreen_button": "Fullscreen",
+  "iframe_host": "sakura-neko.chalarm.co",
+  "extra_api_hosts": ["slotsplay.app"],
+  "capabilities": {
+    "auto_spin": true,
+    "buy_feature": true,
+    "free_spins": true,
+    "space_spin": true
+  },
+  "endpoints": {
+    "config": "/sakura-neko/config",
+    "authorize": "/client/player/authorize-game",
+    "spin": "/sakura-neko/spin",
+    "token": "/client/player/fun-mode-token",
+    "history": "/sakura-neko/bets"
+  },
+  "protocol": {
+    "provider": "naga-games",
+    "currency": "fun",
+    "precision": 2,
+    "operations": [
+      { "operation": "config", "method": "GET", "path_suffix": "/sakura-neko/config" },
+      { "operation": "authorize", "method": "POST", "path_suffix": "/client/player/authorize-game" },
+      { "operation": "history", "method": "GET", "path_suffix": "/sakura-neko/bets" },
+      {
+        "operation": "buy_feature",
+        "method": "POST",
+        "path_suffix": "/sakura-neko/spin",
+        "request_has_key": "buyFreeSpinId"
+      },
+      {
+        "operation": "spin_init",
+        "method": "POST",
+        "path_suffix": "/sakura-neko/spin"
+      }
+    ],
+    "field_map": {
+      "balance_after": "updatedBalance",
+      "total_bet": "totalBet",
+      "total_win": "totalWin",
+      "free_spins_left": "freeSpins",
+      "cumulative_fs_win": "totalWinFreeSpin"
+    }
+  },
+  "coords": {
+    "start": [814, 634],
+    "spin": [953, 939],
+    "buy_feature": [950, 741],
+    "buy_confirm": [1080, 655],
+    "disconnect_ok": [953, 598]
+  },
+  "reconcile": "sakura-neko"
+}

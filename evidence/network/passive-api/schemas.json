@@ -1,0 +1,1273 @@
+{
+  "note": "Observed field and type unions; no requiredness or exhaustive variants inferred. Query names only, where instrumented. A null payload indicates no captured body.",
+  "routes": [
+    {
+      "method": "POST",
+      "url": "https://slotsplay.app/game_json",
+      "statuses": [
+        200
+      ],
+      "request_formats": [
+        "form-urlencoded",
+        "non-json omitted"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [],
+      "request": {
+        "$": [
+          "object"
+        ],
+        "$.country": [
+          "str"
+        ],
+        "$.gameid": [
+          "str"
+        ]
+      },
+      "response": {
+        "$": [
+          "object"
+        ],
+        "$.id": [
+          "int"
+        ],
+        "$.title": [
+          "str"
+        ],
+        "$.direct_url": [
+          "str"
+        ],
+        "$.only_new_window": [
+          "bool"
+        ],
+        "$.game": [
+          "str"
+        ],
+        "$.html": [
+          "str"
+        ],
+        "$.frame": [
+          "str"
+        ],
+        "$.source_name": [
+          "str"
+        ],
+        "$.dimensions": [
+          "str"
+        ],
+        "$.no_fullscreen": [
+          "bool"
+        ],
+        "$.for_embed": [
+          "bool"
+        ],
+        "$.mobile": [
+          "object"
+        ],
+        "$.mobile.id": [
+          "int"
+        ],
+        "$.mobile.title": [
+          "str"
+        ],
+        "$.mobile.direct_url": [
+          "str"
+        ],
+        "$.mobile.only_new_window": [
+          "bool"
+        ],
+        "$.mobile.game": [
+          "str"
+        ],
+        "$.mobile.html": [
+          "str"
+        ],
+        "$.mobile.frame": [
+          "str"
+        ],
+        "$.mobile.source_name": [
+          "str"
+        ],
+        "$.mobile.dimensions": [
+          "str"
+        ],
+        "$.mobile.no_fullscreen": [
+          "bool"
+        ],
+        "$.mobile.for_embed": [
+          "bool"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:1",
+        "traffic.jsonl:1"
+      ]
+    },
+    {
+      "method": "GET",
+      "url": "https://sakura-neko.chalarm.co/",
+      "statuses": [
+        200
+      ],
+      "request_formats": [
+        "empty"
+      ],
+      "response_formats": [
+        "omitted or empty"
+      ],
+      "query_parameter_names": [
+        "currencyCode",
+        "isFun"
+      ],
+      "request": {},
+      "response": {},
+      "samples": [
+        "traffic-1795575370044882900.jsonl:5",
+        "traffic.jsonl:5",
+        "traffic.jsonl:45"
+      ]
+    },
+    {
+      "method": "GET",
+      "url": "https://sakura-neko.chalarm.co/config.json",
+      "statuses": [
+        200
+      ],
+      "request_formats": [
+        "empty"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [],
+      "request": {},
+      "response": {
+        "$": [
+          "object"
+        ],
+        "$.envURL": [
+          "str"
+        ],
+        "$.databaseURL": [
+          "str"
+        ],
+        "$.commonassetsURL": [
+          "str"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:6",
+        "traffic-1795575370044882900.jsonl:7",
+        "traffic.jsonl:6",
+        "traffic.jsonl:8",
+        "traffic.jsonl:46",
+        "traffic.jsonl:48"
+      ]
+    },
+    {
+      "method": "GET",
+      "url": "https://sakura-neko.chalarm.co/client/player/fun-mode-token",
+      "statuses": [
+        200
+      ],
+      "request_formats": [
+        "empty"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [
+        "currencyCode",
+        "gameCode",
+        "isExpireFun"
+      ],
+      "request": {},
+      "response": {
+        "$": [
+          "object"
+        ],
+        "$.playerToken": [
+          "str"
+        ],
+        "$.groupCode": [
+          "str"
+        ],
+        "$.brandCode": [
+          "str"
+        ],
+        "$.gameCode": [
+          "str"
+        ],
+        "$.currencyCode": [
+          "str"
+        ],
+        "$.nativeId": [
+          "str"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:8",
+        "traffic.jsonl:9",
+        "traffic.jsonl:49"
+      ]
+    },
+    {
+      "method": "POST",
+      "url": "https://sakura-neko.chalarm.co/client/player/authorize-game",
+      "statuses": [
+        201
+      ],
+      "request_formats": [
+        "json"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [],
+      "request": {
+        "$": [
+          "object"
+        ],
+        "$.gameCode": [
+          "str"
+        ],
+        "$.playerToken": [
+          "str"
+        ],
+        "$.groupCode": [
+          "str"
+        ],
+        "$.brandCode": [
+          "str"
+        ],
+        "$.language": [
+          "str"
+        ],
+        "$.isFun": [
+          "bool"
+        ],
+        "$.excludeLog": [
+          "bool"
+        ]
+      },
+      "response": {
+        "$": [
+          "object"
+        ],
+        "$.username": [
+          "str"
+        ],
+        "$.balance": [
+          "float",
+          "int"
+        ],
+        "$.freeSpins": [
+          "int"
+        ],
+        "$.currency": [
+          "object"
+        ],
+        "$.currency.name": [
+          "str"
+        ],
+        "$.currency.symbol": [
+          "str"
+        ],
+        "$.currency.code": [
+          "str"
+        ],
+        "$.currency.isThinEnabled": [
+          "bool"
+        ],
+        "$.currency.mode": [
+          "str"
+        ],
+        "$.groupCode": [
+          "str"
+        ],
+        "$.brandCode": [
+          "str"
+        ],
+        "$.inAppToken": [
+          "object"
+        ],
+        "$.inAppToken.webPubSub": [
+          "object"
+        ],
+        "$.inAppToken.webPubSub.token": [
+          "str"
+        ],
+        "$.inAppToken.webPubSub.baseUrl": [
+          "str"
+        ],
+        "$.inAppToken.webPubSub.url": [
+          "str"
+        ],
+        "$.redirectUrl": [
+          "str"
+        ],
+        "$.homeButton": [
+          "bool"
+        ],
+        "$.lastState": [
+          "object"
+        ],
+        "$.lastState.infoGame": [
+          "object"
+        ],
+        "$.lastState.infoGame.baseBet": [
+          "int"
+        ],
+        "$.lastState.infoGame.betSize": [
+          "float"
+        ],
+        "$.lastState.infoGame.betLevel": [
+          "int"
+        ],
+        "$.lastState.infoGame.totalWin": [
+          "float"
+        ],
+        "$.lastState.infoGame.freeSpins": [
+          "int"
+        ],
+        "$.lastState.infoGame.lastBetId": [
+          "str"
+        ],
+        "$.lastState.infoGame.isFreeSpin": [
+          "bool"
+        ],
+        "$.lastState.infoGame.totalWinMFS": [
+          "int"
+        ],
+        "$.lastState.infoGame.isGetFreeSpin": [
+          "bool"
+        ],
+        "$.lastState.infoGame.isLastFreeSpins": [
+          "bool"
+        ],
+        "$.lastState.infoGame.totalWinFreeSpin": [
+          "int"
+        ],
+        "$.lastState.spinResult": [
+          "object"
+        ],
+        "$.lastState.spinResult.result": [
+          "array"
+        ],
+        "$.lastState.spinResult.result[]": [
+          "object"
+        ],
+        "$.lastState.spinResult.result[].matrix": [
+          "array"
+        ],
+        "$.lastState.spinResult.result[].matrix[]": [
+          "object"
+        ],
+        "$.lastState.spinResult.result[].matrix[].symbol": [
+          "int"
+        ],
+        "$.lastState.spinResult.result[].matrix[].blockCode": [
+          "int"
+        ],
+        "$.lastState.spinResult.result[].matrix[].blockLife": [
+          "int"
+        ],
+        "$.lastState.spinResult.result[].matrix[].blockType": [
+          "int"
+        ],
+        "$.lastState.spinResult.result[].winlines": [
+          "array"
+        ],
+        "$.lastState.spinResult.result[].winlines[]": [
+          "int"
+        ],
+        "$.lastState.spinResult.result[].winAmount": [
+          "float",
+          "int"
+        ],
+        "$.lastState.spinResult.result[].currentMul": [
+          "int"
+        ],
+        "$.lastState.spinResult.result[].payoutSymbols": [
+          "array"
+        ],
+        "$.lastState.spinResult.result[].payoutSymbols[]": [
+          "object"
+        ],
+        "$.lastState.spinResult.result[].payoutSymbols[].way": [
+          "int"
+        ],
+        "$.lastState.spinResult.result[].payoutSymbols[].column": [
+          "int"
+        ],
+        "$.lastState.spinResult.result[].payoutSymbols[].symbol": [
+          "int"
+        ],
+        "$.lastState.spinResult.result[].payoutSymbols[].winAmount": [
+          "float"
+        ],
+        "$.lastState.spinResult.totalWin": [
+          "float"
+        ],
+        "$.lastState.spinResult.resultFreeSpin": [
+          "object"
+        ],
+        "$.lastState.spinResult.resultFreeSpin.fsIndex": [
+          "null"
+        ],
+        "$.lastState.spinResult.resultFreeSpin.freeSpins": [
+          "int"
+        ],
+        "$.lastState.spinResult.resultFreeSpin.bonusBuyType": [
+          "null"
+        ],
+        "$.lastState.spinResult.resultFreeSpin.isGetFreeSpin": [
+          "bool"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:9",
+        "traffic-1795575370044882900.jsonl:15",
+        "traffic.jsonl:10",
+        "traffic.jsonl:15",
+        "traffic.jsonl:28",
+        "traffic.jsonl:31",
+        "traffic.jsonl:32",
+        "traffic.jsonl:50"
+      ]
+    },
+    {
+      "method": "GET",
+      "url": "https://sakura-neko.chalarm.co/sakura-neko/config",
+      "statuses": [
+        200
+      ],
+      "request_formats": [
+        "empty"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [
+        "brandCode",
+        "gameCode",
+        "playerToken"
+      ],
+      "request": {},
+      "response": {
+        "$": [
+          "object"
+        ],
+        "$.betSizes": [
+          "array"
+        ],
+        "$.betSizes[]": [
+          "object"
+        ],
+        "$.betSizes[].value": [
+          "float"
+        ],
+        "$.betSizes[].default": [
+          "bool"
+        ],
+        "$.betLevels": [
+          "array"
+        ],
+        "$.betLevels[]": [
+          "object"
+        ],
+        "$.betLevels[].value": [
+          "int"
+        ],
+        "$.betLevels[].default": [
+          "bool"
+        ],
+        "$.config": [
+          "object"
+        ],
+        "$.config.payTable": [
+          "array"
+        ],
+        "$.config.payTable[]": [
+          "array"
+        ],
+        "$.config.payTable[][]": [
+          "int"
+        ],
+        "$.config.defaultMatrix": [
+          "array"
+        ],
+        "$.config.defaultMatrix[]": [
+          "object"
+        ],
+        "$.config.defaultMatrix[].symbol": [
+          "int"
+        ],
+        "$.config.defaultMatrix[].blockLife": [
+          "int"
+        ],
+        "$.config.defaultMatrix[].blockCode": [
+          "int"
+        ],
+        "$.config.defaultMatrix[].blockType": [
+          "int"
+        ],
+        "$.config.baseBet": [
+          "int"
+        ],
+        "$.config.scatterIndex": [
+          "int"
+        ],
+        "$.config.wildIndex": [
+          "int"
+        ],
+        "$.config.rtp": [
+          "float"
+        ],
+        "$.config.version": [
+          "str"
+        ],
+        "$.gameFeatures": [
+          "object"
+        ],
+        "$.betQuerySupportDays": [
+          "int"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:10",
+        "traffic.jsonl:11",
+        "traffic.jsonl:51"
+      ]
+    },
+    {
+      "method": "GET",
+      "url": "https://sakura-neko.chalarm.co/client/lobby-url",
+      "statuses": [
+        200
+      ],
+      "request_formats": [
+        "empty"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [
+        "brandCode",
+        "groupCode",
+        "playerToken"
+      ],
+      "request": {},
+      "response": {
+        "$": [
+          "object"
+        ],
+        "$.url": [
+          "str"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:11",
+        "traffic.jsonl:12",
+        "traffic.jsonl:52"
+      ]
+    },
+    {
+      "method": "GET",
+      "url": "https://sakura-neko.chalarm.co/client/game/buy-free-spins",
+      "statuses": [
+        200
+      ],
+      "request_formats": [
+        "empty"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [
+        "gameCode"
+      ],
+      "request": {},
+      "response": {
+        "$": [
+          "array"
+        ],
+        "$[]": [
+          "object"
+        ],
+        "$[].id": [
+          "str"
+        ],
+        "$[].created": [
+          "str"
+        ],
+        "$[].updated": [
+          "str"
+        ],
+        "$[].deleted": [
+          "null"
+        ],
+        "$[].versionMeta": [
+          "int"
+        ],
+        "$[].multiplePrice": [
+          "int"
+        ],
+        "$[].freeSpins": [
+          "int"
+        ],
+        "$[].buyType": [
+          "str"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:12",
+        "traffic.jsonl:13",
+        "traffic.jsonl:53"
+      ]
+    },
+    {
+      "method": "GET",
+      "url": "https://sakura-neko.chalarm.co/client/player/campaign-rewards",
+      "statuses": [
+        200
+      ],
+      "request_formats": [
+        "empty"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [
+        "brandCode",
+        "currencyCode",
+        "gameCode",
+        "groupCode",
+        "playerToken",
+        "rewardType"
+      ],
+      "request": {},
+      "response": {
+        "$": [
+          "object"
+        ],
+        "$.data": [
+          "array"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:13",
+        "traffic.jsonl:14",
+        "traffic.jsonl:54"
+      ]
+    },
+    {
+      "method": "POST",
+      "url": "https://sakura-neko.chalarm.co/sakura-neko/spin",
+      "statuses": [
+        201
+      ],
+      "request_formats": [
+        "json"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [],
+      "request": {
+        "$": [
+          "object"
+        ],
+        "$.playerToken": [
+          "str"
+        ],
+        "$.betSize": [
+          "float"
+        ],
+        "$.betLevel": [
+          "int"
+        ],
+        "$.gameCode": [
+          "str"
+        ],
+        "$.groupCode": [
+          "str"
+        ],
+        "$.brandCode": [
+          "str"
+        ],
+        "$.buyFreeSpinId": [
+          "str"
+        ]
+      },
+      "response": {
+        "$": [
+          "object"
+        ],
+        "$.totalBet": [
+          "float",
+          "int"
+        ],
+        "$.updatedBalance": [
+          "float"
+        ],
+        "$.isGetFreeSpin": [
+          "bool"
+        ],
+        "$.isLastFreeSpins": [
+          "bool"
+        ],
+        "$.totalWinFreeSpin": [
+          "float",
+          "int"
+        ],
+        "$.totalWinMFS": [
+          "int"
+        ],
+        "$.winTitle": [
+          "str"
+        ],
+        "$.freeSpins": [
+          "int"
+        ],
+        "$.totalWin": [
+          "float",
+          "int"
+        ],
+        "$.resultFreeSpin": [
+          "object"
+        ],
+        "$.resultFreeSpin.freeSpins": [
+          "int"
+        ],
+        "$.resultFreeSpin.isGetFreeSpin": [
+          "bool"
+        ],
+        "$.resultFreeSpin.fsIndex": [
+          "int",
+          "null"
+        ],
+        "$.resultFreeSpin.bonusBuyType": [
+          "int",
+          "null"
+        ],
+        "$.result": [
+          "array"
+        ],
+        "$.result[]": [
+          "object"
+        ],
+        "$.result[].matrix": [
+          "array"
+        ],
+        "$.result[].matrix[]": [
+          "object"
+        ],
+        "$.result[].matrix[].symbol": [
+          "int"
+        ],
+        "$.result[].matrix[].blockLife": [
+          "int"
+        ],
+        "$.result[].matrix[].blockCode": [
+          "int"
+        ],
+        "$.result[].matrix[].blockType": [
+          "int"
+        ],
+        "$.result[].winlines": [
+          "array"
+        ],
+        "$.result[].winlines[]": [
+          "int"
+        ],
+        "$.result[].winAmount": [
+          "float",
+          "int"
+        ],
+        "$.result[].currentMul": [
+          "int"
+        ],
+        "$.result[].payoutSymbols": [
+          "array"
+        ],
+        "$.result[].payoutSymbols[]": [
+          "object"
+        ],
+        "$.result[].payoutSymbols[].winAmount": [
+          "float"
+        ],
+        "$.result[].payoutSymbols[].symbol": [
+          "int"
+        ],
+        "$.result[].payoutSymbols[].way": [
+          "int"
+        ],
+        "$.result[].payoutSymbols[].column": [
+          "int"
+        ],
+        "$.isStartFG": [
+          "bool"
+        ],
+        "$.fsIndex": [
+          "int"
+        ],
+        "$.bonusBuyType": [
+          "int"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:14",
+        "traffic.jsonl:16",
+        "traffic.jsonl:17",
+        "traffic.jsonl:18",
+        "traffic.jsonl:19",
+        "traffic.jsonl:20",
+        "traffic.jsonl:21",
+        "traffic.jsonl:22",
+        "traffic.jsonl:23",
+        "traffic.jsonl:24",
+        "traffic.jsonl:25",
+        "traffic.jsonl:26",
+        "traffic.jsonl:27",
+        "traffic.jsonl:33",
+        "traffic.jsonl:34",
+        "traffic.jsonl:35",
+        "traffic.jsonl:36",
+        "traffic.jsonl:37",
+        "traffic.jsonl:38",
+        "traffic.jsonl:39",
+        "traffic.jsonl:40",
+        "traffic.jsonl:41"
+      ]
+    },
+    {
+      "method": "GET",
+      "url": "https://sakura-neko.chalarm.co/sakura-neko/total-bets",
+      "statuses": [
+        200
+      ],
+      "request_formats": [
+        "empty"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [
+        "brandCode",
+        "endDate",
+        "gameCode",
+        "groupCode",
+        "playerToken",
+        "startDate"
+      ],
+      "request": {},
+      "response": {
+        "$": [
+          "object"
+        ],
+        "$.sumBetAmount": [
+          "float"
+        ],
+        "$.sumProfit": [
+          "float"
+        ],
+        "$.totalBets": [
+          "int"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:16",
+        "traffic.jsonl:29"
+      ]
+    },
+    {
+      "method": "GET",
+      "url": "https://sakura-neko.chalarm.co/sakura-neko/bets",
+      "statuses": [
+        200
+      ],
+      "request_formats": [
+        "empty"
+      ],
+      "response_formats": [
+        "json"
+      ],
+      "query_parameter_names": [
+        "brandCode",
+        "endDate",
+        "gameCode",
+        "groupCode",
+        "limit",
+        "playerToken",
+        "skip",
+        "startDate"
+      ],
+      "request": {},
+      "response": {
+        "$": [
+          "object"
+        ],
+        "$.data": [
+          "array"
+        ],
+        "$.data[]": [
+          "object"
+        ],
+        "$.data[].id": [
+          "str"
+        ],
+        "$.data[].groupId": [
+          "str"
+        ],
+        "$.data[].brandId": [
+          "str"
+        ],
+        "$.data[].playerId": [
+          "str"
+        ],
+        "$.data[].gameId": [
+          "str"
+        ],
+        "$.data[].parentBetId": [
+          "null",
+          "str"
+        ],
+        "$.data[].betType": [
+          "str"
+        ],
+        "$.data[].betStatus": [
+          "str"
+        ],
+        "$.data[].currencyCode": [
+          "str"
+        ],
+        "$.data[].betSize": [
+          "float"
+        ],
+        "$.data[].betLevel": [
+          "int"
+        ],
+        "$.data[].amount": [
+          "float"
+        ],
+        "$.data[].earn": [
+          "float",
+          "int"
+        ],
+        "$.data[].endingBalance": [
+          "float"
+        ],
+        "$.data[].channel": [
+          "str"
+        ],
+        "$.data[].isGetFreeSpin": [
+          "bool"
+        ],
+        "$.data[].endTime": [
+          "str"
+        ],
+        "$.data[].created": [
+          "str"
+        ],
+        "$.data[].updated": [
+          "str"
+        ],
+        "$.data[].spinResult": [
+          "object"
+        ],
+        "$.data[].spinResult.result": [
+          "array"
+        ],
+        "$.data[].spinResult.result[]": [
+          "object"
+        ],
+        "$.data[].spinResult.result[].matrix": [
+          "array"
+        ],
+        "$.data[].spinResult.result[].matrix[]": [
+          "object"
+        ],
+        "$.data[].spinResult.result[].matrix[].symbol": [
+          "int"
+        ],
+        "$.data[].spinResult.result[].matrix[].blockCode": [
+          "int"
+        ],
+        "$.data[].spinResult.result[].matrix[].blockLife": [
+          "int"
+        ],
+        "$.data[].spinResult.result[].matrix[].blockType": [
+          "int"
+        ],
+        "$.data[].spinResult.result[].winlines": [
+          "array"
+        ],
+        "$.data[].spinResult.result[].winlines[]": [
+          "int"
+        ],
+        "$.data[].spinResult.result[].winAmount": [
+          "float",
+          "int"
+        ],
+        "$.data[].spinResult.result[].currentMul": [
+          "int"
+        ],
+        "$.data[].spinResult.result[].payoutSymbols": [
+          "array"
+        ],
+        "$.data[].spinResult.result[].payoutSymbols[]": [
+          "object"
+        ],
+        "$.data[].spinResult.result[].payoutSymbols[].way": [
+          "int"
+        ],
+        "$.data[].spinResult.result[].payoutSymbols[].column": [
+          "int"
+        ],
+        "$.data[].spinResult.result[].payoutSymbols[].symbol": [
+          "int"
+        ],
+        "$.data[].spinResult.result[].payoutSymbols[].winAmount": [
+          "float"
+        ],
+        "$.data[].spinResult.result[].betAmount": [
+          "float",
+          "int"
+        ],
+        "$.data[].spinResult.result[].playerBalance": [
+          "float"
+        ],
+        "$.data[].spinResult.result[].profit": [
+          "float",
+          "int"
+        ],
+        "$.data[].spinResult.totalWin": [
+          "float",
+          "int"
+        ],
+        "$.data[].spinResult.resultFreeSpin": [
+          "object"
+        ],
+        "$.data[].spinResult.resultFreeSpin.fsIndex": [
+          "int",
+          "null"
+        ],
+        "$.data[].spinResult.resultFreeSpin.freeSpins": [
+          "int"
+        ],
+        "$.data[].spinResult.resultFreeSpin.bonusBuyType": [
+          "int",
+          "null"
+        ],
+        "$.data[].spinResult.resultFreeSpin.isGetFreeSpin": [
+          "bool"
+        ],
+        "$.data[].spinResult.betAmount": [
+          "float"
+        ],
+        "$.data[].spinResult.profit": [
+          "float"
+        ],
+        "$.data[].spinResult.playerBalance": [
+          "float"
+        ],
+        "$.data[].betAmount": [
+          "float"
+        ],
+        "$.data[].profit": [
+          "float"
+        ],
+        "$.data[].totalProfitFreeGame": [
+          "float",
+          "int"
+        ],
+        "$.data[].betFreeSpins": [
+          "object"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets": [
+          "array"
+        ],
+        "$.data[].betFreeSpins.totalFreeSpins": [
+          "int"
+        ],
+        "$.totalData": [
+          "int"
+        ],
+        "$.sumBet": [
+          "float"
+        ],
+        "$.sumProfit": [
+          "float"
+        ],
+        "$.data[].spinResult.isStartFG": [
+          "bool"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[]": [
+          "object"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].id": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].groupId": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].brandId": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].playerId": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].gameId": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].parentBetId": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].betType": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].betStatus": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].currencyCode": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].betSize": [
+          "float"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].betLevel": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].amount": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].earn": [
+          "float",
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].endingBalance": [
+          "float"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].channel": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].isGetFreeSpin": [
+          "bool"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].endTime": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].created": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].updated": [
+          "str"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult": [
+          "object"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result": [
+          "array"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[]": [
+          "object"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].matrix": [
+          "array"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].matrix[]": [
+          "object"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].matrix[].symbol": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].matrix[].blockCode": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].matrix[].blockLife": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].matrix[].blockType": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].winlines": [
+          "array"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].winlines[]": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].winAmount": [
+          "float",
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].currentMul": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].payoutSymbols": [
+          "array"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].betAmount": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].playerBalance": [
+          "float"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].profit": [
+          "float",
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.fsIndex": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.totalWin": [
+          "float",
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.bonusBuyType": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.resultFreeSpin": [
+          "object"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.resultFreeSpin.freeSpins": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.resultFreeSpin.isGetFreeSpin": [
+          "bool"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.betAmount": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.profit": [
+          "float",
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.playerBalance": [
+          "float"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].payoutSymbols[]": [
+          "object"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].payoutSymbols[].way": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].payoutSymbols[].column": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].payoutSymbols[].symbol": [
+          "int"
+        ],
+        "$.data[].betFreeSpins.freeSpinBets[].spinResult.result[].payoutSymbols[].winAmount": [
+          "float"
+        ]
+      },
+      "samples": [
+        "traffic-1795575370044882900.jsonl:17",
+        "traffic.jsonl:30"
+      ]
+    }
+  ]
+}

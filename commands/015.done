@@ -1,0 +1,5 @@
+{
+  "action": "screenshot",
+  "scenario": "D04_open_rules",
+  "path": "evidence/screenshots/game-menu-after-wait.png"
+}

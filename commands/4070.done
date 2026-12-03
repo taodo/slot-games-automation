@@ -1,0 +1,1 @@
+{"action": "click", "selector": "button:has-text(\"Play for free\")", "scenario": "API13_id_session_start"}

@@ -1,0 +1,25 @@
+{
+  "round_inputs": [],
+  "errors": [
+    {
+      "scenario": "open-demo",
+      "kind": "pageerror",
+      "observed_field": null
+    }
+  ],
+  "status": "demo startup blocked",
+  "startup": {
+    "endpoint": "/client/player/fun-mode-token",
+    "http_status": 502,
+    "transport_error": null,
+    "message": "Demo startup failed: /client/player/fun-mode-token returned HTTP 502."
+  },
+  "reconciliation": {
+    "status": "not run",
+    "reason": "No successful spin response"
+  },
+  "history": {
+    "response_seen": false,
+    "exact_ui_id_match": "manual check required"
+  }
+}

@@ -1,0 +1,415 @@
+{
+  "games": {
+    "fur-balls": {
+      "runs_analyzed": 1,
+      "history": [
+        {
+          "timestamp": "2026-12-02T12:06:45.189174+00:00",
+          "run_dir": "20261202T111617581551Z",
+          "ai_mode": "NONE",
+          "learned_fields": [],
+          "diagnostics": []
+        }
+      ],
+      "last_run_dir": "D:\\Project\\Sakura-Neko-QA\\evidence\\network\\auto-runs\\fur-balls\\20261202T111617581551Z",
+      "last_updated": "2026-12-02T12:06:45.189174+00:00"
+    },
+    "crazy-faces": {
+      "runs_analyzed": 4,
+      "history": [
+        {
+          "timestamp": "2026-12-02T12:16:00.010759+00:00",
+          "run_dir": "20261202T121239727753Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "endpoints.load=/launch/config/launch.jsp",
+            "protocol.field_map.free_spins_left=Config.CentralWin.stateLimits.FREESPINS",
+            "protocol.field_map.matrix=Config.Reels.reelsCompleteSounds"
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ]
+        },
+        {
+          "timestamp": "2026-12-02T15:19:34.750615+00:00",
+          "run_dir": "20261202T151549790098Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai.coords.skip",
+            "ai.hud_regions=['win']"
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ]
+        },
+        {
+          "timestamp": "2026-12-02T15:30:23.762892+00:00",
+          "run_dir": "20261202T152650140208Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ]
+        },
+        {
+          "timestamp": "2026-12-02T15:52:49.473058+00:00",
+          "run_dir": "20261202T154822364691Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "protocol.transport=websocket",
+            "ai.coords.paytable",
+            "ai.coords.help",
+            "ai.hud_regions=['balance', 'total_coins', 'bet']"
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        }
+      ],
+      "last_run_dir": "D:\\Project\\Sakura-Neko-QA\\evidence\\network\\auto-runs\\crazy-faces\\20261202T154822364691Z",
+      "last_updated": "2026-12-02T15:52:49.473058+00:00"
+    },
+    "karak-forge": {
+      "runs_analyzed": 15,
+      "history": [
+        {
+          "timestamp": "2026-12-03T01:51:49.943499+00:00",
+          "run_dir": "20261203T014928274471Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "protocol.transport=websocket",
+            "ai.coords.yes",
+            "ai.coords.no"
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T02:30:30.637076+00:00",
+          "run_dir": "20261203T022515998571Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T02:44:12.227942+00:00",
+          "run_dir": "20261203T023951486961Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T02:57:02.443515+00:00",
+          "run_dir": "20261203T025303335042Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T03:14:59.132611+00:00",
+          "run_dir": "20261203T030659210896Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai.coords.paytable",
+            "flow_rule: If a slot game sends spin results over WebSockets, parse the websocket_frame payloads (e.g., in normalize_rounds) to read bet and win values instead of relying on DOM text or HTTP responses."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T03:30:04.090305+00:00",
+          "run_dir": "20261203T032352896456Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: If a slot game sends spin results over WebSocket, parse `websocket_frame` payloads to read bet and round data, because HTTP-only response parsing will fail with 'Could not read bet from spin response'."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T03:47:03.441363+00:00",
+          "run_dir": "20261203T033005316581Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: When a slot game exposes results over WebSocket, parse `websocket_frame` payloads (not only HTTP responses) to read round results, bet, and win values, and wait for post-win settle frames before reading bet state."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T03:57:35.531173+00:00",
+          "run_dir": "20261203T034704687664Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: For WebSocket-based slot games, parse round results (bet, win, balance, feature triggers) from websocket frame payloads rather than relying on UI text or coordinates, and verify the bet value from the spin response before treating a bet-adjustment test as passed."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T04:04:53.600571+00:00",
+          "run_dir": "20261203T035736688049Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: Some slot games deliver spin results over WebSocket frames rather than HTTP, so when a spin response can't be read, parse the WebSocket payloads (bet, win, state) before treating the round as blocked, and after a tab is backgrounded, wait for the canvas to settle and re-verify the bet before spinning."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T04:12:14.325282+00:00",
+          "run_dir": "20261203T040454621664Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: If a slot game delivers spin results over WebSockets, the QA parser must read round outcomes (bet, win, balance) from websocket_frame payloads, not only from HTTP responses or DOM text, and the bet-read check should fail only after frames have been inspected."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T04:18:51.593611+00:00",
+          "run_dir": "20261203T041215463162Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai.coords.skip",
+            "flow_rule: When spin results or bet values are missing from HTTP responses, check for WebSocket traffic and parse the websocket_frame payloads for round and bet data before marking bet or round checks as BLOCKED."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T04:25:10.224292+00:00",
+          "run_dir": "20261203T041852734507Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: If a slot game uses WebSockets, read spin results and bet values by parsing websocket frame payloads, since HTTP spin-response parsing alone can leave bet and round state unreadable."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T04:33:15.732827+00:00",
+          "run_dir": "20261203T042511299731Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: If the game streams round results over WebSockets, parse the websocket_frame payloads for spin outcomes, bet, and balance instead of relying only on DOM reads, since the bet can be unreadable from the spin UI."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T04:39:26.440179+00:00",
+          "run_dir": "20261203T043316844126Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: If the game streams spin results over WebSockets, parse the websocket_frame payloads to read bet and round outcomes rather than relying on DOM text, and after a tab is backgrounded (about 2s or more), re-focus the iframe and wait for the socket and canvas to settle before the next spin."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T04:46:47.064571+00:00",
+          "run_dir": "20261203T043927549342Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: For WebSocket-based slot games, read bet, balance, and win state from parsed websocket_frame payloads instead of canvas/UI coordinates, and wait for the post-spin settle frame before reading bet."
+          ],
+          "diagnostics": [
+            "Game uses WebSockets; extend normalize_rounds to parse websocket_frame payloads.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        }
+      ],
+      "last_run_dir": "D:\\Project\\Sakura-Neko-QA\\evidence\\network\\auto-runs\\karak-forge\\20261203T043927549342Z",
+      "last_updated": "2026-12-03T04:46:47.064571+00:00"
+    },
+    "gushers-gold": {
+      "runs_analyzed": 9,
+      "history": [
+        {
+          "timestamp": "2026-12-03T05:58:14.986465+00:00",
+          "run_dir": "20261203T055230349677Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "endpoints.spin=/rival/engine/Slots/SlotsService.php",
+            "endpoints.load=/rival/engine/Session/SessionService.php",
+            "protocol.field_map.free_spins_left=freespins_won",
+            "protocol.field_map.matrix=payouts.[dynamic key].standard_payouts.symbols",
+            "flow_rule: After a tab is backgrounded or the page loses visibility, re-focus the game iframe and wait for the canvas to resume rendering before sending spin input, since spins sent during the pause can be silently dropped and show up as a false negative."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T06:05:02.224141+00:00",
+          "run_dir": "20261203T055816049087Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: After the tab has been hidden or backgrounded, re-focus the game iframe and wait for the canvas to settle before sending a spin, since a spin fired immediately on return may be dropped or fail (NEG-011)."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T06:21:56.132039+00:00",
+          "run_dir": "20261203T061111252701Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai.coords.skip",
+            "flow_rule: After the tab is backgrounded and returned to, re-focus the game iframe with a click on a neutral canvas area and wait for the canvas to resume rendering before pressing SPIN, because spin inputs sent immediately after returning are dropped (NEG-011)."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T06:28:46.371184+00:00",
+          "run_dir": "20261203T062157221641Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: Before spinning, bring the game tab back to the foreground and re-focus the iframe after any background period (NEG-011 failed after a 2s background), since hidden tabs throttle the canvas and input events."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T06:43:35.918824+00:00",
+          "run_dir": "20261203T063700305483Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: After a tab is backgrounded and restored, re-focus the game iframe and wait for the canvas/game loop to resume before clicking SPIN, since spins sent immediately after returning from background may be dropped or fail."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T06:50:26.286072+00:00",
+          "run_dir": "20261203T064337178847Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: After any tab-visibility or background test, re-focus the game iframe and confirm the canvas has resumed rendering before sending spin input, since HTML5 games may pause their loop and silently drop the spin."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T06:56:53.824121+00:00",
+          "run_dir": "20261203T065027427083Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T07:03:17.943728+00:00",
+          "run_dir": "20261203T065654888810Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: After a tab/window is backgrounded or visibility changes, re-focus the game iframe and confirm the base_game SPIN button and HUD are visible before sending any spin; a spin fired during backgrounding (e.g. NEG-011) should be flagged as a focus-handling failure."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ]
+        },
+        {
+          "timestamp": "2026-12-03T07:09:55.816717+00:00",
+          "run_dir": "20261203T070319012790Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        }
+      ],
+      "last_run_dir": "D:\\Project\\Sakura-Neko-QA\\evidence\\network\\auto-runs\\gushers-gold\\20261203T070319012790Z",
+      "last_updated": "2026-12-03T07:09:55.816717+00:00"
+    }
+  }
+}

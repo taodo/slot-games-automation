@@ -1,0 +1,1 @@
+{"action": "click", "selector": "button:has-text(\"Play for free\")", "scenario": "D05_complete_paytable"}

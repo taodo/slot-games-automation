@@ -1,0 +1,660 @@
+[
+  {
+    "timestamp": "2026-11-25T02:22:31.795316+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "metrics",
+      "output": "evidence/performance/before-cpu-throttle.json",
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:32.290725+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "throttle",
+      "rate": 4,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:40.820684+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 8000,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:41.691068+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/bonus-cpu-4x.png",
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:42.330520+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "metrics",
+      "output": "evidence/performance/cpu-4x.json",
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:42.905476+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "throttle",
+      "rate": 1,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:43.378688+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "offline",
+      "enabled": true,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:45.702541+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "pageerror",
+    "text": "Cannot read properties of null (reading 'updatedBalance')"
+  },
+  {
+    "timestamp": "2026-11-25T02:22:46.166463+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "requestfailed",
+    "url": "https://sakura-neko.chalarm.co/sakura-neko/spin",
+    "failure": "net::ERR_INTERNET_DISCONNECTED"
+  },
+  {
+    "timestamp": "2026-11-25T02:22:46.625046+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "console",
+    "level": "error",
+    "text": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  },
+  {
+    "timestamp": "2026-11-25T02:22:47.082398+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 2000,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:47.971430+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/bonus-offline.png",
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:48.439152+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "offline",
+      "enabled": false,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:53.959354+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 5000,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:22:54.792874+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/bonus-reconnected.png",
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:23:10.261366+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 15000,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:23:11.141545+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/bonus-progress-1.png",
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:23:26.619511+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 15000,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:23:27.484018+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/bonus-progress-2.png",
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:23:42.970454+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 15000,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:23:43.857518+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/bonus-progress-3.png",
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:23:59.344492+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 15000,
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:00.260073+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/bonus-progress-4.png",
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:00.955472+00:00",
+    "scenario": "G13_bonus_throttle_network_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "metrics",
+      "output": "evidence/performance/bonus-later.json",
+      "scenario": "G13_bonus_throttle_network_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:01.566063+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "coordinate_click",
+      "x": 951,
+      "y": 598,
+      "scenario": "G14_disconnect_ok_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:02.173270+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "console",
+    "level": "error",
+    "text": "WebSocket connection to 'wss://gamify-staging.webpubsub.azure.com/client/hubs/game?access_token=[REDACTED] failed: Error in connection establishment: net::ERR_NAME_NOT_RESOLVED"
+  },
+  {
+    "timestamp": "2026-11-25T02:24:02.687870+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "console",
+    "level": "error",
+    "text": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  },
+  {
+    "timestamp": "2026-11-25T02:24:03.228399+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "console",
+    "level": "log",
+    "text": "[game-activity +215957ms] iframe LOAD #2 (+215750ms since previous load)"
+  },
+  {
+    "timestamp": "2026-11-25T02:24:03.745019+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "console",
+    "level": "log",
+    "text": "Cocos Creator v2.4.5"
+  },
+  {
+    "timestamp": "2026-11-25T02:24:04.249345+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "console",
+    "level": "log",
+    "text": "------ start load game ------"
+  },
+  {
+    "timestamp": "2026-11-25T02:24:05.830697+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "console",
+    "level": "log",
+    "text": "Success to load scene: db://assets/Scenes/LoadingScene.fire"
+  },
+  {
+    "timestamp": "2026-11-25T02:24:06.687690+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "console",
+    "level": "log",
+    "text": "[game-activity +220887ms] iframe MESSAGE #2 from https://sakura-neko.chalarm.co {GameSceneLoaded: true}"
+  },
+  {
+    "timestamp": "2026-11-25T02:24:07.179222+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "websocket_open",
+    "url": "wss://gamify-staging.webpubsub.azure.com/client/hubs/game"
+  },
+  {
+    "timestamp": "2026-11-25T02:24:07.688690+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "console",
+    "level": "error",
+    "text": "WebSocket connection to 'wss://gamify-staging.webpubsub.azure.com/client/hubs/game?access_token=[REDACTED] failed: Error in connection establishment: net::ERR_NAME_NOT_RESOLVED"
+  },
+  {
+    "timestamp": "2026-11-25T02:24:09.213254+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 6000,
+      "scenario": "G14_disconnect_ok_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:10.136139+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/network-ok-recovery.png",
+      "scenario": "G14_disconnect_ok_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:10.768485+00:00",
+    "scenario": "G14_disconnect_ok_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "metrics",
+      "output": "evidence/performance/network-recovery.json",
+      "scenario": "G14_disconnect_ok_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:32.594498+00:00",
+    "scenario": "G15_resume_after_network",
+    "kind": "command_complete",
+    "command": {
+      "action": "coordinate_click",
+      "x": 954,
+      "y": 870,
+      "scenario": "G15_resume_after_network"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:33.236324+00:00",
+    "scenario": "G15_resume_after_network",
+    "kind": "console",
+    "level": "timeEnd",
+    "text": "LoadScene MainScene: 520.51513671875 ms"
+  },
+  {
+    "timestamp": "2026-11-25T02:24:35.249511+00:00",
+    "scenario": "G15_resume_after_network",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 2000,
+      "scenario": "G15_resume_after_network"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:36.182355+00:00",
+    "scenario": "G15_resume_after_network",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/network-resume-start-result.png",
+      "scenario": "G15_resume_after_network"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:49.759083+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "coordinate_click",
+      "x": 951,
+      "y": 741,
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:50.810323+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 500,
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:24:51.347658+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "coordinate_click",
+      "x": 1080,
+      "y": 655,
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:06.872532+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 15000,
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:15.402629+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 8000,
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:16.340719+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/repro2-bonus-before-interruption.png",
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:16.869112+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "offline",
+      "enabled": true,
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:18.298172+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "pageerror",
+    "text": "Cannot read properties of null (reading 'updatedBalance')"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:18.821050+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "requestfailed",
+    "url": "https://sakura-neko.chalarm.co/sakura-neko/spin",
+    "failure": "net::ERR_INTERNET_DISCONNECTED"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:19.337929+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "console",
+    "level": "error",
+    "text": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:19.860673+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 2000,
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:20.396672+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "offline",
+      "enabled": false,
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:25.932092+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 5000,
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:26.836288+00:00",
+    "scenario": "V01_reproduce_bonus_recovery",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/repro2-reconnected.png",
+      "scenario": "V01_reproduce_bonus_recovery"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:27.365514+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "command_complete",
+    "command": {
+      "action": "coordinate_click",
+      "x": 951,
+      "y": 598,
+      "scenario": "V02_reproduce_resume_result"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:27.914011+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "error",
+    "text": "WebSocket connection to 'wss://gamify-staging.webpubsub.azure.com/client/hubs/game?access_token=[REDACTED] failed: Error in connection establishment: net::ERR_NAME_NOT_RESOLVED"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:28.428497+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "error",
+    "text": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:28.958041+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "error",
+    "text": "WebSocket connection to 'wss://gamify-staging.webpubsub.azure.com/client/hubs/game?access_token=[REDACTED] failed: Error in connection establishment: net::ERR_NAME_NOT_RESOLVED"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:29.481775+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "error",
+    "text": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:30.028364+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "log",
+    "text": "[game-activity +301680ms] iframe LOAD #3 (+85723ms since previous load)"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:30.552288+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "log",
+    "text": "Cocos Creator v2.4.5"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:31.068007+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "log",
+    "text": "------ start load game ------"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:31.631222+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "log",
+    "text": "Success to load scene: db://assets/Scenes/LoadingScene.fire"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:32.445653+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "websocket_open",
+    "url": "wss://gamify-staging.webpubsub.azure.com/client/hubs/game"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:32.966853+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "error",
+    "text": "WebSocket connection to 'wss://gamify-staging.webpubsub.azure.com/client/hubs/game?access_token=[REDACTED] failed: Error in connection establishment: net::ERR_NAME_NOT_RESOLVED"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:33.510261+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "log",
+    "text": "[game-activity +306636ms] iframe MESSAGE #3 from https://sakura-neko.chalarm.co {GameSceneLoaded: true}"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:37.013601+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 7000,
+      "scenario": "V02_reproduce_resume_result"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:37.944635+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/repro2-reloaded-start.png",
+      "scenario": "V02_reproduce_resume_result"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:38.493872+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "command_complete",
+    "command": {
+      "action": "coordinate_click",
+      "x": 954,
+      "y": 870,
+      "scenario": "V02_reproduce_resume_result"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:39.176749+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "console",
+    "level": "timeEnd",
+    "text": "LoadScene MainScene: 475.0029296875 ms"
+  },
+  {
+    "timestamp": "2026-11-25T02:25:41.178680+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "command_complete",
+    "command": {
+      "action": "wait",
+      "ms": 2000,
+      "scenario": "V02_reproduce_resume_result"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:42.125664+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "command_complete",
+    "command": {
+      "action": "screenshot",
+      "path": "evidence/screenshots/repro2-reset-base-game.png",
+      "scenario": "V02_reproduce_resume_result"
+    }
+  },
+  {
+    "timestamp": "2026-11-25T02:25:42.792735+00:00",
+    "scenario": "V02_reproduce_resume_result",
+    "kind": "command_complete",
+    "command": {
+      "action": "metrics",
+      "output": "evidence/performance/repro2-recovery.json",
+      "scenario": "V02_reproduce_resume_result"
+    }
+  }
+]

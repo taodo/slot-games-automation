@@ -1,0 +1,86 @@
+{
+  "name": "crazy-faces",
+  "url": "https://www.gambl.com/games/espresso-games/crazy-faces",
+  "capability_level": "L1",
+  "host_button": "Play for free",
+  "fullscreen_button": "Fullscreen",
+  "iframe_host": "demo.espressogames.com",
+  "extra_api_hosts": [],
+  "endpoints": {
+    "load": "/launch/config/launch.jsp"
+  },
+  "coords": {
+    "start": {
+      "rx": 0.8866,
+      "ry": 0.868
+    },
+    "spin": {
+      "rx": 0.5018,
+      "ry": 0.8802
+    },
+    "bet_plus": {
+      "rx": 0.7743,
+      "ry": 0.9143
+    },
+    "bet_minus": {
+      "rx": 0.6672,
+      "ry": 0.9143
+    },
+    "autoplay": {
+      "rx": 0.4173,
+      "ry": 0.8923
+    },
+    "autospin_stop": {
+      "rx": 0.4997,
+      "ry": 0.8879
+    },
+    "buy_feature": null,
+    "buy_confirm": null,
+    "disconnect_ok": null,
+    "skip": {
+      "rx": 0.886,
+      "ry": 0.864
+    },
+    "paytable": {
+      "rx": 0.8987,
+      "ry": 0.9787
+    },
+    "help": {
+      "rx": 0.1008,
+      "ry": 0.8822
+    }
+  },
+  "use_space_spin": true,
+  "reconcile": null,
+  "protocol": {
+    "field_map": {},
+    "transport": "websocket",
+    "operations": [
+      {
+        "operation": "spin_init",
+        "transport": "websocket",
+        "response_has_key": "Response"
+      }
+    ]
+  },
+  "hud_regions": {
+    "balance": {
+      "rx": 0.4619,
+      "ry": 0.9635,
+      "rw": 0.0761,
+      "rh": 0.0305
+    },
+    "total_coins": {
+      "rx": 0.1365,
+      "ry": 0.7706,
+      "rw": 0.189,
+      "rh": 0.0406
+    },
+    "bet": {
+      "rx": 0.7297,
+      "ry": 0.7726,
+      "rw": 0.105,
+      "rh": 0.0365
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "path": "evidence/screenshots/demo-first-launch.png",
+  "action": "screenshot",
+  "scenario": "D02_open_demo"
+}

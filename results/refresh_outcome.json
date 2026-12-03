@@ -1,0 +1,5 @@
+{
+  "status": "FAIL",
+  "detail": "One active-round refresh attempt reopened a fresh demo at initial balance/default bet rather than the interrupted 40.00-bet state. Supporting interruption-recovery failure; exact refresh trigger not reproduced independently and backend settlement unknown.",
+  "evidence": "evidence/screenshots/refresh-final-recovery.png"
+}

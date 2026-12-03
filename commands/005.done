@@ -1,0 +1,5 @@
+{
+  "output": "results/demo_discovery.json",
+  "action": "inspect",
+  "scenario": "D02_open_demo"
+}

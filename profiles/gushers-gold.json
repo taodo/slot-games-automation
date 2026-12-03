@@ -1,0 +1,79 @@
+{
+  "name": "gushers-gold",
+  "url": "https://www.gambl.com/games/rival-powered/gushers-gold",
+  "capability_level": "L1",
+  "host_button": "Play for free",
+  "fullscreen_button": "Fullscreen",
+  "iframe_host": "www.casinocontroller.com",
+  "extra_api_hosts": [],
+  "endpoints": {
+    "spin": "/rival/engine/Slots/SlotsService.php",
+    "load": "/rival/engine/Session/SessionService.php"
+  },
+  "coords": {
+    "start": {
+      "rx": 0.4997,
+      "ry": 0.8284
+    },
+    "spin": {
+      "rx": 0.9375,
+      "ry": 0.5401
+    },
+    "bet_plus": {
+      "rx": 0.7003,
+      "ry": 0.8751
+    },
+    "bet_minus": {
+      "rx": 0.6992,
+      "ry": 0.8812
+    },
+    "autoplay": {
+      "rx": 0.9339,
+      "ry": 0.3127
+    },
+    "autospin_start": {
+      "rx": 0.9339,
+      "ry": 0.3127
+    },
+    "autospin_stop": {
+      "rx": 0.9339,
+      "ry": 0.3127
+    },
+    "buy_feature": null,
+    "buy_confirm": null,
+    "help": null,
+    "paytable": null,
+    "skip": {
+      "rx": 0.5,
+      "ry": 0.83
+    }
+  },
+  "use_space_spin": true,
+  "reconcile": null,
+  "hud_regions": {
+    "balance": {
+      "rx": 0.3024,
+      "ry": 0.9198,
+      "rw": 0.1428,
+      "rh": 0.131
+    },
+    "win": {
+      "rx": 0.4924,
+      "ry": 0.9401,
+      "rw": 0.08,
+      "rh": 0.06
+    },
+    "bet": {
+      "rx": 0.6976,
+      "ry": 0.9198,
+      "rw": 0.1428,
+      "rh": 0.131
+    }
+  },
+  "protocol": {
+    "field_map": {
+      "free_spins_left": "freespins_won",
+      "matrix": "payouts.[dynamic key].standard_payouts.symbols"
+    }
+  }
+}

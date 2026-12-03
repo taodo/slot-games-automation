@@ -1,0 +1,2648 @@
+{
+  "before-cpu-throttle": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 70,
+        "transfer_bytes": 1122189
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 7515,
+        "raf_total_ms": 125696.20000000001,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 283.6000000000022,
+        "long_tasks": [
+          {
+            "start": 27618.30000001192,
+            "duration": 183
+          },
+          {
+            "start": 27802.20000001788,
+            "duration": 114
+          }
+        ],
+        "resource_count": 217,
+        "transfer_bytes": 31762
+      }
+    ]
+  },
+  "bonus-entry": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 70,
+        "transfer_bytes": 1122189
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 6130,
+        "raf_total_ms": 102589.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 283.6000000000022,
+        "long_tasks": [
+          {
+            "start": 27618.30000001192,
+            "duration": 183
+          },
+          {
+            "start": 27802.20000001788,
+            "duration": 114
+          }
+        ],
+        "resource_count": 215,
+        "transfer_bytes": 21868
+      }
+    ]
+  },
+  "bonus-later": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 70,
+        "transfer_bytes": 1122189
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167155.5,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 283.6000000000022,
+        "long_tasks": [
+          {
+            "start": 27618.30000001192,
+            "duration": 183
+          },
+          {
+            "start": 27802.20000001788,
+            "duration": 114
+          }
+        ],
+        "resource_count": 222,
+        "transfer_bytes": 47770
+      }
+    ]
+  },
+  "cold-loaded": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 3259,
+        "raf_total_ms": 54572.799999999996,
+        "raf_median_ms": 16.69999999999891,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 200.19999999999993,
+        "long_tasks": [
+          {
+            "start": 555,
+            "duration": 90
+          },
+          {
+            "start": 665.5,
+            "duration": 56
+          },
+          {
+            "start": 872.4000000059605,
+            "duration": 54
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121478
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 3262,
+        "raf_total_ms": 54623.0,
+        "raf_median_ms": 16.699999999999818,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 200,
+        "long_tasks": [
+          {
+            "start": 6.4000000059604645,
+            "duration": 90
+          },
+          {
+            "start": 116.90000000596046,
+            "duration": 56
+          },
+          {
+            "start": 323.80000001192093,
+            "duration": 54
+          }
+        ],
+        "resource_count": 2,
+        "transfer_bytes": 18188
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 1490,
+        "raf_total_ms": 25292.7,
+        "raf_median_ms": 16.699999999999818,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 350.2000000000007,
+        "long_tasks": [
+          {
+            "start": 24198,
+            "duration": 179
+          },
+          {
+            "start": 24377.600000023842,
+            "duration": 174
+          }
+        ],
+        "resource_count": 210,
+        "transfer_bytes": 7684792
+      }
+    ]
+  },
+  "cpu-4x": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 70,
+        "transfer_bytes": 1122189
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 8146,
+        "raf_total_ms": 136223.6,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 283.6000000000022,
+        "long_tasks": [
+          {
+            "start": 27618.30000001192,
+            "duration": 183
+          },
+          {
+            "start": 27802.20000001788,
+            "duration": 114
+          }
+        ],
+        "resource_count": 219,
+        "transfer_bytes": 39440
+      }
+    ]
+  },
+  "final-round-idle-check": {
+    "game_heap": [
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "heap": {
+          "usedSize": 37773912,
+          "totalSize": 42205184,
+          "embedderHeapUsedSize": 14927368,
+          "backingStorageSize": 13656337
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 338,
+          "jsEventListeners": 60
+        },
+        "metrics": {
+          "metrics": [
+            {
+              "name": "Timestamp",
+              "value": 157263.851131
+            },
+            {
+              "name": "AudioHandlers",
+              "value": 3
+            },
+            {
+              "name": "AudioWorkletProcessors",
+              "value": 0
+            },
+            {
+              "name": "Documents",
+              "value": 1
+            },
+            {
+              "name": "Frames",
+              "value": 3
+            },
+            {
+              "name": "JSEventListeners",
+              "value": 60
+            },
+            {
+              "name": "LayoutObjects",
+              "value": 34
+            },
+            {
+              "name": "MediaKeySessions",
+              "value": 0
+            },
+            {
+              "name": "MediaKeys",
+              "value": 0
+            },
+            {
+              "name": "Nodes",
+              "value": 338
+            },
+            {
+              "name": "Resources",
+              "value": 32
+            },
+            {
+              "name": "ContextLifecycleStateObservers",
+              "value": 12
+            },
+            {
+              "name": "V8PerContextDatas",
+              "value": 2
+            },
+            {
+              "name": "WorkerGlobalScopes",
+              "value": 0
+            },
+            {
+              "name": "UACSSResources",
+              "value": 0
+            },
+            {
+              "name": "RTCPeerConnections",
+              "value": 0
+            },
+            {
+              "name": "ResourceFetchers",
+              "value": 1
+            },
+            {
+              "name": "AdSubframes",
+              "value": 0
+            },
+            {
+              "name": "DetachedScriptStates",
+              "value": 0
+            },
+            {
+              "name": "ArrayBufferContents",
+              "value": 12304
+            },
+            {
+              "name": "LayoutCount",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleCount",
+              "value": 0
+            },
+            {
+              "name": "LayoutDuration",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleDuration",
+              "value": 0
+            },
+            {
+              "name": "DevToolsCommandDuration",
+              "value": 7.7e-05
+            },
+            {
+              "name": "ScriptDuration",
+              "value": 0
+            },
+            {
+              "name": "V8CompileDuration",
+              "value": 0
+            },
+            {
+              "name": "TaskDuration",
+              "value": 0.00011
+            },
+            {
+              "name": "TaskOtherDuration",
+              "value": 3.3e-05
+            },
+            {
+              "name": "ThreadTime",
+              "value": 0.000175
+            },
+            {
+              "name": "ProcessTime",
+              "value": 34.105026
+            },
+            {
+              "name": "JSHeapUsedSize",
+              "value": 37773912
+            },
+            {
+              "name": "JSHeapTotalSize",
+              "value": 42205184
+            },
+            {
+              "name": "FirstMeaningfulPaint",
+              "value": 157040.875371
+            },
+            {
+              "name": "DomContentLoaded",
+              "value": 157040.595937
+            },
+            {
+              "name": "NavigationStart",
+              "value": 157040.137659
+            }
+          ]
+        }
+      }
+    ],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 5711,
+        "raf_total_ms": 95281.4,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 17.300000000017462,
+        "long_tasks": [],
+        "resource_count": 66,
+        "transfer_bytes": 1121364
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 5712,
+        "raf_total_ms": 95298.5,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 17.300000000017462,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 18682
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 5714,
+        "raf_total_ms": 95331.50000000001,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 17.39999999999418,
+        "long_tasks": [],
+        "resource_count": 216,
+        "transfer_bytes": 7742163
+      }
+    ]
+  },
+  "game-heap-after-autoplay": {
+    "game_heap": [
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "heap": {
+          "usedSize": 35821728,
+          "totalSize": 47972352,
+          "embedderHeapUsedSize": 11705584,
+          "backingStorageSize": 8490348
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 331,
+          "jsEventListeners": 66
+        },
+        "metrics": {
+          "metrics": [
+            {
+              "name": "Timestamp",
+              "value": 157120.281699
+            },
+            {
+              "name": "AudioHandlers",
+              "value": 20
+            },
+            {
+              "name": "AudioWorkletProcessors",
+              "value": 0
+            },
+            {
+              "name": "Documents",
+              "value": 1
+            },
+            {
+              "name": "Frames",
+              "value": 3
+            },
+            {
+              "name": "JSEventListeners",
+              "value": 66
+            },
+            {
+              "name": "LayoutObjects",
+              "value": 34
+            },
+            {
+              "name": "MediaKeySessions",
+              "value": 0
+            },
+            {
+              "name": "MediaKeys",
+              "value": 0
+            },
+            {
+              "name": "Nodes",
+              "value": 331
+            },
+            {
+              "name": "Resources",
+              "value": 31
+            },
+            {
+              "name": "ContextLifecycleStateObservers",
+              "value": 12
+            },
+            {
+              "name": "V8PerContextDatas",
+              "value": 2
+            },
+            {
+              "name": "WorkerGlobalScopes",
+              "value": 0
+            },
+            {
+              "name": "UACSSResources",
+              "value": 0
+            },
+            {
+              "name": "RTCPeerConnections",
+              "value": 0
+            },
+            {
+              "name": "ResourceFetchers",
+              "value": 1
+            },
+            {
+              "name": "AdSubframes",
+              "value": 0
+            },
+            {
+              "name": "DetachedScriptStates",
+              "value": 0
+            },
+            {
+              "name": "ArrayBufferContents",
+              "value": 6548
+            },
+            {
+              "name": "LayoutCount",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleCount",
+              "value": 0
+            },
+            {
+              "name": "LayoutDuration",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleDuration",
+              "value": 0
+            },
+            {
+              "name": "DevToolsCommandDuration",
+              "value": 8.1e-05
+            },
+            {
+              "name": "ScriptDuration",
+              "value": 0
+            },
+            {
+              "name": "V8CompileDuration",
+              "value": 0
+            },
+            {
+              "name": "TaskDuration",
+              "value": 0.00012
+            },
+            {
+              "name": "TaskOtherDuration",
+              "value": 3.9e-05
+            },
+            {
+              "name": "ThreadTime",
+              "value": 0.000196
+            },
+            {
+              "name": "ProcessTime",
+              "value": 13.585108
+            },
+            {
+              "name": "JSHeapUsedSize",
+              "value": 35821728
+            },
+            {
+              "name": "JSHeapTotalSize",
+              "value": 47972352
+            },
+            {
+              "name": "FirstMeaningfulPaint",
+              "value": 157040.875371
+            },
+            {
+              "name": "DomContentLoaded",
+              "value": 157040.595937
+            },
+            {
+              "name": "NavigationStart",
+              "value": 157040.137659
+            }
+          ]
+        }
+      }
+    ],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 5787,
+        "raf_total_ms": 96783.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 133.39999999999998,
+        "long_tasks": [
+          {
+            "start": 622.9000000059605,
+            "duration": 76
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121364
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 5787,
+        "raf_total_ms": 96716.3,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 133.5,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 18682
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 4732,
+        "raf_total_ms": 79448.5,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 16.90000000000873,
+        "raf_max_ms": 350.40000000000146,
+        "long_tasks": [
+          {
+            "start": 4710,
+            "duration": 89
+          },
+          {
+            "start": 25292,
+            "duration": 193
+          },
+          {
+            "start": 25486,
+            "duration": 176
+          }
+        ],
+        "resource_count": 213,
+        "transfer_bytes": 7696526
+      }
+    ]
+  },
+  "game-heap-after-three-rounds": {
+    "game_heap": [
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "heap": {
+          "usedSize": 43358976,
+          "totalSize": 66322432,
+          "embedderHeapUsedSize": 11453136,
+          "backingStorageSize": 12455011
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 332,
+          "jsEventListeners": 78
+        },
+        "metrics": {
+          "metrics": [
+            {
+              "name": "Timestamp",
+              "value": 157198.277755
+            },
+            {
+              "name": "AudioHandlers",
+              "value": 45
+            },
+            {
+              "name": "AudioWorkletProcessors",
+              "value": 0
+            },
+            {
+              "name": "Documents",
+              "value": 1
+            },
+            {
+              "name": "Frames",
+              "value": 3
+            },
+            {
+              "name": "JSEventListeners",
+              "value": 78
+            },
+            {
+              "name": "LayoutObjects",
+              "value": 34
+            },
+            {
+              "name": "MediaKeySessions",
+              "value": 0
+            },
+            {
+              "name": "MediaKeys",
+              "value": 0
+            },
+            {
+              "name": "Nodes",
+              "value": 332
+            },
+            {
+              "name": "Resources",
+              "value": 31
+            },
+            {
+              "name": "ContextLifecycleStateObservers",
+              "value": 12
+            },
+            {
+              "name": "V8PerContextDatas",
+              "value": 2
+            },
+            {
+              "name": "WorkerGlobalScopes",
+              "value": 0
+            },
+            {
+              "name": "UACSSResources",
+              "value": 0
+            },
+            {
+              "name": "RTCPeerConnections",
+              "value": 0
+            },
+            {
+              "name": "ResourceFetchers",
+              "value": 1
+            },
+            {
+              "name": "AdSubframes",
+              "value": 0
+            },
+            {
+              "name": "DetachedScriptStates",
+              "value": 0
+            },
+            {
+              "name": "ArrayBufferContents",
+              "value": 10888
+            },
+            {
+              "name": "LayoutCount",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleCount",
+              "value": 1
+            },
+            {
+              "name": "LayoutDuration",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleDuration",
+              "value": 6.3e-05
+            },
+            {
+              "name": "DevToolsCommandDuration",
+              "value": 7.6e-05
+            },
+            {
+              "name": "ScriptDuration",
+              "value": 0.002618
+            },
+            {
+              "name": "V8CompileDuration",
+              "value": 0
+            },
+            {
+              "name": "TaskDuration",
+              "value": 0.003061
+            },
+            {
+              "name": "TaskOtherDuration",
+              "value": 0.000304
+            },
+            {
+              "name": "ThreadTime",
+              "value": 0.003168
+            },
+            {
+              "name": "ProcessTime",
+              "value": 24.873857
+            },
+            {
+              "name": "JSHeapUsedSize",
+              "value": 43358976
+            },
+            {
+              "name": "JSHeapTotalSize",
+              "value": 66322432
+            },
+            {
+              "name": "FirstMeaningfulPaint",
+              "value": 157040.875371
+            },
+            {
+              "name": "DomContentLoaded",
+              "value": 157040.595937
+            },
+            {
+              "name": "NavigationStart",
+              "value": 157040.137659
+            }
+          ]
+        }
+      }
+    ],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 1783,
+        "raf_total_ms": 29747.29999999999,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 17.20000000001164,
+        "long_tasks": [],
+        "resource_count": 66,
+        "transfer_bytes": 1121364
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 1783,
+        "raf_total_ms": 29747.300000000017,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 17.20000000001164,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 18682
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 1784,
+        "raf_total_ms": 29764.000000000015,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 17.29999999998836,
+        "long_tasks": [],
+        "resource_count": 215,
+        "transfer_bytes": 7720068
+      }
+    ]
+  },
+  "game-heap-idle-before": {
+    "game_heap": [
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "heap": {
+          "usedSize": 24435116,
+          "totalSize": 36438016,
+          "embedderHeapUsedSize": 11076112,
+          "backingStorageSize": 4901376
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 329,
+          "jsEventListeners": 57
+        },
+        "metrics": {
+          "metrics": [
+            {
+              "name": "Timestamp",
+              "value": 157069.780352
+            },
+            {
+              "name": "AudioHandlers",
+              "value": 3
+            },
+            {
+              "name": "AudioWorkletProcessors",
+              "value": 0
+            },
+            {
+              "name": "Documents",
+              "value": 1
+            },
+            {
+              "name": "Frames",
+              "value": 3
+            },
+            {
+              "name": "JSEventListeners",
+              "value": 57
+            },
+            {
+              "name": "LayoutObjects",
+              "value": 34
+            },
+            {
+              "name": "MediaKeySessions",
+              "value": 0
+            },
+            {
+              "name": "MediaKeys",
+              "value": 0
+            },
+            {
+              "name": "Nodes",
+              "value": 329
+            },
+            {
+              "name": "Resources",
+              "value": 31
+            },
+            {
+              "name": "ContextLifecycleStateObservers",
+              "value": 12
+            },
+            {
+              "name": "V8PerContextDatas",
+              "value": 2
+            },
+            {
+              "name": "WorkerGlobalScopes",
+              "value": 0
+            },
+            {
+              "name": "UACSSResources",
+              "value": 0
+            },
+            {
+              "name": "RTCPeerConnections",
+              "value": 0
+            },
+            {
+              "name": "ResourceFetchers",
+              "value": 1
+            },
+            {
+              "name": "AdSubframes",
+              "value": 0
+            },
+            {
+              "name": "DetachedScriptStates",
+              "value": 0
+            },
+            {
+              "name": "ArrayBufferContents",
+              "value": 1827
+            },
+            {
+              "name": "LayoutCount",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleCount",
+              "value": 0
+            },
+            {
+              "name": "LayoutDuration",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleDuration",
+              "value": 0
+            },
+            {
+              "name": "DevToolsCommandDuration",
+              "value": 0.000114
+            },
+            {
+              "name": "ScriptDuration",
+              "value": 0
+            },
+            {
+              "name": "V8CompileDuration",
+              "value": 0
+            },
+            {
+              "name": "TaskDuration",
+              "value": 0.000155
+            },
+            {
+              "name": "TaskOtherDuration",
+              "value": 4.1e-05
+            },
+            {
+              "name": "ThreadTime",
+              "value": 0.000225
+            },
+            {
+              "name": "ProcessTime",
+              "value": 5.837918
+            },
+            {
+              "name": "JSHeapUsedSize",
+              "value": 24435116
+            },
+            {
+              "name": "JSHeapTotalSize",
+              "value": 36438016
+            },
+            {
+              "name": "FirstMeaningfulPaint",
+              "value": 157040.875371
+            },
+            {
+              "name": "DomContentLoaded",
+              "value": 157040.595937
+            },
+            {
+              "name": "NavigationStart",
+              "value": 157040.137659
+            }
+          ]
+        }
+      }
+    ],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 2761,
+        "raf_total_ms": 46297.7,
+        "raf_median_ms": 16.699999999999818,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 133.39999999999998,
+        "long_tasks": [
+          {
+            "start": 622.9000000059605,
+            "duration": 76
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121364
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 2761,
+        "raf_total_ms": 46231.2,
+        "raf_median_ms": 16.699999999999818,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 133.5,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 18682
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 1705,
+        "raf_total_ms": 28946.5,
+        "raf_median_ms": 16.699999999999818,
+        "raf_p95_ms": 16.900000000001455,
+        "raf_max_ms": 350.40000000000146,
+        "long_tasks": [
+          {
+            "start": 4710,
+            "duration": 89
+          },
+          {
+            "start": 25292,
+            "duration": 193
+          },
+          {
+            "start": 25486,
+            "duration": 176
+          }
+        ],
+        "resource_count": 210,
+        "transfer_bytes": 7684076
+      }
+    ]
+  },
+  "game-heap-recovery-idle": {
+    "game_heap": [
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "heap": {
+          "usedSize": 49655116,
+          "totalSize": 68419584,
+          "embedderHeapUsedSize": 12192392,
+          "backingStorageSize": 13934274
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 332,
+          "jsEventListeners": 105
+        },
+        "metrics": {
+          "metrics": [
+            {
+              "name": "Timestamp",
+              "value": 157205.137755
+            },
+            {
+              "name": "AudioHandlers",
+              "value": 99
+            },
+            {
+              "name": "AudioWorkletProcessors",
+              "value": 0
+            },
+            {
+              "name": "Documents",
+              "value": 1
+            },
+            {
+              "name": "Frames",
+              "value": 3
+            },
+            {
+              "name": "JSEventListeners",
+              "value": 105
+            },
+            {
+              "name": "LayoutObjects",
+              "value": 34
+            },
+            {
+              "name": "MediaKeySessions",
+              "value": 0
+            },
+            {
+              "name": "MediaKeys",
+              "value": 0
+            },
+            {
+              "name": "Nodes",
+              "value": 332
+            },
+            {
+              "name": "Resources",
+              "value": 31
+            },
+            {
+              "name": "ContextLifecycleStateObservers",
+              "value": 12
+            },
+            {
+              "name": "V8PerContextDatas",
+              "value": 2
+            },
+            {
+              "name": "WorkerGlobalScopes",
+              "value": 0
+            },
+            {
+              "name": "UACSSResources",
+              "value": 0
+            },
+            {
+              "name": "RTCPeerConnections",
+              "value": 0
+            },
+            {
+              "name": "ResourceFetchers",
+              "value": 1
+            },
+            {
+              "name": "AdSubframes",
+              "value": 0
+            },
+            {
+              "name": "DetachedScriptStates",
+              "value": 0
+            },
+            {
+              "name": "ArrayBufferContents",
+              "value": 12724
+            },
+            {
+              "name": "LayoutCount",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleCount",
+              "value": 0
+            },
+            {
+              "name": "LayoutDuration",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleDuration",
+              "value": 0
+            },
+            {
+              "name": "DevToolsCommandDuration",
+              "value": 7.9e-05
+            },
+            {
+              "name": "ScriptDuration",
+              "value": 0
+            },
+            {
+              "name": "V8CompileDuration",
+              "value": 0
+            },
+            {
+              "name": "TaskDuration",
+              "value": 0.000112
+            },
+            {
+              "name": "TaskOtherDuration",
+              "value": 3.3e-05
+            },
+            {
+              "name": "ThreadTime",
+              "value": 0.000182
+            },
+            {
+              "name": "ProcessTime",
+              "value": 26.274882
+            },
+            {
+              "name": "JSHeapUsedSize",
+              "value": 49655116
+            },
+            {
+              "name": "JSHeapTotalSize",
+              "value": 68419584
+            },
+            {
+              "name": "FirstMeaningfulPaint",
+              "value": 157040.875371
+            },
+            {
+              "name": "DomContentLoaded",
+              "value": 157040.595937
+            },
+            {
+              "name": "NavigationStart",
+              "value": 157040.137659
+            }
+          ]
+        }
+      }
+    ],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 2194,
+        "raf_total_ms": 36604.399999999994,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 17.300000000017462,
+        "long_tasks": [],
+        "resource_count": 66,
+        "transfer_bytes": 1121364
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 2194,
+        "raf_total_ms": 36604.70000000001,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 17.29999999998836,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 18682
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 2195,
+        "raf_total_ms": 36621.3,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 17.39999999999418,
+        "long_tasks": [],
+        "resource_count": 215,
+        "transfer_bytes": 7720068
+      }
+    ]
+  },
+  "game-target-cpu-4x": {
+    "game_heap": [
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "heap": {
+          "usedSize": 37974940,
+          "totalSize": 49020928,
+          "embedderHeapUsedSize": 11232728,
+          "backingStorageSize": 10638307
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 332,
+          "jsEventListeners": 73
+        },
+        "metrics": {
+          "metrics": [
+            {
+              "name": "Timestamp",
+              "value": 157179.598999
+            },
+            {
+              "name": "AudioHandlers",
+              "value": 35
+            },
+            {
+              "name": "AudioWorkletProcessors",
+              "value": 0
+            },
+            {
+              "name": "Documents",
+              "value": 1
+            },
+            {
+              "name": "Frames",
+              "value": 3
+            },
+            {
+              "name": "JSEventListeners",
+              "value": 73
+            },
+            {
+              "name": "LayoutObjects",
+              "value": 34
+            },
+            {
+              "name": "MediaKeySessions",
+              "value": 0
+            },
+            {
+              "name": "MediaKeys",
+              "value": 0
+            },
+            {
+              "name": "Nodes",
+              "value": 332
+            },
+            {
+              "name": "Resources",
+              "value": 31
+            },
+            {
+              "name": "ContextLifecycleStateObservers",
+              "value": 12
+            },
+            {
+              "name": "V8PerContextDatas",
+              "value": 2
+            },
+            {
+              "name": "WorkerGlobalScopes",
+              "value": 0
+            },
+            {
+              "name": "UACSSResources",
+              "value": 0
+            },
+            {
+              "name": "RTCPeerConnections",
+              "value": 0
+            },
+            {
+              "name": "ResourceFetchers",
+              "value": 1
+            },
+            {
+              "name": "AdSubframes",
+              "value": 0
+            },
+            {
+              "name": "DetachedScriptStates",
+              "value": 0
+            },
+            {
+              "name": "ArrayBufferContents",
+              "value": 9018
+            },
+            {
+              "name": "LayoutCount",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleCount",
+              "value": 0
+            },
+            {
+              "name": "LayoutDuration",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleDuration",
+              "value": 0
+            },
+            {
+              "name": "DevToolsCommandDuration",
+              "value": 9.3e-05
+            },
+            {
+              "name": "ScriptDuration",
+              "value": 0
+            },
+            {
+              "name": "V8CompileDuration",
+              "value": 0
+            },
+            {
+              "name": "TaskDuration",
+              "value": 0.000124
+            },
+            {
+              "name": "TaskOtherDuration",
+              "value": 3.1e-05
+            },
+            {
+              "name": "ThreadTime",
+              "value": 0.000197
+            },
+            {
+              "name": "ProcessTime",
+              "value": 21.836755
+            },
+            {
+              "name": "JSHeapUsedSize",
+              "value": 37974940
+            },
+            {
+              "name": "JSHeapTotalSize",
+              "value": 49020928
+            },
+            {
+              "name": "FirstMeaningfulPaint",
+              "value": 157040.875371
+            },
+            {
+              "name": "DomContentLoaded",
+              "value": 157040.595937
+            },
+            {
+              "name": "NavigationStart",
+              "value": 157040.137659
+            }
+          ]
+        }
+      }
+    ],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 663,
+        "raf_total_ms": 11061.399999999994,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 17.10000000000582,
+        "long_tasks": [],
+        "resource_count": 66,
+        "transfer_bytes": 1121364
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 663,
+        "raf_total_ms": 11061.400000000023,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 17.199999999982538,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 18682
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 664,
+        "raf_total_ms": 11078.099999999991,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 17.20000000001164,
+        "long_tasks": [],
+        "resource_count": 215,
+        "transfer_bytes": 7720068
+      }
+    ]
+  },
+  "host-small-mobile": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      }
+    ]
+  },
+  "network-recovery": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 70,
+        "transfer_bytes": 1122189
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 540,
+        "raf_total_ms": 9092.7,
+        "raf_median_ms": 16.699999999999818,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 83.5,
+        "long_tasks": [
+          {
+            "start": 98.10000002384186,
+            "duration": 89
+          }
+        ],
+        "resource_count": 203,
+        "transfer_bytes": 3913
+      }
+    ]
+  },
+  "pre-rounds": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167973.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 517.0999999999913,
+        "long_tasks": [
+          {
+            "start": 9100.5,
+            "duration": 188
+          },
+          {
+            "start": 9288.800000011921,
+            "duration": 167
+          },
+          {
+            "start": 79496.40000000596,
+            "duration": 108
+          }
+        ],
+        "resource_count": 227,
+        "transfer_bytes": 8971512
+      }
+    ]
+  },
+  "repro2-recovery": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 72,
+        "transfer_bytes": 1122789
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 901,
+        "raf_total_ms": 15349.199999999999,
+        "raf_median_ms": 16.699999999999818,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 267,
+        "long_tasks": [
+          {
+            "start": 11584.5,
+            "duration": 132
+          },
+          {
+            "start": 11716.5,
+            "duration": 133
+          }
+        ],
+        "resource_count": 210,
+        "transfer_bytes": 5004
+      }
+    ]
+  },
+  "round-one": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167973.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 517.0999999999913,
+        "long_tasks": [
+          {
+            "start": 9100.5,
+            "duration": 188
+          },
+          {
+            "start": 9288.800000011921,
+            "duration": 167
+          },
+          {
+            "start": 79496.40000000596,
+            "duration": 108
+          }
+        ],
+        "resource_count": 229,
+        "transfer_bytes": 8987157
+      }
+    ]
+  },
+  "round-two": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167973.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 517.0999999999913,
+        "long_tasks": [
+          {
+            "start": 9100.5,
+            "duration": 188
+          },
+          {
+            "start": 9288.800000011921,
+            "duration": 167
+          },
+          {
+            "start": 79496.40000000596,
+            "duration": 108
+          }
+        ],
+        "resource_count": 230,
+        "transfer_bytes": 8994407
+      }
+    ]
+  },
+  "turbo-round-bounded": {
+    "game_heap": [
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "heap": {
+          "usedSize": 31923344,
+          "totalSize": 35389440,
+          "embedderHeapUsedSize": 11624760,
+          "backingStorageSize": 8501555
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 332,
+          "jsEventListeners": 57
+        },
+        "metrics": {
+          "metrics": [
+            {
+              "name": "Timestamp",
+              "value": 157163.844299
+            },
+            {
+              "name": "AudioHandlers",
+              "value": 3
+            },
+            {
+              "name": "AudioWorkletProcessors",
+              "value": 0
+            },
+            {
+              "name": "Documents",
+              "value": 1
+            },
+            {
+              "name": "Frames",
+              "value": 3
+            },
+            {
+              "name": "JSEventListeners",
+              "value": 57
+            },
+            {
+              "name": "LayoutObjects",
+              "value": 34
+            },
+            {
+              "name": "MediaKeySessions",
+              "value": 0
+            },
+            {
+              "name": "MediaKeys",
+              "value": 0
+            },
+            {
+              "name": "Nodes",
+              "value": 332
+            },
+            {
+              "name": "Resources",
+              "value": 31
+            },
+            {
+              "name": "ContextLifecycleStateObservers",
+              "value": 12
+            },
+            {
+              "name": "V8PerContextDatas",
+              "value": 2
+            },
+            {
+              "name": "WorkerGlobalScopes",
+              "value": 0
+            },
+            {
+              "name": "UACSSResources",
+              "value": 0
+            },
+            {
+              "name": "RTCPeerConnections",
+              "value": 0
+            },
+            {
+              "name": "ResourceFetchers",
+              "value": 1
+            },
+            {
+              "name": "AdSubframes",
+              "value": 0
+            },
+            {
+              "name": "DetachedScriptStates",
+              "value": 0
+            },
+            {
+              "name": "ArrayBufferContents",
+              "value": 6556
+            },
+            {
+              "name": "LayoutCount",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleCount",
+              "value": 0
+            },
+            {
+              "name": "LayoutDuration",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleDuration",
+              "value": 0
+            },
+            {
+              "name": "DevToolsCommandDuration",
+              "value": 7.7e-05
+            },
+            {
+              "name": "ScriptDuration",
+              "value": 0
+            },
+            {
+              "name": "V8CompileDuration",
+              "value": 0
+            },
+            {
+              "name": "TaskDuration",
+              "value": 0.000107
+            },
+            {
+              "name": "TaskOtherDuration",
+              "value": 3e-05
+            },
+            {
+              "name": "ThreadTime",
+              "value": 0.000173
+            },
+            {
+              "name": "ProcessTime",
+              "value": 19.246922
+            },
+            {
+              "name": "JSHeapUsedSize",
+              "value": 31923344
+            },
+            {
+              "name": "JSHeapTotalSize",
+              "value": 35389440
+            },
+            {
+              "name": "FirstMeaningfulPaint",
+              "value": 157040.875371
+            },
+            {
+              "name": "DomContentLoaded",
+              "value": 157040.595937
+            },
+            {
+              "name": "NavigationStart",
+              "value": 157040.137659
+            }
+          ]
+        }
+      }
+    ],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 1212,
+        "raf_total_ms": 20320.899999999994,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 116.80000000000291,
+        "long_tasks": [],
+        "resource_count": 66,
+        "transfer_bytes": 1121364
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 1213,
+        "raf_total_ms": 20337.600000000006,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 116.80000000000291,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 18682
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 1211,
+        "raf_total_ms": 20354.199999999997,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 16.90000000000873,
+        "raf_max_ms": 150.09999999999127,
+        "long_tasks": [
+          {
+            "start": 105409.20000001788,
+            "duration": 148
+          }
+        ],
+        "resource_count": 214,
+        "transfer_bytes": 7699269
+      }
+    ]
+  },
+  "verified-idle-heap": {
+    "game_heap": [
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "heap": {
+          "usedSize": 38384036,
+          "totalSize": 42467328,
+          "embedderHeapUsedSize": 16710432,
+          "backingStorageSize": 13674666
+        },
+        "dom": {
+          "documents": 1,
+          "nodes": 338,
+          "jsEventListeners": 60
+        },
+        "metrics": {
+          "metrics": [
+            {
+              "name": "Timestamp",
+              "value": 157284.125807
+            },
+            {
+              "name": "AudioHandlers",
+              "value": 3
+            },
+            {
+              "name": "AudioWorkletProcessors",
+              "value": 0
+            },
+            {
+              "name": "Documents",
+              "value": 1
+            },
+            {
+              "name": "Frames",
+              "value": 3
+            },
+            {
+              "name": "JSEventListeners",
+              "value": 60
+            },
+            {
+              "name": "LayoutObjects",
+              "value": 34
+            },
+            {
+              "name": "MediaKeySessions",
+              "value": 0
+            },
+            {
+              "name": "MediaKeys",
+              "value": 0
+            },
+            {
+              "name": "Nodes",
+              "value": 338
+            },
+            {
+              "name": "Resources",
+              "value": 32
+            },
+            {
+              "name": "ContextLifecycleStateObservers",
+              "value": 12
+            },
+            {
+              "name": "V8PerContextDatas",
+              "value": 2
+            },
+            {
+              "name": "WorkerGlobalScopes",
+              "value": 0
+            },
+            {
+              "name": "UACSSResources",
+              "value": 0
+            },
+            {
+              "name": "RTCPeerConnections",
+              "value": 0
+            },
+            {
+              "name": "ResourceFetchers",
+              "value": 1
+            },
+            {
+              "name": "AdSubframes",
+              "value": 0
+            },
+            {
+              "name": "DetachedScriptStates",
+              "value": 0
+            },
+            {
+              "name": "ArrayBufferContents",
+              "value": 12304
+            },
+            {
+              "name": "LayoutCount",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleCount",
+              "value": 0
+            },
+            {
+              "name": "LayoutDuration",
+              "value": 0
+            },
+            {
+              "name": "RecalcStyleDuration",
+              "value": 0
+            },
+            {
+              "name": "DevToolsCommandDuration",
+              "value": 9.1e-05
+            },
+            {
+              "name": "ScriptDuration",
+              "value": 0
+            },
+            {
+              "name": "V8CompileDuration",
+              "value": 0
+            },
+            {
+              "name": "TaskDuration",
+              "value": 0.000128
+            },
+            {
+              "name": "TaskOtherDuration",
+              "value": 3.7e-05
+            },
+            {
+              "name": "ThreadTime",
+              "value": 0.000225
+            },
+            {
+              "name": "ProcessTime",
+              "value": 36.185447
+            },
+            {
+              "name": "JSHeapUsedSize",
+              "value": 38384036
+            },
+            {
+              "name": "JSHeapTotalSize",
+              "value": 42467328
+            },
+            {
+              "name": "FirstMeaningfulPaint",
+              "value": 157040.875371
+            },
+            {
+              "name": "DomContentLoaded",
+              "value": 157040.595937
+            },
+            {
+              "name": "NavigationStart",
+              "value": 157040.137659
+            }
+          ]
+        }
+      }
+    ],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 6925,
+        "raf_total_ms": 115536.0,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 17.300000000017462,
+        "long_tasks": [],
+        "resource_count": 66,
+        "transfer_bytes": 1121364
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 6927,
+        "raf_total_ms": 115569.20000000001,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 16.900000000023283,
+        "raf_max_ms": 17.300000000017462,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 18682
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 6930,
+        "raf_total_ms": 115619.00000000001,
+        "raf_median_ms": 16.699999999982538,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 17.39999999999418,
+        "long_tasks": [],
+        "resource_count": 216,
+        "transfer_bytes": 7742163
+      }
+    ]
+  },
+  "viewport-android": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167973.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 517.0999999999913,
+        "long_tasks": [
+          {
+            "start": 9100.5,
+            "duration": 188
+          },
+          {
+            "start": 9288.800000011921,
+            "duration": 167
+          },
+          {
+            "start": 79496.40000000596,
+            "duration": 108
+          },
+          {
+            "start": 292671.59999999404,
+            "duration": 66
+          }
+        ],
+        "resource_count": 230,
+        "transfer_bytes": 8994407
+      }
+    ]
+  },
+  "viewport-desktop": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167973.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 517.0999999999913,
+        "long_tasks": [
+          {
+            "start": 9100.5,
+            "duration": 188
+          },
+          {
+            "start": 9288.800000011921,
+            "duration": 167
+          },
+          {
+            "start": 79496.40000000596,
+            "duration": 108
+          }
+        ],
+        "resource_count": 230,
+        "transfer_bytes": 8994407
+      }
+    ]
+  },
+  "viewport-iphone-se": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167973.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 517.0999999999913,
+        "long_tasks": [
+          {
+            "start": 9100.5,
+            "duration": 188
+          },
+          {
+            "start": 9288.800000011921,
+            "duration": 167
+          },
+          {
+            "start": 79496.40000000596,
+            "duration": 108
+          },
+          {
+            "start": 292671.59999999404,
+            "duration": 66
+          }
+        ],
+        "resource_count": 230,
+        "transfer_bytes": 8994407
+      }
+    ]
+  },
+  "viewport-landscape": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167973.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 517.0999999999913,
+        "long_tasks": [
+          {
+            "start": 9100.5,
+            "duration": 188
+          },
+          {
+            "start": 9288.800000011921,
+            "duration": 167
+          },
+          {
+            "start": 79496.40000000596,
+            "duration": 108
+          },
+          {
+            "start": 292671.59999999404,
+            "duration": 66
+          },
+          {
+            "start": 301087.09999999404,
+            "duration": 90
+          }
+        ],
+        "resource_count": 230,
+        "transfer_bytes": 8994407
+      }
+    ]
+  },
+  "viewport-laptop": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167973.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 517.0999999999913,
+        "long_tasks": [
+          {
+            "start": 9100.5,
+            "duration": 188
+          },
+          {
+            "start": 9288.800000011921,
+            "duration": 167
+          },
+          {
+            "start": 79496.40000000596,
+            "duration": 108
+          }
+        ],
+        "resource_count": 230,
+        "transfer_bytes": 8994407
+      }
+    ]
+  },
+  "viewport-modern-iphone": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167973.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 517.0999999999913,
+        "long_tasks": [
+          {
+            "start": 9100.5,
+            "duration": 188
+          },
+          {
+            "start": 9288.800000011921,
+            "duration": 167
+          },
+          {
+            "start": 79496.40000000596,
+            "duration": 108
+          },
+          {
+            "start": 292671.59999999404,
+            "duration": 66
+          }
+        ],
+        "resource_count": 230,
+        "transfer_bytes": 8994407
+      }
+    ]
+  },
+  "viewport-small-mobile": {
+    "game_heap": [],
+    "frames": [
+      {
+        "url": "https://www.gambl.com/games/naga-games/sakura-neko",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167555.9,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.79999999999995,
+        "long_tasks": [
+          {
+            "start": 623.5999999940395,
+            "duration": 73
+          }
+        ],
+        "resource_count": 66,
+        "transfer_bytes": 1121589
+      },
+      {
+        "url": "about:blank",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167489.19999999998,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 166.9,
+        "long_tasks": [],
+        "resource_count": 2,
+        "transfer_bytes": 17957
+      },
+      {
+        "url": "https://sakura-neko.chalarm.co/",
+        "raf_sample_count": 10000,
+        "raf_total_ms": 167973.0,
+        "raf_median_ms": 16.69999999999709,
+        "raf_p95_ms": 17,
+        "raf_max_ms": 517.0999999999913,
+        "long_tasks": [
+          {
+            "start": 9100.5,
+            "duration": 188
+          },
+          {
+            "start": 9288.800000011921,
+            "duration": 167
+          },
+          {
+            "start": 79496.40000000596,
+            "duration": 108
+          },
+          {
+            "start": 292671.59999999404,
+            "duration": 66
+          }
+        ],
+        "resource_count": 230,
+        "transfer_bytes": 8994407
+      }
+    ]
+  }
+}

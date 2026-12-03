@@ -1,0 +1,5 @@
+{
+  "action": "wait",
+  "scenario": "D04_open_rules",
+  "ms": 700
+}

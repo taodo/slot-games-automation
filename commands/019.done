@@ -1,0 +1,5 @@
+{
+  "action": "click",
+  "scenario": "R01_fullscreen_rules",
+  "selector": "button[aria-label=\"Fullscreen\"]"
+}

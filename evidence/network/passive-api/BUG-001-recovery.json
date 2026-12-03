@@ -1,0 +1,150 @@
+{
+  "last_acknowledged_spin": {
+    "record": 40,
+    "timestamp": "2026-11-25T02:54:59.183049+00:00",
+    "scenario": "API10_purchase_then_recovery",
+    "kind": "http",
+    "method": "POST",
+    "url": "https://sakura-neko.chalarm.co/sakura-neko/spin",
+    "resource_type": "xhr",
+    "body_format": "json",
+    "outcome": "completed",
+    "timing": {
+      "startTime": 1795575299183.943,
+      "domainLookupStart": -1,
+      "domainLookupEnd": -1,
+      "connectStart": -1,
+      "secureConnectionStart": -1,
+      "connectEnd": -1,
+      "requestStart": 0.186,
+      "responseStart": 164.217,
+      "responseEnd": 165.034
+    },
+    "failure": null,
+    "status": 201,
+    "response_format": "json",
+    "request": {
+      "playerToken": {
+        "type": "str"
+      },
+      "betSize": 0.01,
+      "betLevel": 2,
+      "gameCode": {
+        "type": "str"
+      },
+      "groupCode": {
+        "type": "str"
+      },
+      "brandCode": {
+        "type": "str"
+      }
+    },
+    "response": {
+      "updatedBalance": 100000015.64,
+      "freeSpins": 3,
+      "totalBet": 0,
+      "totalWin": 0,
+      "totalWinFreeSpin": 0.2
+    }
+  },
+  "failed_spin": {
+    "record": 41,
+    "timestamp": "2026-11-25T02:55:03.939653+00:00",
+    "scenario": "API11_client_disconnect",
+    "kind": "http",
+    "method": "POST",
+    "url": "https://sakura-neko.chalarm.co/sakura-neko/spin",
+    "resource_type": "xhr",
+    "body_format": "json",
+    "outcome": "failed",
+    "timing": {
+      "startTime": 0,
+      "domainLookupStart": -1,
+      "domainLookupEnd": -1,
+      "connectStart": -1,
+      "secureConnectionStart": -1,
+      "connectEnd": -1,
+      "requestStart": -1,
+      "responseStart": -1,
+      "responseEnd": -1
+    },
+    "failure": "net::ERR_INTERNET_DISCONNECTED",
+    "request": {
+      "playerToken": {
+        "type": "str"
+      },
+      "betSize": 0.01,
+      "betLevel": 2,
+      "gameCode": {
+        "type": "str"
+      },
+      "groupCode": {
+        "type": "str"
+      },
+      "brandCode": {
+        "type": "str"
+      }
+    },
+    "response": null
+  },
+  "first_post_recovery_authorization": {
+    "record": 50,
+    "timestamp": "2026-11-25T02:55:34.653237+00:00",
+    "scenario": "API12_recover_via_game_ui",
+    "kind": "http",
+    "method": "POST",
+    "url": "https://sakura-neko.chalarm.co/client/player/authorize-game",
+    "resource_type": "xhr",
+    "body_format": "json",
+    "outcome": "completed",
+    "timing": {
+      "startTime": 1795575333983.451,
+      "domainLookupStart": -1,
+      "domainLookupEnd": -1,
+      "connectStart": -1,
+      "secureConnectionStart": -1,
+      "connectEnd": -1,
+      "requestStart": 0.322,
+      "responseStart": 118.281,
+      "responseEnd": 119.088
+    },
+    "failure": null,
+    "status": 201,
+    "response_format": "json",
+    "request": {
+      "gameCode": {
+        "type": "str"
+      },
+      "playerToken": {
+        "type": "str"
+      },
+      "groupCode": {
+        "type": "str"
+      },
+      "brandCode": {
+        "type": "str"
+      },
+      "language": {
+        "type": "str"
+      },
+      "isFun": true
+    },
+    "response": {
+      "balance": 100000000,
+      "freeSpins": 0
+    }
+  },
+  "console": [
+    {
+      "timestamp": "2026-11-25T02:55:03.940655+00:00",
+      "scenario": "API11_client_disconnect",
+      "text": "Cannot read properties of null (reading 'updatedBalance')"
+    }
+  ],
+  "observed_ui_free_spins_at_disconnect": 2,
+  "observed_ui_free_spins_after_recovery": 0,
+  "known_checkpoint_balance_expected": "100000015.64",
+  "recovered_balance_actual": "100000000.00",
+  "actual_minus_checkpoint": "-15.64",
+  "failed_spin_final_settlement": "unknown"
+}

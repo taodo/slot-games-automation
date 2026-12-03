@@ -1,0 +1,1472 @@
+{
+  "summary": {
+    "responses": 21,
+    "tumble_states": 33,
+    "winning_tumbles": 12,
+    "symbol_awards": 18,
+    "discrepancies": 0
+  },
+  "rounds": [
+    {
+      "capture": "traffic-1795575370044882900.jsonl",
+      "timestamp": "2026-11-25T02:57:49.182938+00:00",
+      "scenario": "API15_second_idle_double_click",
+      "prior_balance": "100000000",
+      "free_spins": 0,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0.40",
+          "actual": "0.4",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "round payout",
+          "expected": "0.32",
+          "actual": "0.32",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "99999999.92",
+          "actual": "99999999.92",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "1",
+          "actual": "1",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "9": [
+              3,
+              4,
+              "0.32"
+            ]
+          },
+          "reported": {
+            "9": [
+              3,
+              4,
+              "0.32"
+            ]
+          },
+          "multiplier": 1,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0.32",
+            "actual": "0.32",
+            "discrepancy": "0.00"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 1,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:49:28.731152+00:00",
+      "scenario": "API03_normal_spin",
+      "prior_balance": "100000000",
+      "free_spins": 10,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0.40",
+          "actual": "0.4",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "99999999.60",
+          "actual": "99999999.6",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "2",
+          "actual": "2",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 2,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:49:40.763446+00:00",
+      "scenario": "API03_normal_spin",
+      "prior_balance": "99999999.6",
+      "free_spins": 9,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "99999999.6",
+          "actual": "99999999.6",
+          "discrepancy": "0.0"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "4",
+          "actual": "4",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 4,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:49:44.884574+00:00",
+      "scenario": "API03_normal_spin",
+      "prior_balance": "99999999.6",
+      "free_spins": 8,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "99999999.6",
+          "actual": "99999999.6",
+          "discrepancy": "0.0"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "4",
+          "actual": "4",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 4,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:49:50.683031+00:00",
+      "scenario": "API03_normal_spin",
+      "prior_balance": "99999999.6",
+      "free_spins": 7,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "99999999.6",
+          "actual": "99999999.6",
+          "discrepancy": "0.0"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "4",
+          "actual": "4",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 4,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:49:53.630648+00:00",
+      "scenario": "API03_normal_spin",
+      "prior_balance": "99999999.6",
+      "free_spins": 6,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "5.92",
+          "actual": "5.92",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000005.52",
+          "actual": "100000005.52",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "5.92",
+          "actual": "5.92",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "4",
+          "actual": "4",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "7": [
+              3,
+              3,
+              "0.36"
+            ]
+          },
+          "reported": {
+            "7": [
+              3,
+              3,
+              "0.36"
+            ]
+          },
+          "multiplier": 4,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "1.44",
+            "actual": "1.44",
+            "discrepancy": "0.00"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "10": [
+              3,
+              1,
+              "0.02"
+            ],
+            "11": [
+              3,
+              1,
+              "0.02"
+            ]
+          },
+          "reported": {
+            "10": [
+              3,
+              1,
+              "0.02"
+            ],
+            "11": [
+              3,
+              1,
+              "0.02"
+            ]
+          },
+          "multiplier": 4,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0.16",
+            "actual": "0.16",
+            "discrepancy": "0.00"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "8": [
+              4,
+              4,
+              "0.48"
+            ],
+            "10": [
+              3,
+              1,
+              "0.02"
+            ],
+            "12": [
+              4,
+              1,
+              "0.04"
+            ]
+          },
+          "reported": {
+            "8": [
+              4,
+              4,
+              "0.48"
+            ],
+            "10": [
+              3,
+              1,
+              "0.02"
+            ],
+            "12": [
+              4,
+              1,
+              "0.04"
+            ]
+          },
+          "multiplier": 8,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "4.32",
+            "actual": "4.32",
+            "discrepancy": "0.00"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 8,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:50:15.102851+00:00",
+      "scenario": "API04_rapid_double_click",
+      "prior_balance": "100000005.52",
+      "free_spins": 5,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000005.52",
+          "actual": "100000005.52",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "5.92",
+          "actual": "5.92",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "10",
+          "actual": "10",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 10,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:50:19.503018+00:00",
+      "scenario": "API04_rapid_double_click",
+      "prior_balance": "100000005.52",
+      "free_spins": 4,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "2.40",
+          "actual": "2.4",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000007.92",
+          "actual": "100000007.92",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "8.32",
+          "actual": "8.32",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "10",
+          "actual": "10",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "7": [
+              3,
+              2,
+              "0.24"
+            ]
+          },
+          "reported": {
+            "7": [
+              3,
+              2,
+              "0.24"
+            ]
+          },
+          "multiplier": 10,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "2.40",
+            "actual": "2.4",
+            "discrepancy": "0.00"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 10,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:50:29.462803+00:00",
+      "scenario": "API04_rapid_double_click",
+      "prior_balance": "100000007.92",
+      "free_spins": 3,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000007.92",
+          "actual": "100000007.92",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "8.32",
+          "actual": "8.32",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "16",
+          "actual": "16",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 16,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:50:33.603066+00:00",
+      "scenario": "API04_rapid_double_click",
+      "prior_balance": "100000007.92",
+      "free_spins": 2,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000007.92",
+          "actual": "100000007.92",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "8.32",
+          "actual": "8.32",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "16",
+          "actual": "16",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 16,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:50:37.726156+00:00",
+      "scenario": "API05_natural_bonus_completion",
+      "prior_balance": "100000007.92",
+      "free_spins": 1,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "6.4",
+          "actual": "6.4",
+          "discrepancy": "0.0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000014.32",
+          "actual": "100000014.32",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "14.72",
+          "actual": "14.72",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "16",
+          "actual": "16",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "7": [
+              4,
+              2,
+              "0.4"
+            ]
+          },
+          "reported": {
+            "7": [
+              4,
+              2,
+              "0.4"
+            ]
+          },
+          "multiplier": 16,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "6.4",
+            "actual": "6.4",
+            "discrepancy": "0.0"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 16,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:50:48.064365+00:00",
+      "scenario": "API05_natural_bonus_completion",
+      "prior_balance": "100000014.32",
+      "free_spins": 0,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "2.24",
+          "actual": "2.24",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000016.56",
+          "actual": "100000016.56",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "16.96",
+          "actual": "16.96",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "16",
+          "actual": "16",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "11": [
+              3,
+              3,
+              "0.06"
+            ]
+          },
+          "reported": {
+            "11": [
+              3,
+              3,
+              "0.06"
+            ]
+          },
+          "multiplier": 16,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0.96",
+            "actual": "0.96",
+            "discrepancy": "0.00"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "12": [
+              4,
+              2,
+              "0.08"
+            ]
+          },
+          "reported": {
+            "12": [
+              4,
+              2,
+              "0.08"
+            ]
+          },
+          "multiplier": 16,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "1.28",
+            "actual": "1.28",
+            "discrepancy": "0.00"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 16,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:51:41.634478+00:00",
+      "scenario": "API07_idle_double_click",
+      "prior_balance": "100000016.56",
+      "free_spins": 0,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0.40",
+          "actual": "0.4",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "round payout",
+          "expected": "29.28",
+          "actual": "29.28",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000045.44",
+          "actual": "100000045.44",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "6",
+          "actual": "6",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "7": [
+              5,
+              8,
+              "1.92"
+            ],
+            "8": [
+              3,
+              1,
+              "0.08"
+            ],
+            "12": [
+              4,
+              1,
+              "0.04"
+            ]
+          },
+          "reported": {
+            "7": [
+              5,
+              8,
+              "1.92"
+            ],
+            "8": [
+              3,
+              1,
+              "0.08"
+            ],
+            "12": [
+              4,
+              1,
+              "0.04"
+            ]
+          },
+          "multiplier": 6,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "12.24",
+            "actual": "12.24",
+            "discrepancy": "0.00"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "9": [
+              5,
+              4,
+              "0.64"
+            ]
+          },
+          "reported": {
+            "9": [
+              5,
+              4,
+              "0.64"
+            ]
+          },
+          "multiplier": 6,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "3.84",
+            "actual": "3.84",
+            "discrepancy": "0.00"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "4": [
+              3,
+              3,
+              "0.6"
+            ],
+            "8": [
+              6,
+              8,
+              "1.6"
+            ]
+          },
+          "reported": {
+            "4": [
+              3,
+              3,
+              "0.6"
+            ],
+            "8": [
+              6,
+              8,
+              "1.6"
+            ]
+          },
+          "multiplier": 6,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "13.2",
+            "actual": "13.2",
+            "discrepancy": "0.0"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 6,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:54:05.912784+00:00",
+      "scenario": "API10_purchase_then_recovery",
+      "prior_balance": "100000045.44",
+      "free_spins": 10,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "30.00",
+          "actual": "30",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000015.44",
+          "actual": "100000015.44",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "4",
+          "actual": "4",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 4,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:54:28.721685+00:00",
+      "scenario": "API10_purchase_then_recovery",
+      "prior_balance": "100000015.44",
+      "free_spins": 9,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000015.44",
+          "actual": "100000015.44",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "2",
+          "actual": "2",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 2,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:54:33.312895+00:00",
+      "scenario": "API10_purchase_then_recovery",
+      "prior_balance": "100000015.44",
+      "free_spins": 8,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000015.44",
+          "actual": "100000015.44",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "2",
+          "actual": "2",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 2,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:54:36.963032+00:00",
+      "scenario": "API10_purchase_then_recovery",
+      "prior_balance": "100000015.44",
+      "free_spins": 7,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000015.44",
+          "actual": "100000015.44",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "4",
+          "actual": "4",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 4,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:54:41.096809+00:00",
+      "scenario": "API10_purchase_then_recovery",
+      "prior_balance": "100000015.44",
+      "free_spins": 6,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000015.44",
+          "actual": "100000015.44",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "8",
+          "actual": "8",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 8,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:54:45.238506+00:00",
+      "scenario": "API10_purchase_then_recovery",
+      "prior_balance": "100000015.44",
+      "free_spins": 5,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000015.44",
+          "actual": "100000015.44",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "8",
+          "actual": "8",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 8,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:54:49.354984+00:00",
+      "scenario": "API10_purchase_then_recovery",
+      "prior_balance": "100000015.44",
+      "free_spins": 4,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0.20",
+          "actual": "0.2",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000015.64",
+          "actual": "100000015.64",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0.20",
+          "actual": "0.2",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "10",
+          "actual": "10",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {
+            "11": [
+              3,
+              1,
+              "0.02"
+            ]
+          },
+          "reported": {
+            "11": [
+              3,
+              1,
+              "0.02"
+            ]
+          },
+          "multiplier": 10,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0.20",
+            "actual": "0.2",
+            "discrepancy": "0.00"
+          }
+        },
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 10,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    },
+    {
+      "capture": "traffic.jsonl",
+      "timestamp": "2026-11-25T02:54:59.183049+00:00",
+      "scenario": "API10_purchase_then_recovery",
+      "prior_balance": "100000015.64",
+      "free_spins": 3,
+      "comparisons": [
+        {
+          "check": "accepted cost",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "round payout",
+          "expected": "0",
+          "actual": "0",
+          "discrepancy": "0"
+        },
+        {
+          "check": "settled API balance",
+          "expected": "100000015.64",
+          "actual": "100000015.64",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "cumulative free-spin award",
+          "expected": "0.20",
+          "actual": "0.2",
+          "discrepancy": "0.00"
+        },
+        {
+          "check": "opening payout factor",
+          "expected": "10",
+          "actual": "10",
+          "discrepancy": "0"
+        }
+      ],
+      "tumbles": [
+        {
+          "matched_symbols": true,
+          "predicted": {},
+          "reported": {},
+          "multiplier": 10,
+          "payout": {
+            "check": "tumble payout",
+            "expected": "0",
+            "actual": "0",
+            "discrepancy": "0"
+          }
+        }
+      ]
+    }
+  ]
+}

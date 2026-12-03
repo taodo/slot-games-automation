@@ -1,0 +1,5 @@
+{
+  "action": "inspect",
+  "output": "results/initial_discovery.json",
+  "scenario": "D01_initial_discovery"
+}

@@ -1,0 +1,1 @@
+{"action": "click", "selector": "button:has-text(\"Play for free\")", "scenario": "G21_active_refresh"}

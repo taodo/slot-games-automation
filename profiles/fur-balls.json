@@ -1,0 +1,128 @@
+{
+  "name": "fur-balls",
+  "url": "https://www.gambl.com/games/pariplay/fur-balls",
+  "capability_level": "L2",
+  "host_button": "Play for free",
+  "fullscreen_button": "Fullscreen",
+  "iframe_host": "d21j22mhfwmuah.cloudfront.net",
+  "extra_api_hosts": [
+    "rgstorgs.stage.pariplaygames.com"
+  ],
+  "capabilities": {
+    "auto_spin": true,
+    "buy_feature": false,
+    "free_spins": true,
+    "space_spin": true
+  },
+  "endpoints": {
+    "load": "/client/loadgame",
+    "spin": "/client/PlaceBet"
+  },
+  "protocol": {
+    "provider": "pariplay",
+    "currency": "USD",
+    "precision": 2,
+    "balance_before_includes_deduction": true,
+    "demo_constant_ids_allowed": true,
+    "operations": [
+      {
+        "operation": "load_game",
+        "method": "POST",
+        "path_suffix": "/client/loadgame"
+      },
+      {
+        "operation": "free_spin",
+        "method": "POST",
+        "path_suffix": "/client/PlaceBet",
+        "response_equals": {
+          "Ticket.IsFreeRound": true
+        }
+      },
+      {
+        "operation": "spin_init",
+        "method": "POST",
+        "path_suffix": "/client/PlaceBet"
+      }
+    ],
+    "field_map": {
+      "round_id": "Ticket.Id",
+      "tx_id": "Balance.Id",
+      "balance_before": "Balance.BalanceBefore",
+      "balance_after": "Balance.BalanceAfter",
+      "total_bet": "Ticket.TotalBet",
+      "ticket_bet": "Ticket.TotalBet",
+      "total_win": "Balance.TotalWinAmount",
+      "free_spins_left": "Balance.RoundsLeftAfter",
+      "is_free_round": "Ticket.IsFreeRound",
+      "matrix": "Ticket.Matrix",
+      "err_code": "Status.ErrCode"
+    }
+  },
+  "coords": {
+    "start": null,
+    "spin": {
+      "rx": 0.84,
+      "ry": 0.93
+    },
+    "autoplay": {
+      "rx": 0.735,
+      "ry": 0.94
+    },
+    "autospin_close": {
+      "rx": 0.9323,
+      "ry": 0.7107
+    },
+    "bet_minus": {
+      "rx": 0.588,
+      "ry": 0.94
+    },
+    "bet_plus": {
+      "rx": 0.69,
+      "ry": 0.94
+    },
+    "help": {
+      "rx": 0.104,
+      "ry": 0.94
+    },
+    "paytable": {
+      "rx": 0.145,
+      "ry": 0.94
+    },
+    "paytable_close": {
+      "rx": 0.48,
+      "ry": 0.83
+    },
+    "sound": {
+      "rx": 0.065,
+      "ry": 0.94
+    },
+    "bonus_start": {
+      "rx": 0.50,
+      "ry": 0.81
+    },
+    "bonus_continue": {
+      "rx": 0.50,
+      "ry": 0.81
+    },
+    "bonus_picks": [
+      { "rx": 0.27, "ry": 0.40 },
+      { "rx": 0.37, "ry": 0.40 },
+      { "rx": 0.48, "ry": 0.40 },
+      { "rx": 0.70, "ry": 0.56 },
+      { "rx": 0.29, "ry": 0.70 },
+      { "rx": 0.41, "ry": 0.70 }
+    ],
+    "buy_feature": null,
+    "buy_confirm": null,
+    "disconnect_ok": null,
+    "autospin_stop": null
+  },
+  "use_space_spin": true,
+  "hud_regions": {
+    "balance": { "rx": 0.30, "ry": 0.915, "rw": 0.125, "rh": 0.055 },
+    "win":     { "rx": 0.435, "ry": 0.915, "rw": 0.125, "rh": 0.055 },
+    "bet":     { "rx": 0.60, "ry": 0.915, "rw": 0.075, "rh": 0.055 }
+  },
+  "reconcile": "pariplay-financial",
+  "math_status": "BLOCKED: Live Fur Balls paytable and payline definitions not yet extracted from in-game Help/Paytable screens."
+}

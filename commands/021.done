@@ -1,0 +1,5 @@
+{
+  "path": "evidence/rules/paytable-fullscreen-top.png",
+  "action": "screenshot",
+  "scenario": "R01_fullscreen_rules"
+}
