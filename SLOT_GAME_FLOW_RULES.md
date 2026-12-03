@@ -1,66 +1,63 @@
 # Slot Game QA Flow Rules & Edge-Case Playbook
 
-Tài liệu tổng hợp các quy luật UI, Bonus Mode và Network thường gặp ở game Slot HTML5 nhằm tránh đứt flow khi gặp game/provider mới.
+Reference playbook of common UI, bonus mode, and network protocol patterns across HTML5 slot games so automated QA flows handle unfamiliar games and providers cleanly.
 
 ---
 
 ## 1. Pre-Game & Onboarding Modals
-- **Audio / Sound Prompt:** Nhiều game (ví dụ Gaming1) hỏi `WOULD YOU LIKE TO PLAY WITH SOUNDS?` (`YES` / `NO`) ngay khi load. Chọn `YES` hoặc `NO` đều vào tiếp được.
-- **Multi-Step Splash / Intro:** Có thể có nhiều màn nối tiếp (`CLICK TO CONTINUE` → `SKIP` / `PLAY` / `START` / icon `X`). Không giới hạn cứng số bước quá thấp; lặp đến khi vào `base_game` có nút `SPIN` và HUD (`BALANCE` / `CREDITS`, `BET` / `STAKE`).
-- **Host Wrapper:** Trang host (`gambl.com`) có nút `Play for free` và `Fullscreen` nằm ngoài `<iframe>` game.
+- **Audio / Sound Prompt:** Many games (e.g., Gaming1) ask `WOULD YOU LIKE TO PLAY WITH SOUNDS?` (`YES` / `NO`) on load. Clicking either option proceeds into the game.
+- **Multi-Step Splash / Intro:** Games may chain multiple intro overlays (`CLICK TO CONTINUE` -> `SKIP` / `PLAY` / `START` / `X` icon). Avoid tight step caps; loop until `base_game` is reached with a `SPIN` button and HUD (`BALANCE` / `CREDITS`, `BET` / `STAKE`).
+- **Host Wrapper:** Host pages (e.g., `gambl.com`) render `Play for free` and `Fullscreen` buttons outside the game `<iframe>`.
 
 ---
 
-## 2. Base Game Controls & Trạng thái nút Spin
-- **Spin / Spacebar:** Đa số game hỗ trợ click nút `SPIN` hoặc phím `Space`, nhưng cần click/focus vào iframe trước.
-- **Spin biến thành `SKIP` / `STOP`:** Trong lúc cuộn đang quay hoặc đang chạy hiệu ứng thắng (`WIN` / `Card Pack` / `Big Win`), nút `SPIN` có thể đổi nhãn thành `SKIP` hoặc bị mờ tạm thời. Cần chờ canvas ổn định (`wait_for_canvas_settled`) trước khi coi là bị kẹt.
-- **Bet Adjustment (`+` / `-`):** Một số game dùng nút `+`/`-`, số khác mở menu chọn mức cược. Nếu chỉ bấm `+`/`-` mà không đổi bet, cần kiểm tra panel chọn stake.
-- **Autoplay:** Có game không hỗ trợ Autoplay ở bản demo, hoặc bấm `AUTO` sẽ mở modal chọn số vòng (`10`, `25`, `50`...) rồi mới bắt đầu quay.
+## 2. Base Game Controls & Spin Button States
+- **Spin / Spacebar:** Most games support clicking `SPIN` or pressing `Space`, provided the game iframe has focus.
+- **Spin Turning into `SKIP` / `STOP`:** During active reels or win/feature animations (`WIN`, `Card Pack`, `Big Win`), `SPIN` may temporarily change to `SKIP` or become disabled. Wait for the canvas to settle (`wait_for_canvas_settled`) before treating it as blocked.
+- **Bet Adjustment (`+` / `-`):** Some games use `+`/`-` buttons while others open a stake-selection panel. If `+`/`-` clicks do not change the bet, inspect the stake panel.
+- **Autoplay:** Demo builds may disable Autoplay, or clicking `AUTO` may open a modal requiring round-count selection (`10`, `25`, `50`, ...) before starting.
 
 ---
 
-## 3. Các dạng Bonus Mode & Mini-Feature thường gặp
-Khi spin không trả về round bình thường, hoặc response báo vào feature/free spins, game thường rơi vào một trong các dạng sau:
+## 3. Common Bonus Mode & Mini-Feature Patterns
+When a spin does not return a normal round or triggers a feature/free-spin mode, games typically follow one of these patterns:
 
-1. **Free Spins trực tiếp:**
-   - Hiện thông báo `YOU WON X FREE SPINS` + nút `START` / `CONTINUE` / `PLAY`.
-   - Quay hết số vòng miễn phí → hiện bảng tổng kết `TOTAL WIN` + `COLLECT` / `CONTINUE` / `OK` để về `base_game`.
-2. **Pick-a-Bonus / Multi-Card Pack (Chọn vật phẩm / Lá bài úp):**
-   - Màn hình hiện nhiều vật thể tương tác không có text (ví dụ: 3–5 lá bài úp trong Spin Quest, rương kho báu, viên ngọc, đồng xu).
-   - Phải **lặp click chọn từng item** (tối đa ~5–6 lần trong 1 lượt recovery) cho đến khi mở hết các lá bài / hết lượt hoặc hiện nút `COLLECT` / `CONTINUE` / `OK` để về spin bình thường.
-   - **Lưu ý cho AI Vision:** Phải tìm cả *interactive cards/items/chests* chứ không chỉ tìm *buttons*.
-3. **Two-Step Customized Bonus (ví dụ Gaming1 / Karak Forge):**
-   - **Bước 1:** Modal hướng dẫn (`BONUS BET` → bấm `OK`).
-   - **Bước 2:** Bảng chọn card (`Pick a card in each available family...`) có sẵn nút `START` ở dưới, nhưng **`START` bị vô hiệu hóa cho đến khi người chơi click chọn ít nhất 1 card khả dụng**.
-   - **Rule bắt buộc:** Click các card khả dụng trước → sau đó mới click `START`.
+1. **Direct Free Spins:**
+   - Displays `YOU WON X FREE SPINS` + `START` / `CONTINUE` / `PLAY`.
+   - Plays through all free spins -> displays `TOTAL WIN` summary + `COLLECT` / `CONTINUE` / `OK` to return to `base_game`.
+2. **Pick-a-Bonus / Multi-Card Pack (Face-Down Cards / Chests):**
+   - Displays multiple interactive objects without text labels (e.g., 3–5 face-down cards in Spin Quest, treasure chests, gems, coins).
+   - **Loop clicking each available item** (up to ~5–6 picks per recovery pass) until all picks are revealed or `COLLECT` / `CONTINUE` / `OK` appears.
+   - **AI Vision Note:** Prompts must look for *interactive cards/items/chests*, not only text buttons.
+3. **Two-Step Customized Bonus (e.g., Gaming1 / Karak Forge):**
+   - **Step 1:** Informational modal (`BONUS BET` -> click `OK`).
+   - **Step 2:** Card-selection board (`Pick a card in each available family...`) where **`START` remains disabled until at least one available card is picked**.
+   - **Mandatory Rule:** Pick available card(s) first -> then click `START`.
 4. **Wheel / Gamble / Hold & Spin:**
-   - **Wheel:** Cần click nút `SPIN` giữa vòng quay hoặc bấm vào vòng quay.
-   - **Gamble / Double-Up:** Nếu xuất hiện sau khi thắng, ưu tiên bấm `COLLECT` / `TAKE WIN` để quay về flow chính.
+   - **Wheel:** Click the wheel or central `SPIN` button.
+   - **Gamble / Double-Up:** Prefer clicking `COLLECT` / `TAKE WIN` to return to the main QA flow.
 5. **Big Win / Celebration Overlay:**
-   - Hiệu ứng đếm tiền lớn che màn hình trong 3–8 giây; có thể click vào giữa màn hình hoặc `SKIP` để tua nhanh.
+   - Win-counting overlay lasts 3–8 seconds; click the center or `SKIP` to fast-forward if needed.
 
 ---
 
 ## 4. Network & Protocol Patterns
-- **HTTP REST JSON:** Endpoint `/spin`, `/play`, `/action` trả JSON trực tiếp.
-- **WebSocket Text JSON / Socket.IO:** Frame `42[...]` hoặc `5:::{...}` (ví dụ Espresso Games). Cần tách prefix Socket.IO trước `{` hoặc `[`.
-- **WebSocket Binary + Compression + XML:** Ví dụ Gaming1 dùng Socket.IO v0.9 `3:::Base64`, bên trong gồm header nhị phân + `<GameRequest>` (plain XML) hoặc `<MasterGameResponse>` (nén LZF, lồng XML đã escape trong thuộc tính `GameData`).
-- **Heartbeats:** Các frame WebSocket ngắn (`length` 3–4 bytes như `2::` / `3::`) là ping/pong; **luôn bỏ qua** khi đếm spin và khi trích mẫu cho Hermes.
+- **HTTP REST JSON:** `/spin`, `/play`, `/action` endpoints returning JSON directly.
+- **WebSocket Text JSON / Socket.IO:** `42[...]` or `5:::{...}` frames (e.g., Espresso Games). Strip the Socket.IO prefix before the first `{` or `[`.
+- **WebSocket Binary + Compression + XML:** e.g., Gaming1 uses Socket.IO v0.9 `3:::Base64` frames containing a binary header + `<GameRequest>` (plain XML) or `<MasterGameResponse>` (LZF-compressed XML with nested escaped XML in `GameData`).
+- **Heartbeats:** Short WebSocket frames (`length` 3–4 bytes such as `2::` / `3::`) are ping/pong heartbeats; **always ignore them** when counting spins or sampling schemas for Hermes.
 
 ---
 
-## 5. Thứ tự Fallback khi Spin bị chặn (Recovery Pipeline)
-1. **DOM Check:** Tìm nút HTML (`OK`, `Continue`, `Start`, `Close`) trong các sub-frame.
-2. **OCR Button Check:** Quét chữ trên canvas (`START`, `CONTINUE`, `COLLECT`, `BACK TO GAME`, `OK`, `SKIP`).
-3. **Bonus Pick Handler:** Nếu gặp màn `PICK` / `SCORE` / `START` trong bonus, dùng AI Vision (nếu có) để xác định vị trí card/item + nút xác nhận, fallback sang lưới tọa độ nếu chạy offline.
-4. **AI Vision General Fallback:** Chụp toàn khung game, yêu cầu AI trả tọa độ nút hoặc vật phẩm tương tác (card/chest/icon) đang chặn lượt spin.
+## 5. Blocking Screen Recovery Pipeline (Priority Order)
+1. **DOM Check:** Look for HTML buttons (`OK`, `Continue`, `Start`, `Close`) inside child frames.
+2. **OCR Button Check:** Scan canvas text for `START`, `CONTINUE`, `COLLECT`, `BACK TO GAME`, `OK`, `SKIP`.
+3. **Bonus Pick Handler:** On `PICK` / `SCORE` / `START` bonus screens, use AI Vision (if enabled) to locate clickable cards/items and any confirm button, falling back to a coordinate grid offline.
+4. **AI Vision General Fallback:** Capture the full game frame and ask AI for the coordinates of any blocking button or interactive card/chest/item.
 
 ---
 
 ## 6. Auto-Learned Rules (Hermes)
 - **[karak-forge]** In Gaming1 Spin Quest / Customized Bonus, pick an available card first before clicking `START` (since `START` stays disabled until a card is picked), and loop AI Vision up to 5 times when flipping multi-card packs.
 - **[karak-forge]** For WebSocket-based slot games, parse `websocket_frame` payloads (including `bet`, `win`, `balance`, and `round_id`) rather than relying only on HTTP responses or DOM text, and wait for post-spin/post-background settle frames before reading bet state.
-- **[gushers-gold]** After a tab is backgrounded or loses focus (e.g. `NEG-011`), bring the page to front, click a neutral edge of the game iframe to re-focus it, and wait for the canvas to settle before sending the next spin.
-- **[gushers-gold]** After a tab is backgrounded and restored, re-focus the game iframe and wait for the canvas/game loop to resume before clicking SPIN, since spins sent immediately after returning from background may be dropped or fail.
-- **[gushers-gold]** After any tab-visibility or background test, re-focus the game iframe and confirm the canvas has resumed rendering before sending spin input, since HTML5 games may pause their loop and silently drop the spin.
-- **[gushers-gold]** After a tab/window is backgrounded or visibility changes, re-focus the game iframe and confirm the base_game SPIN button and HUD are visible before sending any spin; a spin fired during backgrounding (e.g. NEG-011) should be flagged as a focus-handling failure.
+- **[gushers-gold]** After a tab is backgrounded or loses focus (e.g., `NEG-011`), bring the page to front, click a neutral edge of the game iframe to re-focus it, and wait for the canvas to settle before sending the next spin.

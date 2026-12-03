@@ -1,85 +1,85 @@
 # Slot Games Automation
 
-Hệ thống QA tự động cho game Slot HTML5/Canvas/WebGL (Playwright + Passive Network + OCR + AI Vision + Hermes Self-Improvement).
+Automated QA framework for HTML5 / Canvas / WebGL slot games (Playwright + Passive Network Capture + WinRT OCR + AI Vision + Hermes Self-Improvement).
 
 ---
 
-## 1. Xem danh sách game đã cấu hình
-Liệt kê toàn bộ `game_id` trong `profiles/games_config.json`:
+## 1. List Registered Games
+List all `game_id` entries configured in `profiles/games_config.json`:
 ```powershell
 python scripts/run_auto_demo.py --list-games
 ```
 
 ---
 
-## 2. Chạy Unit & Regression Tests (Offline)
-Chạy toàn bộ bộ test kiểm tra logic tính thưởng, đối soát tài chính, OCR, giải mã WebSocket và Hermes:
+## 2. Run Unit & Regression Tests (Offline)
+Run the full offline test suite covering payout math, financial integrity assertions, OCR button detection, WebSocket/LZF/XML decoding, recovery checks, performance monitoring, and Hermes learning:
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
 ---
 
-## 3. Chạy Full QA Suite (`run_full_suite.py`)
-Pipeline đầy đủ gồm: Unit tests → Live All-Features QA → Hermes Learn & Improve → Generate Showcase Report.
+## 3. Run the Full QA Suite (`run_full_suite.py`)
+End-to-end pipeline: Unit Tests -> Live All-Features QA -> Hermes Learn & Improve -> Showcase Report Generation.
 
-- **Chạy mặc định (không dùng AI):**
+- **Standard mode (no AI, `--API-key NO`):**
   ```powershell
   python scripts/run_full_suite.py --game fur-balls
   ```
-- **Chạy với AI (tự onboard game mới, AI Vision fallback khi gặp modal/bonus lạ, Hermes cập nhật profile & `SLOT_GAME_FLOW_RULES.md`):**
+- **AI-assisted mode (zero-touch onboarding for new games, AI Vision fallback on unfamiliar modals/bonuses, and Hermes auto-updating profiles & `SLOT_GAME_FLOW_RULES.md`):**
   ```powershell
   python scripts/run_full_suite.py --game karak-forge --API-key YES --ai-provider anthropic
   ```
-  Hoặc dùng OpenAI:
+  Or with OpenAI:
   ```powershell
   python scripts/run_full_suite.py --game karak-forge --API-key YES --ai-provider openai --ai-model gpt-6.1-terra
   ```
-- **Chạy nhiều lần liên tiếp để Hermes tự học & cải thiện (`--runs` / `--run`):**
+- **Multi-run loop for continuous Hermes learning (`--runs` / `--run`):**
   ```powershell
   python scripts/run_full_suite.py --game karak-forge --API-key YES --ai-provider anthropic --run=10
   ```
-- **Chạy chế độ offline (chỉ unit tests + Hermes trên run gần nhất + report):**
+- **Offline mode (unit tests + Hermes analysis on the latest run + report generation, no browser):**
   ```powershell
   python scripts/run_full_suite.py --game karak-forge --skip-live --API-key YES --ai-provider anthropic
   ```
-- **Chạy ẩn trình duyệt (`--headless`):**
+- **Headless Chromium (`--headless`):**
   ```powershell
   python scripts/run_full_suite.py --game fur-balls --headless
   ```
-  > Lưu ý: Một số trang host (như `gambl.com`) chặn Chromium headless mặc định nên nút `Play for free` không render; khi đó cần bỏ `--headless`.
+  > Note: Some host sites (such as `gambl.com`) block default headless Chromium and do not render `Play for free`; omit `--headless` for live runs on those hosts.
 
 ---
 
-## 4. Các lệnh nâng cao với `run_auto_demo.py`
-- **Chạy trực tiếp một URL game mới (tự tạo profile nếu chưa có):**
+## 4. Advanced `run_auto_demo.py` Commands
+- **Run against any new demo URL (auto-creates a generic profile if not registered):**
   ```powershell
   python scripts/run_auto_demo.py --url "https://www.gambl.com/games/gaming1/karak-forge" --suite all --API-key YES --ai-provider anthropic
   ```
-- **Chạy theo từng nhóm kịch bản (`smoke`, `core`, `bet`, `autospin`, `viewports`, `negative`, `full`, `all`):**
+- **Run a specific test suite (`smoke`, `core`, `bet`, `autospin`, `viewports`, `negative`, `full`, `all`):**
   ```powershell
   python scripts/run_auto_demo.py --game fur-balls --suite smoke
   python scripts/run_auto_demo.py --game fur-balls --suite full --API-key NO
   ```
-- **Hiệu chỉnh tọa độ nút thủ công (không dùng AI):**
+- **Manual coordinate calibration (when running without AI):**
   ```powershell
   python scripts/run_auto_demo.py --game fur-balls --calibrate
   ```
-- **Phân tích lại một thư mục evidence đã chạy trước đó (không mở trình duyệt):**
+- **Re-analyze an existing run directory offline:**
   ```powershell
   python scripts/run_auto_demo.py --game karak-forge --offline-analyze evidence/network/auto-runs/karak-forge/<RUN_ID> --API-key YES --ai-provider anthropic
   ```
 
 ---
 
-## 5. Tạo lại Showcase Report
+## 5. Regenerate Showcase Report
 ```powershell
 python scripts/generate_report.py
 ```
 
 ---
 
-## Tài liệu liên quan
-- [SLOT_GAME_FLOW_RULES.md](SLOT_GAME_FLOW_RULES.md) — Quy luật UI, Bonus Mode, Network & các rule do Hermes tự học.
-- [QA_REPORT.md](QA_REPORT.md) — Báo cáo QA tổng hợp.
-- [evidence/README.md](evidence/README.md) — Hướng dẫn đọc và diễn giải thư mục `evidence/`.
+## Related Documentation
+- [SLOT_GAME_FLOW_RULES.md](SLOT_GAME_FLOW_RULES.md) — HTML5 slot UI, bonus mode, network protocol rules, and Hermes auto-learned rules.
+- [QA_REPORT.md](QA_REPORT.md) — Consolidated QA report.
+- [evidence/README.md](evidence/README.md) — Evidence directory index and interpretation guide.
