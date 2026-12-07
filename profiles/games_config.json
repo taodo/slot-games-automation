@@ -27,6 +27,16 @@
       "name": "Karak Forge",
       "provider": "gaming1",
       "url": "https://www.gambl.com/games/gaming1/karak-forge"
+    },
+    "gnome-sweet-home": {
+      "name": "Gnome Sweet Home",
+      "provider": "rival-powered",
+      "url": "https://www.gambl.com/games/rival-powered/gnome-sweet-home"
+    },
+    "cream-of-the-crop": {
+      "name": "Cream Of the Crop",
+      "provider": "rival-powered",
+      "url": "https://www.gambl.com/games/rival-powered/cream-of-the-crop"
     }
   }
 }

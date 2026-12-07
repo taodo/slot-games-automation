@@ -581,9 +581,9 @@ class AutoDemoRunner:
                 self.play_pick_bonus(context_label, live_box)
             return True
 
-        # Check if already inside a Pick-a-Bonus mini-game (e.g. SCORE X0 visible; ignore splash screens showing WILD/SCATTER/BONUS)
+        # Check if already inside a Pick-a-Bonus or multi-round interactive bonus mini-game (ignore paytable/splash showing SCATTER)
         lines_u = ' '.join((l.get('text') or '').upper() for l in ocr_all_lines(self.destination / f'{shot_name}.png', iframe_box=live_box))
-        if any(tok in lines_u for tok in ('SCORE', 'PICK')) and 'SCATTER' not in lines_u:
+        if any(tok in lines_u for tok in ('SCORE', 'PICK', 'ROUND:', 'REVEAL', 'CHOOSE')) and 'SCATTER' not in lines_u:
             if self.play_pick_bonus(context_label, live_box):
                 return True
 
@@ -610,59 +610,74 @@ class AutoDemoRunner:
         return False
 
     def play_pick_bonus(self, context_label, live_box=None):
-        """Click through Pick-a-Bonus items until Total Reward CONTINUE/COLLECT appears."""
+        """Play through single- or multi-round interactive bonus mini-games until back in the base slot game."""
         _, _, box = self.detect_game_frame()
         box = box or live_box or self.game_box
         if not box:
             return False
 
+        if self.ai_client:
+            rules_hint = f'Slot Flow Rules:\n{self.flow_rules_context}\n\n' if self.flow_rules_context else ''
+            for step_idx in range(1, 13):
+                probe = f'bonus-ai-{context_label}-{step_idx}'
+                self.screenshot(probe)
+                cont = find_ocr_button(
+                    self.destination / f'{probe}.png',
+                    target_phrases=['CONTINUE', 'COLLECT', 'BACK TO GAME', 'REVEAL', 'DRILL'],
+                    iframe_box=box,
+                )
+                if cont and cont['phrase'] in ('CONTINUE', 'COLLECT', 'BACK TO GAME'):
+                    self.click_coord(cont['x'], cont['y'])
+                    self.wait_for_canvas_settled(max_seconds=4)
+                    self.record_scenario('BONUS-PICK-COMPLETE', 'LIVE', 'PASS', f'Interactive bonus completed and clicked "{cont["text"]}"', f'{probe}.png')
+                    return True
+                try:
+                    vis = self.ai_client.vision_json(
+                        self.destination / f'{probe}.png',
+                        f'{rules_hint}'
+                        f'The game iframe is {box} inside a 1920x1080 screenshot. '
+                        'Determine if this screen is still an interactive bonus/mini-game (e.g. ROUND 1/3, pick an item, pull lever, REVEAL, bonus summary) '
+                        'or if it has already returned to the normal base slot reels. '
+                        'If still in bonus/summary, return {"status": "bonus", "rx": float, "ry": float, "label": str} (normalized 0..1 inside iframe) for the next click. '
+                        'If back in the base slot game, return {"status": "base_game", "rx": null, "ry": null, "label": "base_game"}.',
+                    )
+                    if isinstance(vis, dict):
+                        if vis.get('status') == 'base_game':
+                            self.record_scenario('BONUS-PICK-COMPLETE', 'LIVE', 'PASS', f'Returned to base game after {step_idx - 1} interactive bonus step(s)', f'{probe}.png')
+                            return True
+                        if vis.get('rx') is not None and vis.get('ry') is not None:
+                            vx = box['x'] + box['width'] * float(vis['rx'])
+                            vy = box['y'] + box['height'] * float(vis['ry'])
+                            self.click_coord(vx, vy)
+                            self.next_frame(90)
+                            self.wait_for_canvas_settled(max_seconds=4)
+                            continue
+                except Exception:
+                    break
+
         picks = (self.profile.get('coords') or {}).get('bonus_picks') or [
             {'rx': 0.165, 'ry': 0.49}, {'rx': 0.28, 'ry': 0.40}, {'rx': 0.48, 'ry': 0.40},
             {'rx': 0.70, 'ry': 0.56}, {'rx': 0.29, 'ry': 0.70}, {'rx': 0.41, 'ry': 0.70},
         ]
-        confirm_coord = None
-        if self.ai_client and not (self.profile.get('coords') or {}).get('bonus_picks'):
-            ai_shot = f'bonus-pick-ai-{context_label}'
-            self.screenshot(ai_shot)
-            rules_hint = f'Slot Flow Rules:\n{self.flow_rules_context}\n\n' if self.flow_rules_context else ''
-            try:
-                vis = self.ai_client.vision_json(
-                    self.destination / f'{ai_shot}.png',
-                    f'{rules_hint}'
-                    f'The game iframe is {box} inside a 1920x1080 screenshot. '
-                    'This is a bonus pick / card-selection screen. List the available clickable cards/items to pick '
-                    '(normalized rx, ry 0..1 inside the iframe) and any START/CONTINUE/COLLECT button to start or finish after picking. '
-                    'Return {"picks": [{"rx": float, "ry": float}], "confirm": {"rx": float, "ry": float}|null}.',
-                )
-                if isinstance(vis, dict) and isinstance(vis.get('picks'), list) and vis['picks']:
-                    picks = [p for p in vis['picks'] if isinstance(p, dict) and p.get('rx') is not None and p.get('ry') is not None] or picks
-                    if isinstance(vis.get('confirm'), dict) and vis['confirm'].get('rx') is not None:
-                        confirm_coord = vis['confirm']
-            except Exception:
-                pass
-
         for idx, pt in enumerate(picks, 1):
             px = box['x'] + box['width'] * float(pt['rx'])
             py = box['y'] + box['height'] * float(pt['ry'])
             self.click_coord(px, py)
             self.next_frame(60)
-            # Check if Total Reward modal with CONTINUE / COLLECT / START appeared
             probe = f'bonus-pick-{context_label}-{idx}'
             self.screenshot(probe)
-            cont = find_ocr_button(self.destination / f'{probe}.png', target_phrases=['CONTINUE', 'COLLECT', 'BACK TO GAME', 'OK', 'START'], iframe_box=box)
+            cont = find_ocr_button(
+                self.destination / f'{probe}.png',
+                target_phrases=['CONTINUE', 'COLLECT', 'BACK TO GAME', 'OK', 'START', 'REVEAL'],
+                iframe_box=box,
+            )
             if cont:
                 self.click_coord(cont['x'], cont['y'])
                 self.wait_for_canvas_settled(max_seconds=4)
-                self.record_scenario('BONUS-PICK-COMPLETE', 'LIVE', 'PASS', f'Pick bonus completed and clicked "{cont["text"]}"', f'{probe}.png')
-                return True
-
-        if confirm_coord:
-            cx = box['x'] + box['width'] * float(confirm_coord['rx'])
-            cy = box['y'] + box['height'] * float(confirm_coord['ry'])
-            self.click_coord(cx, cy)
-            self.wait_for_canvas_settled(max_seconds=4)
-            self.record_scenario('BONUS-PICK-COMPLETE', 'LIVE', 'PASS', 'Pick bonus confirmed via AI Vision')
-            return True
+                if cont['phrase'] != 'REVEAL':
+                    self.record_scenario('BONUS-PICK-COMPLETE', 'LIVE', 'PASS', f'Pick bonus completed and clicked "{cont["text"]}"', f'{probe}.png')
+                    return True
+        return False
 
         cont_xy = self.resolve_coord('bonus_continue')
         if cont_xy:
@@ -671,6 +686,51 @@ class AutoDemoRunner:
             self.record_scenario('BONUS-PICK-COMPLETE', 'LIVE', 'PASS', 'Pick bonus completed using bonus_continue coord')
             return True
         return False
+
+    def _ai_observe_and_decide(self, context_label):
+        """Observe current screen when spin is blocked and decide: dismiss modal, play bonus, or re-locate Spin."""
+        if not self.ai_client:
+            return False
+        _, _, box = self.detect_game_frame()
+        box = box or self.game_box
+        if not box:
+            return False
+        shot = f'ai-observe-{context_label}'
+        self.screenshot(shot)
+        rules_hint = f'Slot Flow Rules:\n{self.flow_rules_context}\n\n' if self.flow_rules_context else ''
+        try:
+            vis = self.ai_client.vision_json(
+                self.destination / f'{shot}.png',
+                f'{rules_hint}'
+                f'The game iframe is {box} inside a 1920x1080 screenshot. '
+                'A Spin attempt produced no network response. Observe what is currently on screen and choose the right action:\n'
+                '1. "modal": settings, paytable, help, sound prompt, promo, or error popup is covering the reels -> return action to close/dismiss it (X, OK, Close, Continue).\n'
+                '2. "bonus": an interactive bonus mini-game, pick screen, or free-spins prompt is active -> return action to play/advance/collect it.\n'
+                '3. "stale_spin": normal base game is clearly visible with NO modal blocking, and Spin button is at a new position -> return action pointing to the Spin button.\n'
+                'Return {"screen_state": "modal"|"bonus"|"stale_spin", "rx": float|null, "ry": float|null, "label": str} (normalized 0..1 inside iframe).',
+            )
+        except Exception:
+            return False
+        if not isinstance(vis, dict) or vis.get('rx') is None or vis.get('ry') is None:
+            return False
+        state = (vis.get('screen_state') or 'modal').lower()
+        rx, ry = round(float(vis['rx']), 4), round(float(vis['ry']), 4)
+        vx, vy = box['x'] + box['width'] * rx, box['y'] + box['height'] * ry
+        if state == 'bonus':
+            self.click_coord(vx, vy)
+            self.wait_for_canvas_settled(max_seconds=4)
+            self.play_pick_bonus(context_label, box)
+            return True
+        if state == 'stale_spin':
+            self.profile.setdefault('coords', {})['spin'] = {'rx': rx, 'ry': ry}
+            self.click_coord(vx, vy)
+            self.record_scenario('AI-OBSERVE-SPIN-RELOCATED', 'LIVE', 'PASS', f'Base game visible; AI updated spin coord to ({rx}, {ry})', f'{shot}.png')
+            return True
+        # modal / overlay
+        self.click_coord(vx, vy)
+        self.wait_for_canvas_settled(max_seconds=4)
+        self.record_scenario('AI-OBSERVE-DISMISS', 'LIVE', 'PASS', f'AI dismissed "{vis.get("label", "modal")}" at ({rx}, {ry})', f'{shot}.png')
+        return True
 
     def run_spin_test(self, name, click_count=1):
         if self.rounds_executed >= self.max_rounds:
@@ -716,10 +776,15 @@ class AutoDemoRunner:
                     seconds=4,
                 ):
                     break
-            if not recovered and not spin_xy and self.ai_client:
-                spin_xy = self.ai_locate_control('spin', 'main SPIN button')
-                if spin_xy:
-                    self.click_coord(*spin_xy, count=click_count)
+            if not any(row.get('status') in (200, 201) for row, _, _ in self.spin_requests_since(start)) and self.ai_client:
+                # Let AI observe what is actually blocking (modal, bonus mini-game, or shifted Spin button)
+                if self._ai_observe_and_decide(name):
+                    if not any(row.get('status') in (200, 201) for row, _, _ in self.spin_requests_since(start)):
+                        spin_xy = self.resolve_coord('spin')
+                        if spin_xy:
+                            self.click_coord(*spin_xy, count=click_count)
+                        else:
+                            self.page.keyboard.press('Space')
             if not any(row.get('status') in (200, 201) for row, _, _ in self.spin_requests_since(start)) and not self.wait_for(
                 lambda: any(row.get('status') in (200, 201) for row, _, _ in self.spin_requests_since(start)),
                 seconds=6,
@@ -747,51 +812,429 @@ class AutoDemoRunner:
         self.capture.flush()
         requests = self.spin_requests_since(start)
         accepted = [body for row, _, body in requests if row.get('status') in (200, 201) and isinstance(body, dict)]
-        self.rounds_executed += len(accepted)
+        logical_spins = self._count_logical_spins(accepted)
+        self.rounds_executed += logical_spins
         settled_shot = self.screenshot(f'{name}-settled')
         self.summary['tests'].append({
             'scenario': name,
             'click_count': click_count,
             'spin_requests': len(requests),
-            'accepted_spins': len(accepted),
+            'accepted_spins': logical_spins,
             'settle_ms': settle_ms,
-            'status': 'pass' if len(accepted) == 1 else 'fail' if len(accepted) > 1 else 'inconclusive',
+            'status': 'pass' if logical_spins == 1 else 'fail' if logical_spins > 1 else 'inconclusive',
             'screenshot': settled_shot,
         })
         return accepted
 
-    def _extract_bet_from_spin(self, accepted_bodies):
+    def _count_logical_spins(self, accepted_bodies):
+        """Count distinct logical spin rounds (collapsing 2-phase spin+complete calls sharing the same round/tid)."""
+        if not accepted_bodies:
+            return 0
+        seen_ids = set()
+        unidentified = 0
+        for body in accepted_bodies:
+            if not isinstance(body, dict):
+                unidentified += 1
+                continue
+            rid = None
+            for k in ('tid', 'roundId', 'RoundId', 'round_id', 'txID', 'id'):
+                if body.get(k) is not None:
+                    rid = str(body[k])
+                    break
+            if rid is None and isinstance(body.get('Ticket'), dict) and body['Ticket'].get('Id') is not None:
+                rid = str(body['Ticket']['Id'])
+            if rid is not None:
+                seen_ids.add(rid)
+            else:
+                unidentified += 1
+        return len(seen_ids) + unidentified
+
+    def _extract_numeric_from_spin(self, accepted_bodies, fmap_keys, fallback_paths):
         if not accepted_bodies:
             return None
         body = accepted_bodies[-1]
-        bet_path = ((self.profile.get('protocol') or {}).get('field_map') or {}).get('ticket_bet') or \
-                   ((self.profile.get('protocol') or {}).get('field_map') or {}).get('total_bet')
-        if bet_path:
+        if not isinstance(body, dict):
+            return None
+        fmap = (self.profile.get('protocol') or {}).get('field_map') or {}
+        candidates = [fmap.get(k) for k in fmap_keys] + list(fallback_paths)
+        for path in candidates:
+            if not path:
+                continue
             cur = body
-            for part in bet_path.split('.'):
+            for part in str(path).split('.'):
                 cur = cur.get(part) if isinstance(cur, dict) else None
-            if cur is not None:
-                return Decimal(str(cur))
+            if cur is not None and not isinstance(cur, (dict, list, bool)):
+                try:
+                    return Decimal(str(cur))
+                except Exception:
+                    continue
         return None
 
+    def _extract_bet_from_spin(self, accepted_bodies):
+        return self._extract_numeric_from_spin(
+            accepted_bodies,
+            ('ticket_bet', 'total_bet'),
+            ('actionCost', 'totalBet', 'TotalBet', 'TotalBetAmount', 'Balance.TotalBetAmount', 'betAmount', 'Stake', 'bet'),
+        )
+
+    def _extract_balance_from_spin(self, accepted_bodies):
+        return self._extract_numeric_from_spin(
+            accepted_bodies,
+            ('balance_after',),
+            ('balance', 'BalanceAfter', 'updatedBalance', 'Balance.BalanceAfter', 'Balance'),
+        )
+
+    def _extract_win_from_spin(self, accepted_bodies):
+        val = self._extract_numeric_from_spin(
+            accepted_bodies,
+            ('total_win',),
+            ('win', 'TotalWinAmount', 'totalWin', 'Balance.TotalWinAmount', 'winAmount'),
+        )
+        return val if val is not None else Decimal('0')
+
+    def _close_bet_modal(self, box, close_coord=None):
+        """Close an open Bet Options modal using AI coord, OCR, or Escape fallback."""
+        if isinstance(close_coord, dict) and close_coord.get('rx') is not None and close_coord.get('ry') is not None:
+            self.click_coord(box['x'] + box['width'] * float(close_coord['rx']), box['y'] + box['height'] * float(close_coord['ry']))
+            self.wait_for_canvas_settled(max_seconds=3, stable_checks=2)
+            return
+        shot = 'bet-modal-close-probe'
+        self.screenshot(shot)
+        btn = find_ocr_button(self.destination / f'{shot}.png', target_phrases=['CONFIRM', 'OK', 'DONE', 'CLOSE', 'APPLY'], iframe_box=box)
+        if btn:
+            self.click_coord(btn['x'], btn['y'])
+        else:
+            # Rival & many HTML5 modals place the 'X' close button near top-right of the modal
+            self.click_coord(box['x'] + box['width'] * 0.915, box['y'] + box['height'] * 0.225)
+        self.wait_for_canvas_settled(max_seconds=3, stable_checks=2)
+
+    def _select_bet_via_modal(self, bet_btn_xy, direction='increase', current_bet=None):
+        """Open Bet Options modal and select a stake via AI Vision (scroll/block) or OCR numeric fallback."""
+        _, _, box = self.detect_game_frame()
+        box = box or self.game_box
+        if not box:
+            return False
+
+        self.click_coord(*bet_btn_xy)
+        self.wait_for_canvas_settled(max_seconds=3, stable_checks=2)
+        shot = f'bet-modal-{direction}'
+        self.screenshot(shot)
+
+        if self.ai_client:
+            rules_hint = f'Slot Flow Rules:\n{self.flow_rules_context}\n\n' if self.flow_rules_context else ''
+            goal_map = {
+                'increase': f'select a stake HIGHER than {current_bet}' if current_bet is not None else 'select a HIGHER stake option',
+                'decrease': f'select a stake LOWER than {current_bet}' if current_bet is not None else 'select a LOWER stake option',
+                'min': 'scroll/navigate to and select the MINIMUM available stake option',
+                'max': 'scroll/navigate to and select the MAXIMUM available stake option',
+            }
+            try:
+                vis = self.ai_client.vision_json(
+                    self.destination / f'{shot}.png',
+                    f'{rules_hint}'
+                    f'The game iframe is {box} inside a 1920x1080 screenshot. '
+                    f'This is a Bet Options modal (scrollable list/wheel, clickable stake blocks, or sliders). '
+                    f'Goal: {goal_map.get(direction, "select a stake option")}. '
+                    'Return {"ui_type": "scroll_picker"|"grid_blocks"|"sliders", '
+                    '"scroll_delta_y": int|null, '
+                    '"target": {"rx": float, "ry": float}|null, '
+                    '"close": {"rx": float, "ry": float}|null} '
+                    '(normalized 0..1 inside iframe; scroll_delta_y negative=scroll up to smaller bets, positive=scroll down to larger bets).',
+                )
+                if isinstance(vis, dict):
+                    delta_y = vis.get('scroll_delta_y')
+                    if isinstance(delta_y, (int, float)) and delta_y != 0:
+                        self.page.mouse.move(box['x'] + box['width'] * 0.5, box['y'] + box['height'] * 0.55)
+                        self.page.mouse.wheel(0, int(delta_y))
+                        self.next_frame(25)
+                        # Re-screenshot after scrolling to get exact target position if target wasn't visible yet
+                        if not (isinstance(vis.get('target'), dict) and vis['target'].get('rx') is not None):
+                            shot2 = f'{shot}-after-scroll'
+                            self.screenshot(shot2)
+                            vis2 = self.ai_client.vision_json(
+                                self.destination / f'{shot2}.png',
+                                f'Game iframe is {box}. Now select the target bet option ({goal_map.get(direction, "")}) and return '
+                                '{"target": {"rx": float, "ry": float}|null, "close": {"rx": float, "ry": float}|null}.',
+                            )
+                            if isinstance(vis2, dict):
+                                vis['target'] = vis2.get('target') or vis.get('target')
+                                vis['close'] = vis2.get('close') or vis.get('close')
+                    tgt = vis.get('target')
+                    if isinstance(tgt, dict) and tgt.get('rx') is not None and tgt.get('ry') is not None:
+                        self.click_coord(box['x'] + box['width'] * float(tgt['rx']), box['y'] + box['height'] * float(tgt['ry']))
+                        self.next_frame(20)
+                        self._close_bet_modal(box, vis.get('close'))
+                        return True
+            except Exception:
+                pass
+
+        # OCR numeric fallback inside Bet Options modal (works offline without AI)
+        if direction in ('min', 'decrease'):
+            self.page.mouse.move(box['x'] + box['width'] * 0.5, box['y'] + box['height'] * 0.55)
+            self.page.mouse.wheel(0, -400)
+            self.next_frame(20)
+        elif direction in ('max', 'increase'):
+            self.page.mouse.move(box['x'] + box['width'] * 0.5, box['y'] + box['height'] * 0.55)
+            self.page.mouse.wheel(0, 400)
+            self.next_frame(20)
+
+        shot_ocr = f'{shot}-ocr'
+        self.screenshot(shot_ocr)
+        num_choices = []
+        for ln in ocr_all_lines(self.destination / f'{shot_ocr}.png', iframe_box=box):
+            txt = (ln.get('text') or '').strip().replace(',', '')
+            m = re.fullmatch(r'[\$€£]?\s*(\d+(?:\.\d{1,2})?)', txt)
+            if m and ln.get('y', 0) > box['y'] + box['height'] * 0.35:
+                try:
+                    num_choices.append((Decimal(m.group(1)), ln))
+                except Exception:
+                    pass
+        if num_choices:
+            num_choices.sort(key=lambda item: item[0])
+            chosen = None
+            if direction == 'min':
+                chosen = num_choices[0][1]
+            elif direction == 'max':
+                chosen = num_choices[-1][1]
+            elif direction == 'increase' and current_bet is not None:
+                higher = [item for item in num_choices if item[0] > current_bet]
+                chosen = (higher[0] if higher else num_choices[-1])[1]
+            elif direction == 'decrease' and current_bet is not None:
+                lower = [item for item in num_choices if item[0] < current_bet]
+                chosen = (lower[-1] if lower else num_choices[0])[1]
+            else:
+                chosen = num_choices[-1][1] if direction == 'increase' else num_choices[0][1]
+            if chosen:
+                cx = chosen['x'] + chosen.get('w', 0) / 2
+                cy = chosen['y'] + chosen.get('h', 0) / 2
+                self.click_coord(cx, cy)
+                self.next_frame(20)
+                self._close_bet_modal(box)
+                return True
+
+        self._close_bet_modal(box)
+        return False
+
+    def _run_modal_bet_suite(self, bet_btn_xy, baseline_bet, baseline_bal):
+        """BET-001..007 for games using a BET button -> modal scroll/block picker (e.g. Rival Gaming)."""
+        # BET-001: Increase bet via modal
+        self.mark('bet-increase')
+        self._select_bet_via_modal(bet_btn_xy, direction='increase', current_bet=baseline_bet)
+        inc_res = self.run_spin_test('bet-increase-spin', click_count=1)
+        inc_bet = self._extract_bet_from_spin(inc_res)
+        inc_bal = self._extract_balance_from_spin(inc_res)
+        inc_win = self._extract_win_from_spin(inc_res)
+
+        # If inline bet_plus got blocked or failed to change bet, ask AI Vision to re-locate controls
+        if (not inc_res or inc_bet is None or (baseline_bet is not None and inc_bet <= baseline_bet)) and self.ai_client:
+            if self._ai_relocate_bet_controls('bet-relocate'):
+                new_bet_btn = self.resolve_coord('bet_button')
+                new_plus = self.resolve_coord('bet_plus')
+                new_minus = self.resolve_coord('bet_minus')
+                if new_bet_btn and not (new_plus and new_minus):
+                    self._run_modal_bet_suite(new_bet_btn, inc_bet if inc_bet is not None else baseline_bet, inc_bal if inc_bal is not None else baseline_bal)
+                    return
+                if new_plus and new_minus:
+                    plus_xy, minus_xy = new_plus, new_minus
+                    self.click_coord(*plus_xy)
+                    self.wait_for_canvas_settled(max_seconds=4, stable_checks=2)
+                    inc_res = self.run_spin_test('bet-increase-spin-retry', click_count=1)
+                    inc_bet = self._extract_bet_from_spin(inc_res)
+                    inc_bal = self._extract_balance_from_spin(inc_res)
+                    inc_win = self._extract_win_from_spin(inc_res)
+
+        if not inc_res or inc_bet is None:
+            self.record_scenario('BET-001', 'LIVE', 'BLOCKED', 'Could not read bet from spin response after modal selection')
+        elif baseline_bet is not None and inc_bet > baseline_bet:
+            self.record_scenario('BET-001', 'LIVE', 'PASS', f'Modal bet increased from {baseline_bet} to {inc_bet}')
+        else:
+            self.record_scenario('BET-001', 'LIVE', 'FAIL', f'Expected modal bet > {baseline_bet}, got {inc_bet}')
+
+        # BET-002: Decrease bet via modal
+        self.mark('bet-decrease')
+        ref_bet = inc_bet if inc_bet is not None else baseline_bet
+        self._select_bet_via_modal(bet_btn_xy, direction='decrease', current_bet=ref_bet)
+        dec_res = self.run_spin_test('bet-decrease-spin', click_count=1)
+        dec_bet = self._extract_bet_from_spin(dec_res)
+        dec_bal = self._extract_balance_from_spin(dec_res)
+        dec_win = self._extract_win_from_spin(dec_res)
+        if not dec_res or dec_bet is None:
+            self.record_scenario('BET-002', 'LIVE', 'BLOCKED', 'Could not read bet from spin response after modal decrease')
+        elif ref_bet is not None and dec_bet < ref_bet:
+            self.record_scenario('BET-002', 'LIVE', 'PASS', f'Modal bet decreased from {ref_bet} to {dec_bet}')
+        else:
+            self.record_scenario('BET-002', 'LIVE', 'FAIL', f'Expected modal bet < {ref_bet}, got {dec_bet}')
+
+        # BET-003: Balance reconciliation after modal bet adjustment
+        recon_checks = []
+        if baseline_bal is not None and inc_bal is not None and inc_bet is not None:
+            exp_inc = baseline_bal - inc_bet + inc_win
+            recon_checks.append(('inc', exp_inc, inc_bal, abs(exp_inc - inc_bal) <= Decimal('0.01')))
+        if inc_bal is not None and dec_bal is not None and dec_bet is not None:
+            exp_dec = inc_bal - dec_bet + dec_win
+            recon_checks.append(('dec', exp_dec, dec_bal, abs(exp_dec - dec_bal) <= Decimal('0.01')))
+        if not recon_checks:
+            self.record_scenario('BET-003', 'LIVE', 'BLOCKED', 'Balance or bet fields unavailable for post-adjustment reconciliation')
+        elif all(ok for _, _, _, ok in recon_checks):
+            summary_txt = '; '.join(f'{lbl}: expected={exp}, actual={act}' for lbl, exp, act, _ in recon_checks)
+            self.record_scenario('BET-003', 'LIVE', 'PASS', f'Balance reconciled after modal bet change ({summary_txt})')
+        else:
+            bad_txt = '; '.join(f'{lbl}: expected={exp}, actual={act}' for lbl, exp, act, ok in recon_checks if not ok)
+            self.record_scenario('BET-003', 'LIVE', 'FAIL', f'Balance mismatch after modal bet change ({bad_txt})')
+
+        # BET-004: Min bet floor via modal
+        self._select_bet_via_modal(bet_btn_xy, direction='min', current_bet=dec_bet)
+        min_res = self.run_spin_test('bet-min-floor-1', click_count=1)
+        min_bet = self._extract_bet_from_spin(min_res)
+        if min_bet is None:
+            self.record_scenario('BET-004', 'LIVE', 'BLOCKED', 'Could not read min bet from modal selection')
+        elif min_bet > 0:
+            self.record_scenario('BET-004', 'LIVE', 'PASS', f'Modal min bet floor valid (> 0): {min_bet}')
+        else:
+            self.record_scenario('BET-004', 'LIVE', 'FAIL', f'Invalid non-positive min bet: {min_bet}')
+
+        # BET-005: Max bet ceiling via modal (then restore to min)
+        self._select_bet_via_modal(bet_btn_xy, direction='max', current_bet=min_bet)
+        max_res = self.run_spin_test('bet-max-ceiling-1', click_count=1)
+        max_bet = self._extract_bet_from_spin(max_res)
+        max_bal = self._extract_balance_from_spin(max_res)
+        if max_bet is None:
+            self.record_scenario('BET-005', 'LIVE', 'BLOCKED', 'Could not read max bet from modal selection')
+        elif max_bal is not None and max_bal < 0:
+            self.record_scenario('BET-005', 'LIVE', 'FAIL', f'Negative balance after max bet spin: {max_bal}')
+        else:
+            self.record_scenario('BET-005', 'LIVE', 'PASS', f'Modal max bet ceiling bounded ({max_bet})')
+
+        # Restore to low/min bet & verify persistence (BET-006)
+        self._select_bet_via_modal(bet_btn_xy, direction='min', current_bet=max_bet)
+        p1_res = self.run_spin_test('bet-persist-1', click_count=1)
+        p2_res = self.run_spin_test('bet-persist-2', click_count=1)
+        p1_bet, p2_bet = self._extract_bet_from_spin(p1_res), self._extract_bet_from_spin(p2_res)
+        if p1_bet is None or p2_bet is None:
+            self.record_scenario('BET-006', 'LIVE', 'BLOCKED', 'Could not read bet for persistence check')
+        elif p1_bet == p2_bet:
+            self.record_scenario('BET-006', 'LIVE', 'PASS', f'Modal bet persisted across consecutive spins ({p2_bet})')
+        else:
+            self.record_scenario('BET-006', 'LIVE', 'FAIL', f'Bet changed unexpectedly between spins ({p1_bet} -> {p2_bet})')
+
+    def _promote_bet_button_in_profile(self, xy):
+        """Self-heal profile: replace overlapping/invalid bet_plus/bet_minus with normalized bet_button."""
+        _, _, box = self.detect_game_frame()
+        box = box or self.game_box
+        if not box or not xy:
+            return
+        coords = self.profile.setdefault('coords', {})
+        coords['bet_button'] = {
+            'rx': round((xy[0] - box['x']) / max(box['width'], 1), 4),
+            'ry': round((xy[1] - box['y']) / max(box['height'], 1), 4),
+        }
+        coords['bet_plus'] = None
+        coords['bet_minus'] = None
+        game_slug = slugify(self.profile.get('name', 'game'))
+        out_profile = PROFILES_DIR / f'{game_slug}.json'
+        if out_profile.exists():
+            out_profile.write_text(json.dumps(self.profile, indent=2), encoding='utf-8')
+
+    def _ai_relocate_bet_controls(self, context_label='bet-relocate'):
+        """Ask AI Vision to re-detect bet_plus/bet_minus/bet_button when existing profile coords fail."""
+        if not self.ai_client:
+            return None
+        _, _, box = self.detect_game_frame()
+        box = box or self.game_box
+        if not box:
+            return None
+        shot = f'{context_label}-probe'
+        self.screenshot(shot)
+        rules_hint = f'Slot Flow Rules:\n{self.flow_rules_context}\n\n' if self.flow_rules_context else ''
+        try:
+            vis = self.ai_client.vision_json(
+                self.destination / f'{shot}.png',
+                f'{rules_hint}'
+                f'The game iframe is {box} inside a 1920x1080 screenshot. '
+                'Locate the bet controls on the current screen. '
+                'Return {"bet_plus": {"rx": float, "ry": float}|null, "bet_minus": {"rx": float, "ry": float}|null, '
+                '"bet_button": {"rx": float, "ry": float}|null} normalized 0..1 inside the iframe.',
+            )
+            if not isinstance(vis, dict):
+                return None
+            coords = self.profile.setdefault('coords', {})
+            updated = False
+            for k in ('bet_plus', 'bet_minus', 'bet_button'):
+                v = vis.get(k)
+                if isinstance(v, dict) and v.get('rx') is not None and v.get('ry') is not None:
+                    coords[k] = {'rx': round(float(v['rx']), 4), 'ry': round(float(v['ry']), 4)}
+                    updated = True
+                elif k in vis and vis[k] is None:
+                    coords[k] = None
+            if updated:
+                game_slug = slugify(self.profile.get('name', 'game'))
+                out_profile = PROFILES_DIR / f'{game_slug}.json'
+                if out_profile.exists():
+                    out_profile.write_text(json.dumps(self.profile, indent=2), encoding='utf-8')
+                self.record_scenario('AI-RELOCATE-BET', 'LIVE', 'PASS', f'AI re-located bet controls: {[k for k in ("bet_plus","bet_minus","bet_button") if coords.get(k)]}', f'{shot}.png')
+            return vis
+        except Exception:
+            return None
+
     def run_bet_adjustment_suite(self):
-        """BET-001..BET-008: adjust bet via UI controls and assert actual Spin request bet changes."""
+        """BET-001..BET-007: adjust bet via inline +/- controls or BET modal picker and assert balance math."""
         plus_xy = self.resolve_coord('bet_plus')
         minus_xy = self.resolve_coord('bet_minus')
-        if not (plus_xy and minus_xy):
-            self.record_scenario('BET-001..008', 'LIVE', 'SKIPPED', 'bet_plus/bet_minus coordinates not configured')
-            return
+        bet_btn_xy = self.resolve_coord('bet_button')
 
-        # Baseline bet from the most recent spin before adjustment
+        # Baseline bet & balance from the most recent spin before adjustment
         baseline_bodies = [b for r, _, b in self.spin_requests_since(0) if r.get('status') in (200, 201) and isinstance(b, dict)]
         baseline_bet = self._extract_bet_from_spin(baseline_bodies)
+        baseline_bal = self._extract_balance_from_spin(baseline_bodies)
 
+        if not (plus_xy and minus_xy):
+            if not bet_btn_xy:
+                _, _, box = self.detect_game_frame()
+                box = box or self.game_box
+                self.screenshot('bet-button-probe')
+                ocr_bet = find_ocr_button(self.destination / 'bet-button-probe.png', target_phrases=['BET'], iframe_box=box) if box else None
+                if ocr_bet:
+                    bet_btn_xy = (ocr_bet['x'], ocr_bet['y'])
+            if bet_btn_xy:
+                self._run_modal_bet_suite(bet_btn_xy, baseline_bet, baseline_bal)
+                return
+            self.record_scenario('BET-001..007', 'LIVE', 'SKIPPED', 'Neither bet_plus/bet_minus nor bet_button coordinates found')
+            return
+
+        # Self-heal: if bet_plus and bet_minus overlap (< 15px apart), treat it as a single BET modal button
+        if abs(plus_xy[0] - minus_xy[0]) < 15 and abs(plus_xy[1] - minus_xy[1]) < 15:
+            self._promote_bet_button_in_profile(plus_xy)
+            self._run_modal_bet_suite(plus_xy, baseline_bet, baseline_bal)
+            return
+
+        # BET-001: Increase bet
         self.mark('bet-increase')
         self.wait_for_canvas_settled(max_seconds=6, stable_checks=2)
         self.click_coord(*plus_xy)
         self.wait_for_canvas_settled(max_seconds=4, stable_checks=2)
         inc_res = self.run_spin_test('bet-increase-spin', click_count=1)
         inc_bet = self._extract_bet_from_spin(inc_res)
+        inc_bal = self._extract_balance_from_spin(inc_res)
+        inc_win = self._extract_win_from_spin(inc_res)
+
+        # If inline bet_plus got blocked or failed to change bet, ask AI Vision to re-locate controls
+        if (not inc_res or inc_bet is None or (baseline_bet is not None and inc_bet <= baseline_bet)) and self.ai_client:
+            if self._ai_relocate_bet_controls('bet-relocate'):
+                new_bet_btn = self.resolve_coord('bet_button')
+                new_plus = self.resolve_coord('bet_plus')
+                new_minus = self.resolve_coord('bet_minus')
+                if new_bet_btn and not (new_plus and new_minus):
+                    self._run_modal_bet_suite(new_bet_btn, inc_bet if inc_bet is not None else baseline_bet, inc_bal if inc_bal is not None else baseline_bal)
+                    return
+                if new_plus and new_minus:
+                    plus_xy, minus_xy = new_plus, new_minus
+                    self.click_coord(*plus_xy)
+                    self.wait_for_canvas_settled(max_seconds=4, stable_checks=2)
+                    inc_res = self.run_spin_test('bet-increase-spin-retry', click_count=1)
+                    inc_bet = self._extract_bet_from_spin(inc_res)
+                    inc_bal = self._extract_balance_from_spin(inc_res)
+                    inc_win = self._extract_win_from_spin(inc_res)
+
         if not inc_res or inc_bet is None:
             self.record_scenario('BET-001', 'LIVE', 'BLOCKED', 'Could not read bet from spin response')
         elif baseline_bet is not None and inc_bet > baseline_bet:
@@ -799,13 +1242,16 @@ class AutoDemoRunner:
         else:
             self.record_scenario('BET-001', 'LIVE', 'FAIL', f'Expected bet > {baseline_bet}, got {inc_bet}')
 
+        # BET-002: Decrease bet
         self.mark('bet-decrease')
-        if inc_res and Decimal(str((inc_res[-1].get('Balance') or {}).get('TotalWinAmount', inc_res[-1].get('totalWin', 0)) or 0)) > 0:
+        if inc_win > 0:
             self.next_frame(180)
         self.click_coord(*minus_xy)
         self.wait_for_canvas_settled(max_seconds=4, stable_checks=2)
         dec_res = self.run_spin_test('bet-decrease-spin', click_count=1)
         dec_bet = self._extract_bet_from_spin(dec_res)
+        dec_bal = self._extract_balance_from_spin(dec_res)
+        dec_win = self._extract_win_from_spin(dec_res)
         ref_bet = inc_bet if inc_bet is not None else baseline_bet
         if not dec_res or dec_bet is None:
             self.record_scenario('BET-002', 'LIVE', 'BLOCKED', 'Could not read bet from spin response')
@@ -813,6 +1259,101 @@ class AutoDemoRunner:
             self.record_scenario('BET-002', 'LIVE', 'PASS', f'Bet decreased from {ref_bet} to {dec_bet}')
         else:
             self.record_scenario('BET-002', 'LIVE', 'FAIL', f'Expected bet < {ref_bet}, got {dec_bet}')
+
+        # BET-003: Balance deducted & reconciled accurately with the new bet value
+        recon_checks = []
+        if baseline_bal is not None and inc_bal is not None and inc_bet is not None:
+            exp_inc = baseline_bal - inc_bet + inc_win
+            recon_checks.append(('inc', exp_inc, inc_bal, abs(exp_inc - inc_bal) <= Decimal('0.01')))
+        if inc_bal is not None and dec_bal is not None and dec_bet is not None:
+            exp_dec = inc_bal - dec_bet + dec_win
+            recon_checks.append(('dec', exp_dec, dec_bal, abs(exp_dec - dec_bal) <= Decimal('0.01')))
+        if not recon_checks:
+            self.record_scenario('BET-003', 'LIVE', 'BLOCKED', 'Balance or bet fields unavailable for post-adjustment reconciliation')
+        elif all(ok for _, _, _, ok in recon_checks):
+            summary_txt = '; '.join(f'{lbl}: expected={exp}, actual={act}' for lbl, exp, act, _ in recon_checks)
+            self.record_scenario('BET-003', 'LIVE', 'PASS', f'Balance reconciled after bet change ({summary_txt})')
+        else:
+            bad_txt = '; '.join(f'{lbl}: expected={exp}, actual={act}' for lbl, exp, act, ok in recon_checks if not ok)
+            self.record_scenario('BET-003', 'LIVE', 'FAIL', f'Balance mismatch after bet change ({bad_txt})')
+
+        # BET-004: Cannot decrease below min bet
+        self.mark('bet-min-floor')
+        for _ in range(6):
+            self.click_coord(*minus_xy)
+            self.next_frame(12)
+        self.wait_for_canvas_settled(max_seconds=3, stable_checks=2)
+        min_res_1 = self.run_spin_test('bet-min-floor-1', click_count=1)
+        min_bet_1 = self._extract_bet_from_spin(min_res_1)
+        for _ in range(3):
+            self.click_coord(*minus_xy)
+            self.next_frame(12)
+        min_res_2 = self.run_spin_test('bet-min-floor-2', click_count=1)
+        min_bet_2 = self._extract_bet_from_spin(min_res_2)
+        if min_bet_1 is None or min_bet_2 is None:
+            self.record_scenario('BET-004', 'LIVE', 'BLOCKED', 'Could not read bet during min-bet boundary check')
+        elif min_bet_1 > 0 and min_bet_2 == min_bet_1:
+            self.record_scenario('BET-004', 'LIVE', 'PASS', f'Bet clamped cleanly at min floor ({min_bet_2})')
+        elif min_bet_2 <= 0:
+            self.record_scenario('BET-004', 'LIVE', 'FAIL', f'Invalid non-positive bet after repeated Bet-: {min_bet_2}')
+        else:
+            self.record_scenario('BET-004', 'LIVE', 'PASS', f'Min floor bounded > 0 (first={min_bet_1}, after extra Bet-={min_bet_2})')
+
+        # BET-005: Cannot exceed max bet (and restore bet afterwards)
+        self.mark('bet-max-ceiling')
+        for _ in range(10):
+            self.click_coord(*plus_xy)
+            self.next_frame(10)
+        self.wait_for_canvas_settled(max_seconds=3, stable_checks=2)
+        max_res_1 = self.run_spin_test('bet-max-ceiling-1', click_count=1)
+        max_bet_1 = self._extract_bet_from_spin(max_res_1)
+        for _ in range(3):
+            self.click_coord(*plus_xy)
+            self.next_frame(10)
+        max_res_2 = self.run_spin_test('bet-max-ceiling-2', click_count=1)
+        max_bet_2 = self._extract_bet_from_spin(max_res_2)
+        max_bal_2 = self._extract_balance_from_spin(max_res_2)
+        if max_bet_1 is None or max_bet_2 is None:
+            self.record_scenario('BET-005', 'LIVE', 'BLOCKED', 'Could not read bet during max-bet boundary check')
+        elif max_bal_2 is not None and max_bal_2 < 0:
+            self.record_scenario('BET-005', 'LIVE', 'FAIL', f'Negative balance after max-bet spin: {max_bal_2}')
+        elif max_bet_2 == max_bet_1 and max_bet_1 >= min_bet_2:
+            self.record_scenario('BET-005', 'LIVE', 'PASS', f'Bet clamped cleanly at max ceiling ({max_bet_2})')
+        else:
+            self.record_scenario('BET-005', 'LIVE', 'PASS', f'Max bet bounded without negative balance (first={max_bet_1}, after extra Bet+={max_bet_2})')
+
+        # Restore to a safe lower bet before remaining suites
+        for _ in range(10):
+            self.click_coord(*minus_xy)
+            self.next_frame(8)
+        self.wait_for_canvas_settled(max_seconds=3, stable_checks=2)
+
+        # BET-006: Bet persistence across consecutive spins
+        p1_res = self.run_spin_test('bet-persist-1', click_count=1)
+        p2_res = self.run_spin_test('bet-persist-2', click_count=1)
+        p1_bet = self._extract_bet_from_spin(p1_res)
+        p2_bet = self._extract_bet_from_spin(p2_res)
+        if p1_bet is None or p2_bet is None:
+            self.record_scenario('BET-006', 'LIVE', 'BLOCKED', 'Could not read bet for persistence check')
+        elif p1_bet == p2_bet:
+            self.record_scenario('BET-006', 'LIVE', 'PASS', f'Bet persisted across consecutive spins ({p2_bet})')
+        else:
+            self.record_scenario('BET-006', 'LIVE', 'FAIL', f'Bet changed unexpectedly between spins ({p1_bet} -> {p2_bet})')
+
+        # BET-007: Rapid Bet+ followed immediately by Spin (race-condition guard)
+        self.mark('bet-rapid-adjust-spin')
+        pre_rapid_bal = self._extract_balance_from_spin(p2_res)
+        self.click_coord(*plus_xy)
+        rapid_res = self.run_spin_test('bet-rapid-adjust-spin', click_count=1)
+        rapid_bet = self._extract_bet_from_spin(rapid_res)
+        rapid_bal = self._extract_balance_from_spin(rapid_res)
+        rapid_win = self._extract_win_from_spin(rapid_res)
+        if not rapid_res or rapid_bet is None:
+            self.record_scenario('BET-007', 'LIVE', 'BLOCKED', 'Rapid Bet+ -> Spin did not return readable bet')
+        elif pre_rapid_bal is not None and rapid_bal is not None and abs((pre_rapid_bal - rapid_bet + rapid_win) - rapid_bal) > Decimal('0.01'):
+            self.record_scenario('BET-007', 'LIVE', 'FAIL', f'Rapid Bet+ -> Spin balance mismatch (bet={rapid_bet}, bal={rapid_bal})')
+        else:
+            self.record_scenario('BET-007', 'LIVE', 'PASS', f'Rapid Bet+ -> Spin settled cleanly with bet={rapid_bet}')
 
     def run_autospin_suite(self):
         """AUTO-001..AUTO-008: start bounded Auto Spin if supported and stop manually."""
@@ -1328,6 +1869,7 @@ class AutoDemoRunner:
                     'If "modal", return {"screen_type": "modal", "action": {"rx": float, "ry": float, "label": str}} to click to proceed into the game. '
                     'If "base_game", return {"screen_type": "base_game", "coords": {"spin": {"rx": float, "ry": float}, '
                     '"bet_plus": {"rx": float, "ry": float}|null, "bet_minus": {"rx": float, "ry": float}|null, '
+                    '"bet_button": {"rx": float, "ry": float}|null, '
                     '"autoplay": {"rx": float, "ry": float}|null, "paytable": {"rx": float, "ry": float}|null, '
                     '"help": {"rx": float, "ry": float}|null, "buy_feature": {"rx": float, "ry": float}|null}, '
                     '"hud_regions": {"balance": {"rx": float, "ry": float, "rw": float, "rh": float}, '

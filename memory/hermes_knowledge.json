@@ -285,7 +285,7 @@
       "last_updated": "2026-12-03T04:46:47.064571+00:00"
     },
     "gushers-gold": {
-      "runs_analyzed": 9,
+      "runs_analyzed": 16,
       "history": [
         {
           "timestamp": "2026-12-03T05:58:14.986465+00:00",
@@ -406,10 +406,254 @@
             "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
             "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
           ]
+        },
+        {
+          "timestamp": "2026-12-07T04:02:49.641017+00:00",
+          "run_dir": "20261207T035546069887Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai.coords.paytable",
+            "flow_rule: Install the network capture hook before the game iframe loads, and treat zero captured spin requests as a capture-setup failure to rule out before blaming spin or bet coordinates."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T05:13:41.954011+00:00",
+          "run_dir": "20261207T050647888529Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T05:34:17.402546+00:00",
+          "run_dir": "20261207T052705217084Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: If the spin response omits the bet amount, fall back to reading the on-screen BET/STAKE HUD value after `wait_for_canvas_settled`, and block only if the HUD value is also unreadable."
+          ],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T06:02:24.546062+00:00",
+          "run_dir": "20261207T055342375448Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: When the spin response lacks a readable bet field, read the bet from the HUD after `wait_for_canvas_settled` and mark the bet check BLOCKED only if both the response and HUD readings fail."
+          ],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T06:26:14.272116+00:00",
+          "run_dir": "20261207T061228034853Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: If two or more consecutive spins return no response, scan for a blocking overlay (autospin, paytable, or info modal close icon) and dismiss it before retrying, rather than aborting the bonus hunt or assuming the bet field is unreadable."
+          ],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T07:16:01.043818+00:00",
+          "run_dir": "20261207T070727173736Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: Before running bet-adjustment or balance reconciliation flows, confirm a readable bet/balance source (spin-response bet field or configured HUD OCR `hud_regions`); if neither exists, mark the dependent BET/FIN checks BLOCKED up front instead of attempting coordinate-based clicks or inferring stake values."
+          ],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T07:59:08.715027+00:00",
+          "run_dir": "20261207T075118159777Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ]
         }
       ],
-      "last_run_dir": "D:\\Project\\Sakura-Neko-QA\\evidence\\network\\auto-runs\\gushers-gold\\20261203T070319012790Z",
-      "last_updated": "2026-12-03T07:09:55.816717+00:00"
+      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\gushers-gold\\20261207T075118159777Z",
+      "last_updated": "2026-12-07T07:59:08.715027+00:00"
+    },
+    "gnome-sweet-home": {
+      "runs_analyzed": 7,
+      "history": [
+        {
+          "timestamp": "2026-12-07T04:09:06.712857+00:00",
+          "run_dir": "20261207T040250925221Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "endpoints.spin=/rival/engine/Slots/SlotsService.php",
+            "endpoints.load=/rival/engine/Session/SessionService.php",
+            "protocol.field_map.free_spins_left=freespins_won",
+            "protocol.field_map.matrix=payouts.[dynamic key].standard_payouts.symbols",
+            "ai.coords.skip",
+            "flow_rule: When an icon-only SPIN control yields zero captured spin requests, re-derive its click coordinates from the game canvas bounding box (scaled to the iframe) and confirm the intro overlay is gone before marking the game as blocked."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T05:13:36.492153+00:00",
+          "run_dir": "20261207T050647861218Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: If zero spin requests are captured, re-resolve the SPIN button's position after all intro overlays have cleared (re-query the element or re-screenshot) instead of reusing coordinates recorded before the splash transitioned, and confirm one spin request is captured before running protocol edge cases such as malformed JSON."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T05:34:47.818651+00:00",
+          "run_dir": "20261207T052705223623Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "protocol.field_map.balance_after=balance",
+            "protocol.field_map.total_bet=actionCost",
+            "protocol.field_map.total_win=win",
+            "protocol.field_map.err_code=error",
+            "flow_rule: Before asserting how the client handles a malformed or negative protocol payload, confirm the spin request was actually emitted; a TimeoutError with no outgoing request means the trigger failed, so classify it as BLOCKED rather than as a client error-handling result."
+          ],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T06:01:31.870312+00:00",
+          "run_dir": "20261207T055342317647Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": []
+        },
+        {
+          "timestamp": "2026-12-07T06:20:13.524709+00:00",
+          "run_dir": "20261207T061228081252Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: For negative tests that inject malformed JSON or payloads, first confirm the SPIN control is enabled and the game iframe has focus, then verify a spin request is actually emitted in the network log before waiting; if none appears before the timeout, mark the case BLOCKED (precondition not met) rather than FAILED."
+          ],
+          "diagnostics": []
+        },
+        {
+          "timestamp": "2026-12-07T07:14:53.600971+00:00",
+          "run_dir": "20261207T070727207833Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": []
+        },
+        {
+          "timestamp": "2026-12-07T08:02:18.429616+00:00",
+          "run_dir": "20261207T075118356704Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": []
+        }
+      ],
+      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\gnome-sweet-home\\20261207T075118356704Z",
+      "last_updated": "2026-12-07T08:02:18.429616+00:00"
+    },
+    "cream-of-the-crop": {
+      "runs_analyzed": 7,
+      "history": [
+        {
+          "timestamp": "2026-12-07T04:14:58.743377+00:00",
+          "run_dir": "20261207T040907912469Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "endpoints.spin=/rival/engine/Slots/SlotsService.php",
+            "endpoints.load=/rival/engine/Session/SessionService.php",
+            "protocol.field_map.free_spins_left=freespins_won",
+            "protocol.field_map.matrix=payouts.[dynamic key].standard_payouts.symbols",
+            "flow_rule: When zero spin requests are captured, translate spin coordinates into the game iframe's local frame (add the iframe's bounding-box offset, not host-page coordinates) and retry with keyboard Space as a fallback before concluding the intro is blocking."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T05:14:02.148896+00:00",
+          "run_dir": "20261207T050647869743Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai.coords.skip"
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T05:34:40.139703+00:00",
+          "run_dir": "20261207T052705235139Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "protocol.field_map.balance_after=balance",
+            "protocol.field_map.total_bet=actionCost",
+            "protocol.field_map.total_win=win",
+            "protocol.field_map.err_code=error"
+          ],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T06:01:55.049567+00:00",
+          "run_dir": "20261207T055342380450Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: For negative tests that inject malformed protocol frames, a TimeoutError waiting for a spin response should be checked against the socket state and spin-button enablement, then followed by a valid spin to confirm recovery, before the test is marked BLOCKED."
+          ],
+          "diagnostics": []
+        },
+        {
+          "timestamp": "2026-12-07T06:19:04.196922+00:00",
+          "run_dir": "20261207T061228073752Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": []
+        },
+        {
+          "timestamp": "2026-12-07T07:15:22.623177+00:00",
+          "run_dir": "20261207T070727221942Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "flow_rule: After each inline bet +/- click, re-read the HUD bet value after a settle wait and retry or re-locate the control if it has not changed, rather than assuming the click succeeded."
+          ],
+          "diagnostics": [
+            "BET-001 FAIL: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ]
+        },
+        {
+          "timestamp": "2026-12-07T08:01:33.743722+00:00",
+          "run_dir": "20261207T075118192952Z",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": []
+        }
+      ],
+      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\cream-of-the-crop\\20261207T075118192952Z",
+      "last_updated": "2026-12-07T08:01:33.743722+00:00"
     }
   }
 }

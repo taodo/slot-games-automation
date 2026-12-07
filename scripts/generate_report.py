@@ -14,6 +14,62 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 
 
+_TEST_CASE_CATALOG = {
+    'SLOT-001': ('Game Load & Base Ready', 'Opens the demo URL, clicks "Play for free", locates the game iframe, dismisses initial splash/intro modals, and verifies the base game canvas/controls are ready.'),
+    'AI-ONBOARD-STEP': ('AI Modal Onboarding Step', 'Uses AI Vision to identify and click through an unfamiliar splash, age-gate, or intro overlay during first-time game onboarding.'),
+    'AI-ONBOARD': ('AI Coordinate Onboarding', 'Uses AI Vision to automatically detect Spin, Bet+, Bet-, Autoplay, and Paytable coordinates on the game canvas and save them into the game profile.'),
+    'FALLBACK-AI-VISION': ('AI Vision Modal Recovery', 'Invokes AI Vision fallback when an unexpected modal or overlay blocks gameplay mid-run, clicking the appropriate dismiss/continue button.'),
+    'BET-001': ('Bet Increase Control', 'Clicks the Bet+ button, triggers a spin, and verifies the API/UI stake increases as expected.'),
+    'BET-002': ('Bet Decrease Control', 'Clicks the Bet- button, triggers a spin, and verifies the API/UI stake decreases back toward the prior level.'),
+    'BET-003': ('Balance Deducted With New Bet', 'Verifies balance_after == balance_before - new_bet + win immediately after increasing and decreasing the bet.'),
+    'BET-004': ('Min Bet Floor Boundary', 'Clicks Bet- repeatedly past the minimum stake and verifies the bet clamps at min_bet (> 0) without going negative or zero.'),
+    'BET-005': ('Max Bet Ceiling Boundary', 'Clicks Bet+ repeatedly past the maximum stake and verifies the bet clamps at max_bet without unbounded overflow or negative balance.'),
+    'BET-006': ('Bet Persistence Across Spins', 'Executes two consecutive spins without touching bet controls and verifies the selected stake persists across rounds.'),
+    'BET-007': ('Rapid Bet+ & Spin Race Guard', 'Clicks Bet+ and immediately triggers Spin to verify no race condition corrupts the charged stake or balance reconciliation.'),
+    'AUTO-001..008': ('Autoplay Lifecycle Suite', 'Tests opening the Autoplay menu, selecting spin count, starting autoplay, verifying consecutive spins execute, and stopping autoplay cleanly.'),
+    'BONUS-TRIGGER': ('Natural Bonus / Free Spins Hunt', 'Executes consecutive spins up to the configured budget to observe whether a natural Free Spins or Bonus feature triggers and settles cleanly.'),
+    'REC-001': ('Mid-Round F5 Reload Recovery', 'Reloads the page (F5) after initiating a spin, verifies the game iframe restores cleanly, and confirms subsequent spins still succeed without balance corruption.'),
+    'NET-001': ('3-Second Offline & Reconnect Recovery', 'Simulates a 3-second browser network outage, restores connectivity, and verifies the game recovers and accepts a subsequent spin.'),
+    'BOUNDARY-001': ('Slow-3G Rapid Double-Submit Idempotency', 'Throttles network to Slow-3G and double-clicks Spin rapidly to ensure the server/client accepts at most 1 logical round (no double-charge).'),
+    'NEG-004': ('Malformed / Empty Response Handling', 'Injects an invalid or empty payload response and checks that the client does not crash or corrupt displayed balance.'),
+    'NEG-005': ('Injected HTTP 500 Server Error Handling', 'Intercepts a spin request with an HTTP 500 error via Playwright route and verifies the client handles the fault gracefully without hanging.'),
+    'NEG-010': ('Malformed JSON Fault Injection', 'Injects malformed JSON into a spin response and checks that the game client surfaces/handles the error without freezing.'),
+    'NEG-011': ('Tab Backgrounding & Canvas Resume', 'Switches focus away from the tab for 2 seconds, returns focus, and verifies the game resumes and accepts a spin cleanly.'),
+    'FIN-001': ('UI Bet vs. Requested Bet', 'Verifies the bet amount displayed on the game HUD matches the bet amount sent in the API spin request.'),
+    'FIN-002': ('Losing Round Balance Reconciliation', 'For every losing spin, verifies balance_after == balance_before - bet_deducted with zero discrepancy.'),
+    'FIN-003': ('Winning Round Balance Reconciliation', 'For every winning spin, verifies balance_after == balance_before - bet_deducted + win_credited.'),
+    'FIN-004': ('Settled UI Balance vs. API Balance', 'Compares the settled balance rendered on the game UI (via WinRT OCR) against the server API balance.'),
+    'FIN-005': ('Settled UI Win vs. API Win', 'Compares the win amount rendered on the game UI against the server API win value.'),
+    'FIN-006': ('Round & Transaction ID Consistency', 'Verifies every captured spin round has a valid, non-duplicate round/transaction ID.'),
+    'FIN-007': ('Currency Consistency', 'Verifies the currency code remains consistent across all captured rounds in the session.'),
+    'FIN-008': ('Monetary Precision & Rounding', 'Verifies all monetary amounts adhere to the game currency decimal precision without floating-point rounding drift.'),
+    'FIN-009': ('Cumulative Session Balance Reconciliation', 'Verifies overall session integrity: opening_balance - total_bet + total_win == closing_balance.'),
+    'FIN-010': ('No Duplicate Bet Deduction', 'Ensures no round_id is charged more than once and no balance discrepancy indicates double-deduction.'),
+    'FIN-011': ('No Duplicate Payout', 'Ensures no round_id is credited more than once and no balance discrepancy indicates duplicate payout.'),
+    'FIN-012': ('Rapid Double-Click Financial Idempotency', 'Verifies that rapid double-clicking Spin results in at most 1 logical settled round and accurate balance reconciliation.'),
+}
+
+
+def _describe_test_case(check_id):
+    """Return (title, description) for a given test case ID."""
+    cid = str(check_id or '').strip()
+    if cid in _TEST_CASE_CATALOG:
+        return _TEST_CASE_CATALOG[cid]
+    up = cid.upper()
+    if up.startswith('UI-VIEWPORT-'):
+        vp = cid[len('UI-VIEWPORT-'):].replace('-', ' ').title()
+        return (f'Viewport Layout Audit ({vp})', f'Resizes browser to {vp} resolution, verifies zero horizontal page overflow, and confirms the game iframe fits cleanly without clipping.')
+    if up.startswith('NORMAL-SPIN'):
+        return ('Standard Spin Execution', 'Clicks Spin once, waits for the spin API request/response and reel settle animation, and verifies exactly 1 spin is accepted.')
+    if up.startswith('RAPID-DOUBLE-CLICK'):
+        return ('Rapid Double-Click Spin Guard', 'Clicks Spin twice in rapid succession and verifies the client/server prevents unintended duplicate spin submissions.')
+    if up.startswith('BONUS-HUNT'):
+        return ('Bonus Hunt Spin Iteration', 'Executes an automated spin during the bonus hunt loop, checking for single-spin acceptance and any bonus/free-spin modal triggers.')
+    if up.startswith('NEG-'):
+        return ('Negative / Fault Injection Check', 'Injects an adverse network or server condition and verifies the game client remains stable and recovers cleanly.')
+    return (f'QA Check: {cid}', 'Automated QA verification check executed as part of the slot game test suite.')
+
+
 def _categorize_check(check_id):
     cid = str(check_id or '').upper()
     if cid.startswith('FIN-'):
@@ -268,12 +324,21 @@ def _build_performance_rows(perf, scenarios):
     return rows
 
 
-def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=None):
-    """Render a self-contained, offline-ready executive QA & Performance Dashboard HTML string."""
+def _extract_dashboard_context(summary, analysis, discovery=None, run_dir=None, meta=None, evidence_prefix=''):
+    """Normalize summary/analysis/discovery artifacts into a structured dashboard context."""
     summary = summary or {}
     analysis = analysis or {}
     discovery = discovery or {}
     meta = meta or {}
+    prefix = str(evidence_prefix or '')
+
+    def _prefixed(ev):
+        if not ev:
+            return None
+        s = str(ev)
+        if not prefix or s.startswith(('http://', 'https://', 'data:', '/', '../')):
+            return s
+        return f'{prefix}{s}'
 
     game = summary.get('game') or analysis.get('game') or 'Slot Game'
     url = summary.get('url') or discovery.get('url') or 'N/A'
@@ -293,37 +358,41 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
     fin_map = analysis.get('financial_assertions') or {}
     rounds = analysis.get('normalized_rounds') or []
     perf = summary.get('performance') or {}
-    errors = summary.get('errors') or []
 
     run_path = Path(run_dir) if run_dir else None
-    screenshots = sorted(p.name for p in run_path.glob('*.png')) if (run_path and run_path.exists()) else []
+    screenshots = sorted(_prefixed(p.name) for p in run_path.glob('*.png')) if (run_path and run_path.exists()) else []
 
-    # Unified list of checks for FAIL / BLOCKED / PASS sections
     all_checks = []
     for sc in scenarios:
         cid = str(sc.get('id') or 'CHECK')
         st = str(sc.get('status') or 'NOT_OBSERVED').upper()
         expl, raw_note = _explain_check(cid, st, sc.get('detail'))
+        title, desc = _describe_test_case(cid)
         all_checks.append({
             'id': cid,
+            'title': title,
+            'description': desc,
             'category': _categorize_check(cid),
             'mode': str(sc.get('mode') or 'LIVE').upper(),
             'status': st,
             'explanation': expl,
             'raw': raw_note,
-            'evidence': sc.get('evidence'),
+            'evidence': _prefixed(sc.get('evidence')),
         })
     for fid, info in sorted(fin_map.items()):
         st = str((info or {}).get('status') or 'BLOCKED').upper()
         expl, raw_note = _explain_check(fid, st, (info or {}).get('detail'))
+        title, desc = _describe_test_case(fid)
         all_checks.append({
             'id': fid,
+            'title': title,
+            'description': desc,
             'category': 'Financial Integrity',
             'mode': 'LIVE',
             'status': st,
             'explanation': expl,
             'raw': raw_note,
-            'evidence': 'traffic.jsonl' if (run_path and (run_path / 'traffic.jsonl').exists()) else None,
+            'evidence': _prefixed('traffic.jsonl') if (run_path and (run_path / 'traffic.jsonl').exists()) else None,
         })
     for t in tests:
         st = str(t.get('status') or 'inconclusive').upper()
@@ -331,14 +400,17 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
             cid = str(t.get('scenario') or 'spin-test')
             raw = t.get('reason') or f"clicks={t.get('click_count', 1)}, requests={t.get('spin_requests', 0)}, accepted={t.get('accepted_spins', 0)}"
             expl, raw_note = _explain_check(cid, st, raw)
+            title, desc = _describe_test_case(cid)
             all_checks.append({
                 'id': cid,
+                'title': title,
+                'description': desc,
                 'category': _categorize_check(cid),
                 'mode': 'LIVE',
                 'status': st,
                 'explanation': expl,
                 'raw': raw_note,
-                'evidence': t.get('screenshot'),
+                'evidence': _prefixed(t.get('screenshot')),
             })
 
     fail_checks = [c for c in all_checks if c['status'] == 'FAIL']
@@ -378,6 +450,61 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
     total_win = sum((Decimal(str(r['win_credited'])) for r in rounds if r.get('win_credited') is not None), Decimal(0))
     end_bal = rounds[-1].get('balance_after') if rounds else analysis.get('opening_balance')
 
+    return {
+        'game': game,
+        'url': url,
+        'provider': provider,
+        'run_mode': run_mode,
+        'timestamp': timestamp,
+        'iframe': iframe,
+        'cap_level': cap_level,
+        'all_checks': all_checks,
+        'fail_checks': fail_checks,
+        'blocked_checks': blocked_checks,
+        'pass_checks': pass_checks,
+        'other_checks': other_checks,
+        'perf': perf,
+        'perf_rows': perf_rows,
+        'perf_health': perf_health,
+        'perf_health_cls': perf_health_cls,
+        'readiness_label': readiness_label,
+        'readiness_cls': readiness_cls,
+        'rounds': rounds,
+        'screenshots': screenshots,
+        'total_bet': total_bet,
+        'total_win': total_win,
+        'end_bal': end_bal,
+        'errors': summary.get('errors') or [],
+    }
+
+
+def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=None):
+    """Render a self-contained, offline-ready executive QA & Performance Dashboard HTML string."""
+    ctx = _extract_dashboard_context(summary, analysis, discovery=discovery, run_dir=run_dir, meta=meta)
+    game = ctx['game']
+    url = ctx['url']
+    provider = ctx['provider']
+    run_mode = ctx['run_mode']
+    timestamp = ctx['timestamp']
+    iframe = ctx['iframe']
+    cap_level = ctx['cap_level']
+    all_checks = ctx['all_checks']
+    fail_checks = ctx['fail_checks']
+    blocked_checks = ctx['blocked_checks']
+    pass_checks = ctx['pass_checks']
+    other_checks = ctx['other_checks']
+    perf_rows = ctx['perf_rows']
+    perf_health = ctx['perf_health']
+    perf_health_cls = ctx['perf_health_cls']
+    readiness_label = ctx['readiness_label']
+    readiness_cls = ctx['readiness_cls']
+    rounds = ctx['rounds']
+    screenshots = ctx['screenshots']
+    total_bet = ctx['total_bet']
+    total_win = ctx['total_win']
+    end_bal = ctx['end_bal']
+    errors = ctx['errors']
+
     def esc(v):
         return html.escape(str(v))
 
@@ -402,16 +529,22 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
             return f'<tr><td colspan="5" class="muted empty-row">{esc(empty_msg)}</td></tr>'
         out = []
         for c in items:
-            raw_block = (
-                f'<details class="raw-details"><summary>Technical details</summary><pre>{esc(c["raw"])}</pre></details>'
-                if c.get('raw') else ''
+            raw_pre = f'<pre>{esc(c["raw"])}</pre>' if c.get('raw') else ''
+            case_block = (
+                f'<details class="case-details">'
+                f'<summary class="view-details-btn">View Details</summary>'
+                f'<div class="case-card">'
+                f'<div class="case-title">{esc(c.get("title") or c["id"])}</div>'
+                f'<div class="case-desc">{esc(c.get("description") or "")}</div>'
+                f'{raw_pre}'
+                f'</div></details>'
             )
             out.append(
                 f'<tr>'
                 f'<td><strong>{esc(c["id"])}</strong><div class="sub-mode">{badge(c["mode"])}</div></td>'
                 f'<td>{esc(c["category"])}</td>'
                 f'<td>{badge(c["status"])}</td>'
-                f'<td class="expl-cell"><div>{esc(c["explanation"])}</div>{raw_block}</td>'
+                f'<td class="expl-cell"><div>{esc(c["explanation"])}</div>{case_block}</td>'
                 f'<td>{render_evidence(c.get("evidence"))}</td>'
                 f'</tr>'
             )
@@ -515,6 +648,9 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
   .nav-tabs {{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }}
   .filter-btn {{ background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:6px 14px; font-size:0.82rem; cursor:pointer; font-weight:500; }}
   .filter-btn.active {{ background:var(--accent); color:#0b1220; border-color:var(--accent); font-weight:700; }}
+  .btn-primary {{ display:inline-block; background:var(--accent); color:#0b1220; border:1px solid var(--accent); border-radius:999px; padding:6px 14px; font-size:0.82rem; font-weight:700; text-decoration:none; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:opacity .15s, transform .12s; }}
+  .btn-primary:hover {{ opacity:0.9; transform:translateY(-1px); }}
+  html[data-theme="light"] .btn-primary {{ color:#ffffff; }}
   .section {{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; margin-bottom:18px; }}
   .panel-fail {{ border-left:4px solid var(--fail); }}
   .panel-blocked {{ border-left:4px solid var(--blocked); }}
@@ -531,6 +667,13 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
   .raw-details {{ margin-top:6px; }}
   .raw-details summary {{ cursor:pointer; color:var(--accent); font-size:0.78rem; }}
   .raw-details pre {{ margin:6px 0 0; padding:8px; background:var(--card-alt); border:1px solid var(--border); border-radius:6px; font-size:0.76rem; white-space:pre-wrap; word-break:break-word; }}
+  .case-details {{ margin-top:6px; }}
+  .view-details-btn {{ display:inline-block; cursor:pointer; color:var(--accent); background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.35); border-radius:6px; padding:2px 9px; font-size:0.75rem; font-weight:600; list-style:none; user-select:none; }}
+  .view-details-btn:hover {{ background:rgba(56,189,248,.22); }}
+  .case-card {{ margin-top:8px; padding:10px 12px; background:var(--card-alt); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:6px; font-size:0.8rem; }}
+  .case-title {{ font-weight:700; color:var(--text); margin-bottom:4px; }}
+  .case-desc {{ color:var(--muted); }}
+  .case-card pre {{ margin:8px 0 0; padding:8px; background:var(--bg); border:1px solid var(--border); border-radius:6px; font-size:0.75rem; white-space:pre-wrap; word-break:break-word; }}
   .badge {{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:0.73rem; font-weight:700; letter-spacing:0.03em; }}
   .badge-pass {{ background:rgba(22,163,74,.2); color:#4ade80; border:1px solid rgba(74,222,128,.35); }}
   .badge-fail {{ background:rgba(220,38,38,.2); color:#f87171; border:1px solid rgba(248,113,113,.35); }}
@@ -657,6 +800,307 @@ function openLightbox(src) {{
 </html>'''
 
 
+def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_returncode=0):
+    """Render a multi-game executive QA & Performance Showcase HTML aggregating latest runs across all games."""
+    def esc(v):
+        return html.escape(str(v))
+
+    def badge(val, cls_override=None):
+        s = str(val or 'UNKNOWN')
+        cls = cls_override or s.lower().replace('_', '-')
+        return f'<span class="badge badge-{esc(cls)}">{esc(s)}</span>'
+
+    def render_evidence(ev):
+        if not ev:
+            return '<span class="muted">—</span>'
+        ev_s = str(ev)
+        label = Path(ev_s).name
+        if ev_s.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
+            return (
+                f'<a class="ev-link" href="{esc(ev_s)}" onclick="openLightbox(\'{esc(ev_s)}\');return false;">'
+                f'<img class="thumb" src="{esc(ev_s)}" alt="{esc(label)}" loading="lazy"><span>{esc(label)}</span></a>'
+            )
+        return f'<a class="ev-link" href="{esc(ev_s)}" target="_blank"><code>{esc(label)}</code></a>'
+
+    total_games = len(game_entries)
+    total_checks = sum(len(e['ctx']['all_checks']) for e in game_entries)
+    total_pass = sum(len(e['ctx']['pass_checks']) for e in game_entries)
+    total_fail = sum(len(e['ctx']['fail_checks']) for e in game_entries)
+    total_blocked = sum(len(e['ctx']['blocked_checks']) for e in game_entries)
+
+    if total_fail > 0 or not unit_passed:
+        overall_label = 'BLOCKED — REVIEW FAILURES'
+        overall_cls = 'fail'
+    elif total_blocked > 0:
+        overall_label = 'CONDITIONAL — REVIEW BLOCKERS'
+        overall_cls = 'blocked'
+    else:
+        overall_label = 'READY FOR RELEASE'
+        overall_cls = 'pass'
+
+    overview_rows = []
+    all_fail_rows = []
+    all_blocked_rows = []
+    game_detail_cards = []
+
+    for idx, entry in enumerate(game_entries):
+        c = entry['ctx']
+        rel_report = entry.get('rel_report') or '#'
+        perf = c['perf']
+        avg_ms = perf.get('avg_settle_ms') if perf.get('avg_settle_ms') is not None else perf.get('spin_settle_avg_ms')
+        avg_txt = f'{avg_ms} ms' if avg_ms is not None else 'N/A'
+        d_heap = perf.get('heap_delta_mb')
+        heap_txt = f'{d_heap:+.2f} MB' if d_heap is not None else 'N/A'
+        overview_rows.append(
+            f'<tr>'
+            f'<td><a class="ev-link" href="#game-{idx}"><strong>{esc(c["game"])}</strong></a></td>'
+            f'<td>{esc(c["provider"])}</td>'
+            f'<td class="mono">{esc(c["timestamp"])}</td>'
+            f'<td>{badge(c["readiness_label"], c["readiness_cls"])}</td>'
+            f'<td class="mono"><span style="color:#4ade80">{len(c["pass_checks"])}P</span> / '
+            f'<span style="color:#f87171">{len(c["fail_checks"])}F</span> / '
+            f'<span style="color:#fbbf24">{len(c["blocked_checks"])}B</span></td>'
+            f'<td>{badge(c["perf_health"], c["perf_health_cls"])}</td>'
+            f'<td class="mono">{esc(avg_txt)}</td>'
+            f'<td class="mono">{esc(heap_txt)}</td>'
+            f'<td><a class="btn-primary" href="{esc(rel_report)}">Open Report</a></td>'
+            f'</tr>'
+        )
+
+        for chk in c['fail_checks']:
+            raw_pre = f'<pre>{esc(chk["raw"])}</pre>' if chk.get('raw') else ''
+            case_block = (
+                f'<details class="case-details">'
+                f'<summary class="view-details-btn">View Details</summary>'
+                f'<div class="case-card">'
+                f'<div class="case-title">{esc(chk.get("title") or chk["id"])}</div>'
+                f'<div class="case-desc">{esc(chk.get("description") or "")}</div>'
+                f'{raw_pre}'
+                f'</div></details>'
+            )
+            all_fail_rows.append(
+                f'<tr><td><strong>{esc(c["game"])}</strong></td>'
+                f'<td><strong>{esc(chk["id"])}</strong><div class="sub-mode">{badge(chk["mode"])}</div></td>'
+                f'<td>{esc(chk["category"])}</td>'
+                f'<td>{badge(chk["status"])}</td>'
+                f'<td class="expl-cell"><div>{esc(chk["explanation"])}</div>{case_block}</td>'
+                f'<td>{render_evidence(chk.get("evidence"))}</td></tr>'
+            )
+
+        for chk in c['blocked_checks']:
+            raw_pre = f'<pre>{esc(chk["raw"])}</pre>' if chk.get('raw') else ''
+            case_block = (
+                f'<details class="case-details">'
+                f'<summary class="view-details-btn">View Details</summary>'
+                f'<div class="case-card">'
+                f'<div class="case-title">{esc(chk.get("title") or chk["id"])}</div>'
+                f'<div class="case-desc">{esc(chk.get("description") or "")}</div>'
+                f'{raw_pre}'
+                f'</div></details>'
+            )
+            all_blocked_rows.append(
+                f'<tr><td><strong>{esc(c["game"])}</strong></td>'
+                f'<td><strong>{esc(chk["id"])}</strong><div class="sub-mode">{badge(chk["mode"])}</div></td>'
+                f'<td>{esc(chk["category"])}</td>'
+                f'<td>{badge(chk["status"])}</td>'
+                f'<td class="expl-cell"><div>{esc(chk["explanation"])}</div>{case_block}</td>'
+                f'<td>{render_evidence(chk.get("evidence"))}</td></tr>'
+            )
+
+        perf_mini = ''.join(
+            f'<tr><td><strong>{esc(r["metric"])}</strong></td><td class="mono">{esc(r["measured"])}</td>'
+            f'<td>{badge(r["status"])}<div class="thresh">{esc(r["threshold"])}</div></td>'
+            f'<td class="expl-cell">{esc(r["explanation"])}</td></tr>'
+            for r in c['perf_rows']
+        )
+        has_fail_attr = 'true' if c['fail_checks'] else 'false'
+        game_detail_cards.append(
+            f'<section class="section game-card" id="game-{idx}" data-group="games" data-has-fail="{has_fail_attr}">'
+            f'<div class="section-head">'
+            f'<div><h2>{esc(c["game"])} <span class="meta">({esc(c["provider"])} &middot; {esc(c["timestamp"])})</span></h2></div>'
+            f'<div class="hdr-actions">{badge(c["readiness_label"], c["readiness_cls"])}'
+            f'{badge(c["perf_health"], c["perf_health_cls"])}'
+            f'<a class="btn-primary" href="{esc(rel_report)}">Full Game Report</a></div>'
+            f'</div>'
+            f'<table><thead><tr><th>Metric</th><th>Measured Value</th><th>Status / Threshold</th><th>Details / Explanation</th></tr></thead>'
+            f'<tbody>{perf_mini}</tbody></table>'
+            f'</section>'
+        )
+
+    fail_tbody = ''.join(all_fail_rows) or '<tr><td colspan="6" class="muted empty-row">Zero failures across all games.</td></tr>'
+    blocked_tbody = ''.join(all_blocked_rows) or '<tr><td colspan="6" class="muted empty-row">No blocked or inconclusive checks across all games.</td></tr>'
+    overview_tbody = ''.join(overview_rows) or '<tr><td colspan="9" class="muted empty-row">No game runs found.</td></tr>'
+
+    return f'''<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Game Slot QA &amp; Performance Showcase</title>
+<style>
+  :root {{
+    --bg:#0b1220; --card:#131c2e; --card-alt:#0f172a; --border:#273449; --text:#e2e8f0; --muted:#94a3b8;
+    --pass:#16a34a; --fail:#dc2626; --blocked:#d97706; --accent:#38bdf8;
+  }}
+  html[data-theme="light"] {{
+    --bg:#f1f5f9; --card:#ffffff; --card-alt:#f8fafc; --border:#cbd5e1; --text:#0f172a; --muted:#475569;
+    --accent:#0284c7;
+  }}
+  * {{ box-sizing:border-box; }}
+  body {{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }}
+  .wrap {{ max-width:1360px; margin:0 auto; padding:24px; }}
+  header {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:20px; border-bottom:1px solid var(--border); padding-bottom:16px; }}
+  h1 {{ margin:0 0 6px 0; font-size:1.55rem; }}
+  .meta {{ color:var(--muted); font-size:0.86rem; font-weight:400; }}
+  .hdr-actions {{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }}
+  .kpis {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:18px; }}
+  .kpi {{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 16px; cursor:pointer; transition:border-color .15s, transform .12s; text-align:left; color:inherit; }}
+  .kpi:hover {{ border-color:var(--accent); transform:translateY(-1px); }}
+  .kpi .label {{ font-size:0.74rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); }}
+  .kpi .val {{ font-size:1.5rem; font-weight:700; margin-top:4px; }}
+  .kpi-pass .val {{ color:#4ade80; }}
+  .kpi-fail .val {{ color:#f87171; }}
+  .kpi-blocked .val {{ color:#fbbf24; }}
+  .nav-tabs {{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }}
+  .filter-btn {{ background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:6px 14px; font-size:0.82rem; cursor:pointer; font-weight:500; }}
+  .filter-btn.active {{ background:var(--accent); color:#0b1220; border-color:var(--accent); font-weight:700; }}
+  .btn-primary {{ display:inline-block; background:var(--accent); color:#0b1220; border:1px solid var(--accent); border-radius:999px; padding:6px 14px; font-size:0.82rem; font-weight:700; text-decoration:none; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:opacity .15s, transform .12s; }}
+  .btn-primary:hover {{ opacity:0.9; transform:translateY(-1px); }}
+  html[data-theme="light"] .btn-primary {{ color:#ffffff; }}
+  .section {{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; margin-bottom:18px; }}
+  .panel-fail {{ border-left:4px solid var(--fail); }}
+  .panel-blocked {{ border-left:4px solid var(--blocked); }}
+  .section-head {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }}
+  .section-head h2 {{ margin:0; font-size:1.1rem; }}
+  table {{ width:100%; border-collapse:collapse; font-size:0.86rem; }}
+  th, td {{ text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:top; }}
+  th {{ color:var(--muted); font-size:0.74rem; text-transform:uppercase; letter-spacing:0.04em; }}
+  .mono {{ font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.82rem; }}
+  .badge {{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:0.72rem; font-weight:700; letter-spacing:0.03em; }}
+  .badge-pass {{ background:#14532d; color:#86efac; }}
+  .badge-fail {{ background:#7f1d1d; color:#fca5a5; }}
+  .badge-blocked, .badge-inconclusive, .badge-warning {{ background:#78350f; color:#fde68a; }}
+  .badge-not-observed, .badge-skipped, .badge-unknown {{ background:#334155; color:#cbd5e1; }}
+  .badge-live, .badge-synthetic {{ background:#1e293b; color:#93c5fd; border:1px solid #334155; font-size:0.66rem; }}
+  .sub-mode {{ margin-top:4px; }}
+  .expl-cell {{ max-width:480px; }}
+  .raw-details {{ margin-top:6px; font-size:0.78rem; color:var(--muted); }}
+  .raw-details pre {{ background:var(--card-alt); border:1px solid var(--border); padding:8px; border-radius:6px; overflow:auto; max-height:160px; white-space:pre-wrap; word-break:break-word; }}
+  .case-details {{ margin-top:6px; }}
+  .view-details-btn {{ display:inline-block; cursor:pointer; color:var(--accent); background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.35); border-radius:6px; padding:2px 9px; font-size:0.75rem; font-weight:600; list-style:none; user-select:none; }}
+  .view-details-btn:hover {{ background:rgba(56,189,248,.22); }}
+  .case-card {{ margin-top:8px; padding:10px 12px; background:var(--card-alt); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:6px; font-size:0.8rem; }}
+  .case-title {{ font-weight:700; color:var(--text); margin-bottom:4px; }}
+  .case-desc {{ color:var(--muted); }}
+  .case-card pre {{ margin:8px 0 0; padding:8px; background:var(--bg); border:1px solid var(--border); border-radius:6px; font-size:0.75rem; white-space:pre-wrap; word-break:break-word; }}
+  .thresh {{ font-size:0.74rem; color:var(--muted); margin-top:4px; }}
+  .ev-link {{ display:inline-flex; align-items:center; gap:8px; color:var(--accent); text-decoration:none; font-size:0.8rem; }}
+  .thumb {{ width:56px; height:36px; object-fit:cover; border-radius:4px; border:1px solid var(--border); }}
+  .muted {{ color:var(--muted); }}
+  .empty-row {{ text-align:center; padding:18px; }}
+  .lightbox {{ display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:99; align-items:center; justify-content:center; padding:24px; }}
+  .lightbox.open {{ display:flex; }}
+  .lightbox img {{ max-width:95vw; max-height:92vh; border-radius:8px; border:1px solid var(--border); }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Multi-Game Slot QA &amp; Performance Showcase</h1>
+      <div class="meta">
+        Games Aggregated: <strong>{total_games}</strong> &middot;
+        Generated: <strong>{esc(generated_at)}</strong> &middot;
+        Unit Regression Suite: {badge('PASS' if unit_passed else 'FAIL')} (exit {unit_returncode})
+      </div>
+    </div>
+    <div class="hdr-actions">
+      {badge(overall_label, overall_cls)}
+      <button class="filter-btn" type="button" onclick="toggleTheme()">Toggle Light/Dark</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <button class="kpi" type="button" onclick="selectTab('overview', document.getElementById('tab-overview'))">
+      <div class="label">Total Games</div><div class="val">{total_games}</div>
+    </button>
+    <button class="kpi" type="button" onclick="selectTab('ALL', document.getElementById('tab-all'))">
+      <div class="label">Total Checks</div><div class="val">{total_checks}</div>
+    </button>
+    <button class="kpi kpi-pass" type="button" onclick="selectTab('overview', document.getElementById('tab-overview'))">
+      <div class="label">PASS</div><div class="val">{total_pass}</div>
+    </button>
+    <button class="kpi kpi-fail" type="button" onclick="selectTab('fail', document.getElementById('tab-fail'))">
+      <div class="label">FAIL</div><div class="val">{total_fail}</div>
+    </button>
+    <button class="kpi kpi-blocked" type="button" onclick="selectTab('blocked', document.getElementById('tab-blocked'))">
+      <div class="label">BLOCKED / INCONCLUSIVE</div><div class="val">{total_blocked}</div>
+    </button>
+  </section>
+
+  <nav class="nav-tabs" aria-label="Showcase sections">
+    <button id="tab-all" class="filter-btn active" type="button" onclick="selectTab('ALL', this)">All Sections</button>
+    <button id="tab-overview" class="filter-btn" type="button" onclick="selectTab('overview', this)">Games Overview ({total_games})</button>
+    <button id="tab-fail" class="filter-btn" type="button" onclick="selectTab('fail', this)">All Failed ({total_fail})</button>
+    <button id="tab-blocked" class="filter-btn" type="button" onclick="selectTab('blocked', this)">All Blocked ({total_blocked})</button>
+    <button id="tab-games" class="filter-btn" type="button" onclick="selectTab('games', this)">Per-Game Performance ({total_games})</button>
+  </nav>
+
+  <section class="section" id="sec-overview" data-group="overview">
+    <div class="section-head">
+      <h2>1. Multi-Game Execution Matrix ({total_games} Games)</h2>
+      <span class="meta">Latest run per game &middot; click Open Report for full round &amp; screenshot details</span>
+    </div>
+    <table>
+      <thead><tr><th>Game</th><th>Provider</th><th>Latest Run</th><th>Release Readiness</th><th>Checks (P/F/B)</th><th>Perf Health</th><th>Spin Avg</th><th>Heap Delta</th><th>Detail</th></tr></thead>
+      <tbody>{overview_tbody}</tbody>
+    </table>
+  </section>
+
+  <section class="section panel-fail" id="sec-fail" data-group="fail">
+    <div class="section-head"><h2>2. Failed Checks Across All Games ({total_fail})</h2></div>
+    <table>
+      <thead><tr><th>Game</th><th>Test ID / Case</th><th>Category</th><th>Status</th><th>Details / Explanation</th><th>Evidence</th></tr></thead>
+      <tbody>{fail_tbody}</tbody>
+    </table>
+  </section>
+
+  <section class="section panel-blocked" id="sec-blocked" data-group="blocked">
+    <div class="section-head"><h2>3. Blocked / Inconclusive Checks Across All Games ({total_blocked})</h2></div>
+    <table>
+      <thead><tr><th>Game</th><th>Test ID / Case</th><th>Category</th><th>Status</th><th>Details / Explanation</th><th>Evidence</th></tr></thead>
+      <tbody>{blocked_tbody}</tbody>
+    </table>
+  </section>
+
+  {''.join(game_detail_cards)}
+</div>
+
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
+  <img id="lightbox-img" src="" alt="Preview">
+</div>
+
+<script>
+function selectTab(group, btn) {{
+  document.querySelectorAll('.nav-tabs .filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('section[data-group]').forEach(sec => {{
+    sec.style.display = (group === 'ALL' || sec.getAttribute('data-group') === group) ? '' : 'none';
+  }});
+}}
+function toggleTheme() {{
+  var root = document.documentElement;
+  root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+}}
+function openLightbox(src) {{
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox').classList.add('open');
+}}
+</script>
+</body>
+</html>'''
+
+
 def build_report(run_dir=None):
     from run_auto_demo import analyze_run_directory, load_profile
 
@@ -700,22 +1144,52 @@ def build_report(run_dir=None):
         '## 2. Executive QA & Performance Dashboard',
         '- `evidence/reports/showcase_report.html` renders the self-contained executive dashboard with interactive filters (`FAIL`, `BLOCKED`, `PERFORMANCE`, `PASS`) and plain-English diagnostics.',
     ]
+    # Collect the latest auto-run directory for every game under evidence/network/auto-runs/
+    game_entries = []
+    auto_runs = ROOT / 'evidence/network/auto-runs'
+    if auto_runs.exists():
+        latest_per_game = []
+        for gdir in sorted(p for p in auto_runs.iterdir() if p.is_dir()):
+            runs = [r for r in gdir.iterdir() if r.is_dir() and (r / 'summary.json').exists()]
+            if runs:
+                latest_per_game.append((gdir.name, max(runs, key=lambda p: p.stat().st_mtime)))
+        latest_per_game.sort(key=lambda item: item[1].stat().st_mtime, reverse=True)
+        for game_slug, rpath in latest_per_game:
+            summary = json.loads((rpath / 'summary.json').read_text(encoding='utf-8'))
+            discovery = json.loads((rpath / 'discovery.json').read_text(encoding='utf-8')) if (rpath / 'discovery.json').exists() else {}
+            analysis = json.loads((rpath / 'normalized_analysis.json').read_text(encoding='utf-8')) if (rpath / 'normalized_analysis.json').exists() else (fur_analysis or {})
+            ev_prefix = f'../network/auto-runs/{game_slug}/{rpath.name}/'
+            ctx = _extract_dashboard_context(summary, analysis, discovery=discovery, run_dir=rpath, evidence_prefix=ev_prefix)
+            game_entries.append({
+                'game_slug': game_slug,
+                'run_dir': rpath,
+                'rel_report': f'{ev_prefix}report.html',
+                'summary': summary,
+                'discovery': discovery,
+                'analysis': analysis,
+                'ctx': ctx,
+            })
+
+    if game_entries:
+        sections.extend([
+            '',
+            '## 3. Latest Auto-Run Results by Game',
+            '',
+            '| Game | Provider | Latest Run | Readiness | Pass / Fail / Blocked | Perf Health |',
+            '|---|---|---|---|---|---|',
+        ])
+        for entry in game_entries:
+            c = entry['ctx']
+            sections.append(
+                f"| {c['game']} | `{c['provider']}` | `{entry['run_dir'].name}` | `{c['readiness_label']}` | "
+                f"{len(c['pass_checks'])} / {len(c['fail_checks'])} / {len(c['blocked_checks'])} | `{c['perf_health']}` |"
+            )
+
     md_text = '\n'.join(sections) + '\n'
     (ROOT / 'SHOWCASE_REPORT.md').write_text(md_text, encoding='utf-8')
 
-    # Pick the most recent auto-run directory if available; otherwise synthesize showcase summary
-    latest_run = None
-    auto_runs = ROOT / 'evidence/network/auto-runs'
-    if auto_runs.exists():
-        candidates = [r for g in auto_runs.iterdir() if g.is_dir() for r in g.iterdir() if r.is_dir() and (r / 'summary.json').exists()]
-        if candidates:
-            latest_run = max(candidates, key=lambda p: p.stat().st_mtime)
-
-    if latest_run:
-        summary = json.loads((latest_run / 'summary.json').read_text(encoding='utf-8'))
-        discovery = json.loads((latest_run / 'discovery.json').read_text(encoding='utf-8')) if (latest_run / 'discovery.json').exists() else {}
-        analysis = json.loads((latest_run / 'normalized_analysis.json').read_text(encoding='utf-8')) if (latest_run / 'normalized_analysis.json').exists() else (fur_analysis or {})
-        html_body = render_dashboard_html(summary, analysis, discovery=discovery, meta={'timestamp': generated_at})
+    if game_entries:
+        html_body = render_showcase_html(game_entries, generated_at, unit_passed=unit_passed, unit_returncode=unit_proc.returncode)
     else:
         showcase_summary = {
             'game': 'Multi-Game Slot QA Showcase',

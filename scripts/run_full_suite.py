@@ -1,6 +1,7 @@
 """Single-command full QA test suite: unit/math/OCR tests + live all-features run + Hermes + reports."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 import subprocess
@@ -48,6 +49,7 @@ def main():
     parser.add_argument('--game-config', help='Optional path to a custom games_config.json file.')
     parser.add_argument('--bonus-max-spins', type=int, default=50, help='Max spins for bonus hunt.')
     parser.add_argument('--runs', '--run', dest='runs', type=int, default=1, help='Number of consecutive live runs per game (e.g. --runs=10).')
+    parser.add_argument('--threads', '--workers', dest='threads', type=int, default=1, help='Number of concurrent game worker processes (e.g. --threads 3).')
     parser.add_argument('--headless', action='store_true', help='Run Chromium headless.')
     parser.add_argument('--skip-live', action='store_true', help='Run offline unit, math, OCR, Hermes, and report steps only.')
     parser.add_argument('--API-key', dest='api_key', type=str.upper, choices=['NO', 'YES'], default='NO',
@@ -80,8 +82,10 @@ def main():
 
     if not args.skip_live:
         total_runs = max(1, args.runs)
+        threads = max(1, args.threads)
         batch_mode = len(target_games) > 1 or total_runs > 1
         failures = 0
+        jobs = []
         total_jobs = len(target_games) * total_runs
         job_idx = 0
         for game_id in target_games:
@@ -103,6 +107,25 @@ def main():
                 if args.headless:
                     live_cmd.append('--headless')
                 label = f'2. Live All-Features QA Suite ({game_id})' if not batch_mode else f'2.{job_idx}/{total_jobs} Live All-Features QA Suite ({game_id}, run {run_idx}/{total_runs})'
+                jobs.append((game_id, run_idx, label, live_cmd))
+
+        if threads > 1 and len(jobs) > 1:
+            print(f'\n=== Running {len(jobs)} job(s) with {min(threads, len(jobs))} concurrent worker(s) ===')
+            with ThreadPoolExecutor(max_workers=min(threads, len(jobs))) as pool:
+                future_map = {
+                    pool.submit(subprocess.run, cmd, cwd=ROOT, env=child_env): (gid, ridx, lbl)
+                    for gid, ridx, lbl, cmd in jobs
+                }
+                for fut in as_completed(future_map):
+                    gid, ridx, lbl = future_map[fut]
+                    proc = fut.result()
+                    if proc.returncode != 0:
+                        failures += 1
+                        print(f'WARNING: {gid} run {ridx}/{total_runs} exited with code {proc.returncode}')
+                    else:
+                        print(f'DONE: {lbl}')
+        else:
+            for gid, ridx, label, live_cmd in jobs:
                 if not batch_mode:
                     run_step(label, live_cmd, env=child_env)
                 else:
@@ -110,7 +133,8 @@ def main():
                     proc = subprocess.run(live_cmd, cwd=ROOT, env=child_env)
                     if proc.returncode != 0:
                         failures += 1
-                        print(f'WARNING: {game_id} run {run_idx}/{total_runs} exited with code {proc.returncode}; continuing...')
+                        print(f'WARNING: {gid} run {ridx}/{total_runs} exited with code {proc.returncode}; continuing...')
+
         if batch_mode:
             print(f'\nBatch summary: {total_jobs - failures}/{total_jobs} runs completed without error across {len(target_games)} game(s).')
     else:

@@ -1,0 +1,67 @@
+{
+  "name": "gnome-sweet-home",
+  "url": "https://www.gambl.com/games/rival-powered/gnome-sweet-home",
+  "capability_level": "L1",
+  "host_button": "Play for free",
+  "fullscreen_button": "Fullscreen",
+  "iframe_host": "www.casinocontroller.com",
+  "extra_api_hosts": [],
+  "endpoints": {
+    "spin": "/rival/engine/Slots/SlotsService.php",
+    "load": "/rival/engine/Session/SessionService.php"
+  },
+  "coords": {
+    "start": {
+      "rx": 0.5,
+      "ry": 0.86
+    },
+    "spin": {
+      "rx": 0.9344,
+      "ry": 0.5472
+    },
+    "autoplay": {
+      "rx": 0.9344,
+      "ry": 0.3117
+    },
+    "skip": {
+      "rx": 0.5,
+      "ry": 0.86
+    },
+    "bet_button": {
+      "rx": 0.6972,
+      "ry": 0.9198
+    }
+  },
+  "use_space_spin": true,
+  "reconcile": null,
+  "hud_regions": {
+    "balance": {
+      "rx": 0.3024,
+      "ry": 0.9198,
+      "rw": 0.1428,
+      "rh": 0.13
+    },
+    "win": {
+      "rx": 0.4987,
+      "ry": 0.9198,
+      "rw": 0.105,
+      "rh": 0.13
+    },
+    "bet": {
+      "rx": 0.6972,
+      "ry": 0.9198,
+      "rw": 0.1428,
+      "rh": 0.13
+    }
+  },
+  "protocol": {
+    "field_map": {
+      "free_spins_left": "freespins_won",
+      "matrix": "payouts.[dynamic key].standard_payouts.symbols",
+      "balance_after": "balance",
+      "total_bet": "actionCost",
+      "total_win": "win",
+      "err_code": "error"
+    }
+  }
+}

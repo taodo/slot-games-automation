@@ -19,13 +19,11 @@
       "rx": 0.9375,
       "ry": 0.5401
     },
-    "bet_plus": {
-      "rx": 0.7003,
-      "ry": 0.8751
-    },
-    "bet_minus": {
-      "rx": 0.6992,
-      "ry": 0.8812
+    "bet_plus": null,
+    "bet_minus": null,
+    "bet_button": {
+      "rx": 0.6971,
+      "ry": 0.9178
     },
     "autoplay": {
       "rx": 0.9339,
@@ -42,7 +40,10 @@
     "buy_feature": null,
     "buy_confirm": null,
     "help": null,
-    "paytable": null,
+    "paytable": {
+      "rx": 0.18,
+      "ry": 0.9178
+    },
     "skip": {
       "rx": 0.5,
       "ry": 0.83
@@ -71,7 +72,26 @@
     }
   },
   "protocol": {
+    "precision": 2,
+    "operations": [
+      {
+        "method": "POST",
+        "path_suffix": "/SessionService.php",
+        "operation": "load_game"
+      },
+      {
+        "method": "POST",
+        "path_suffix": "/SlotsService.php",
+        "operation": "spin_init"
+      }
+    ],
     "field_map": {
+      "round_id": "tid",
+      "tx_id": "tid",
+      "balance_after": "balance",
+      "total_bet": "actionCost",
+      "total_win": "win",
+      "err_code": "error",
       "free_spins_left": "freespins_won",
       "matrix": "payouts.[dynamic key].standard_payouts.symbols"
     }

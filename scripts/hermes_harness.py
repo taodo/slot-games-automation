@@ -1,7 +1,10 @@
 """Hermes Learn & Improve harness: post-run deterministic + optional AI-assisted self-improvement."""
 
+from contextlib import contextmanager
 import json
+import os
 import re
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -12,6 +15,39 @@ PROFILES_DIR = ROOT / 'profiles'
 MEMORY_DIR = ROOT / 'memory'
 KNOWLEDGE_PATH = MEMORY_DIR / 'hermes_knowledge.json'
 FLOW_RULES_PATH = ROOT / 'SLOT_GAME_FLOW_RULES.md'
+
+
+@contextmanager
+def _cross_process_lock(lock_path, timeout_s=15.0):
+    """Lightweight exclusive-create file lock safe across concurrent OS processes."""
+    lp = Path(lock_path)
+    lp.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + timeout_s
+    fd = None
+    while True:
+        try:
+            fd = os.open(str(lp), os.O_CREAT | os.O_EXCL | os.O_RDWR)
+            break
+        except FileExistsError:
+            if time.monotonic() >= deadline:
+                try:
+                    lp.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                break
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            try:
+                lp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def load_flow_rules_context(rules_path=None, max_chars=2400):
@@ -126,17 +162,19 @@ def _infer_protocol_from_artifacts(discovery, traffic_rows):
 
     field_map = {}
     for key, patterns in (
-        ('balance_after', ('balanceafter', 'updatedbalance', 'newbalance')),
+        ('round_id', ('roundid', 'tid', 'txid')),
+        ('balance_after', ('balanceafter', 'updatedbalance', 'newbalance', 'balance')),
         ('balance_before', ('balancebefore', 'oldbalance')),
-        ('total_bet', ('totalbet', 'betamount', 'stake')),
-        ('total_win', ('totalwinamount', 'totalwin', 'winamount')),
-        ('free_spins_left', ('roundsleftafter', 'freespins', 'freespinsleft')),
+        ('total_bet', ('totalbet', 'betamount', 'actioncost', 'stake')),
+        ('total_win', ('totalwinamount', 'totalwin', 'winamount', 'win')),
+        ('err_code', ('errcode', 'error')),
+        ('free_spins_left', ('roundsleftafter', 'freespins_won', 'freespins', 'freespinsleft')),
         ('matrix', ('matrix', 'reels', 'symbols')),
     ):
-        for p in all_paths:
-            low = p.split('.')[-1].lower()
-            if any(pat in low for pat in patterns):
-                field_map.setdefault(key, p)
+        for pat in patterns:
+            matched = next((p for p in all_paths if p.split('.')[-1].lower() == pat or (len(pat) > 4 and pat in p.split('.')[-1].lower())), None)
+            if matched:
+                field_map.setdefault(key, matched)
                 break
 
     return {
@@ -363,23 +401,24 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             target_profile_path.parent.mkdir(parents=True, exist_ok=True)
             target_profile_path.write_text(json.dumps(profile, indent=2), encoding='utf-8')
 
-    # Update persistent Hermes knowledge base
+    # Update persistent Hermes knowledge base (locked across concurrent worker processes)
     k_path = Path(knowledge_path) if knowledge_path else KNOWLEDGE_PATH
     k_path.parent.mkdir(parents=True, exist_ok=True)
-    kb = json.loads(k_path.read_text(encoding='utf-8')) if k_path.exists() else {'games': {}}
-    game_kb = kb['games'].setdefault(game_name, {'runs_analyzed': 0, 'history': []})
-    game_kb['runs_analyzed'] += 1
-    game_kb['last_run_dir'] = str(run_path)
-    game_kb['last_updated'] = datetime.now(timezone.utc).isoformat()
-    game_kb['history'].append({
-        'timestamp': game_kb['last_updated'],
-        'run_dir': run_path.name,
-        'ai_mode': ai_client.provider if ai_client else 'NONE',
-        'learned_fields': learned_fields,
-        'diagnostics': diagnostics,
-    })
-    game_kb['history'] = game_kb['history'][-20:]
-    k_path.write_text(json.dumps(kb, indent=2), encoding='utf-8')
+    with _cross_process_lock(k_path.with_suffix('.lock')):
+        kb = json.loads(k_path.read_text(encoding='utf-8')) if k_path.exists() else {'games': {}}
+        game_kb = kb['games'].setdefault(game_name, {'runs_analyzed': 0, 'history': []})
+        game_kb['runs_analyzed'] += 1
+        game_kb['last_run_dir'] = str(run_path)
+        game_kb['last_updated'] = datetime.now(timezone.utc).isoformat()
+        game_kb['history'].append({
+            'timestamp': game_kb['last_updated'],
+            'run_dir': run_path.name,
+            'ai_mode': ai_client.provider if ai_client else 'NONE',
+            'learned_fields': learned_fields,
+            'diagnostics': diagnostics,
+        })
+        game_kb['history'] = game_kb['history'][-20:]
+        k_path.write_text(json.dumps(kb, indent=2), encoding='utf-8')
 
     # Write human-readable hermes_report.md inside run_dir
     ai_usage = getattr(ai_client, 'usage', None)

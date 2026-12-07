@@ -556,7 +556,8 @@ class TestCapturedLiveEvidenceRegression(unittest.TestCase):
         self.assertIn('Details / Explanation', full_html)
         self.assertIn('Status / Threshold', full_html)
         self.assertIn('potential texture/animation memory leak', full_html)
-        self.assertIn('<details class="raw-details">', full_html)
+        self.assertIn('<details class="case-details">', full_html)
+        self.assertIn('View Details', full_html)
 
         with tempfile.TemporaryDirectory() as tmp:
             rdir = Path(tmp)
@@ -565,6 +566,104 @@ class TestCapturedLiveEvidenceRegression(unittest.TestCase):
             ok, _ = build_report(run_dir=rdir)
             self.assertTrue(ok)
             self.assertTrue((rdir / 'report.html').exists())
+
+    def test_multi_game_showcase_aggregation(self):
+        from generate_report import _extract_dashboard_context, render_showcase_html
+
+        g1_summary = {
+            'game': 'gushers-gold',
+            'provider': 'rival-powered',
+            'scenarios': [{'id': 'SLOT-001', 'status': 'PASS', 'detail': 'ok'}],
+            'performance': {'spin_settle_avg_ms': 1200, 'heap_delta_mb': 0.5},
+        }
+        g2_summary = {
+            'game': 'cream-of-the-crop',
+            'provider': 'rival-powered',
+            'scenarios': [{'id': 'REC-001', 'status': 'FAIL', 'detail': 'reload failed', 'evidence': 'rec.png'}],
+            'performance': {'spin_settle_avg_ms': 1800, 'heap_delta_mb': 2.1},
+        }
+        entries = []
+        for slug, sm in [('gushers-gold', g1_summary), ('cream-of-the-crop', g2_summary)]:
+            prefix = f'../network/auto-runs/{slug}/run1/'
+            entries.append({
+                'game_slug': slug,
+                'rel_report': f'{prefix}report.html',
+                'ctx': _extract_dashboard_context(sm, {}, evidence_prefix=prefix),
+            })
+        html_out = render_showcase_html(entries, '2026-12-07T04:50:00Z', unit_passed=True, unit_returncode=0)
+        self.assertIn('Multi-Game Slot QA &amp; Performance Showcase', html_out)
+        self.assertIn('gushers-gold', html_out)
+        self.assertIn('cream-of-the-crop', html_out)
+        self.assertIn('../network/auto-runs/gushers-gold/run1/report.html', html_out)
+        self.assertIn('../network/auto-runs/cream-of-the-crop/run1/rec.png', html_out)
+        self.assertIn('btn-primary', html_out)
+        self.assertIn('View Details', html_out)
+
+    def test_rival_powered_round_normalization_and_fin_assertions(self):
+        from slot_validation import normalize_rounds, run_financial_assertions
+
+        profile = json.loads((ROOT / 'profiles/gushers-gold.json').read_text(encoding='utf-8'))
+        rows = [
+            {
+                'kind': 'http',
+                'method': 'POST',
+                'url': 'https://www.casinocontroller.com/rival/engine/Session/SessionService.php',
+                'status': 200,
+                'scenario': 'open-demo',
+                'response': {'balance': 1000.0, 'error': 0},
+            },
+            {
+                'kind': 'http',
+                'method': 'POST',
+                'url': 'https://www.casinocontroller.com/rival/engine/Slots/SlotsService.php',
+                'status': 200,
+                'scenario': 'normal-spin-1',
+                'response': {'tid': 101, 'balance': 998.0, 'actionCost': 2.0, 'win': 0.0, 'error': 0},
+            },
+            {
+                'kind': 'http',
+                'method': 'POST',
+                'url': 'https://www.casinocontroller.com/rival/engine/Slots/SlotsService.php',
+                'status': 200,
+                'scenario': 'normal-spin-2',
+                'response': {'tid': 102, 'balance': 1003.0, 'actionCost': 2.0, 'win': 7.0, 'error': 0},
+            },
+        ]
+        opening, rounds = normalize_rounds(rows, profile)
+        self.assertEqual(str(opening), '1000.0')
+        self.assertEqual(len(rounds), 2)
+        fin = run_financial_assertions(rounds)
+        for fid in ('FIN-002', 'FIN-003', 'FIN-006', 'FIN-008', 'FIN-009', 'FIN-010', 'FIN-011'):
+            self.assertEqual(fin[fid]['status'], 'PASS', f'{fid} failed: {fin[fid]}')
+
+    def test_bet_extraction_and_balance_helpers(self):
+        from decimal import Decimal
+        from run_auto_demo import AutoDemoRunner
+
+        dummy = AutoDemoRunner.__new__(AutoDemoRunner)
+        dummy.profile = {'protocol': {'field_map': {}}}
+        bodies = [{'tid': 1, 'balance': 997.5, 'actionCost': 2.5, 'win': 0.0}]
+        self.assertEqual(dummy._extract_bet_from_spin(bodies), Decimal('2.5'))
+        self.assertEqual(dummy._extract_balance_from_spin(bodies), Decimal('997.5'))
+        self.assertEqual(dummy._extract_win_from_spin(bodies), Decimal('0.0'))
+        self.assertEqual(dummy._count_logical_spins([{'tid': 101, 'win': 0}, {'tid': 101, 'win': 2.52}]), 1)
+        self.assertEqual(dummy._count_logical_spins([{'tid': 101}, {'tid': 102}]), 2)
+
+    def test_rival_two_phase_same_tid_settlement_merges_cleanly(self):
+        from slot_validation import normalize_rounds, run_financial_assertions
+
+        profile = json.loads((ROOT / 'profiles/gushers-gold.json').read_text(encoding='utf-8'))
+        rows = [
+            {'kind': 'http', 'method': 'POST', 'url': 'https://www.casinocontroller.com/rival/engine/Session/SessionService.php', 'status': 200, 'response': {'balance': 1998.0}},
+            {'kind': 'http', 'method': 'POST', 'url': 'https://www.casinocontroller.com/rival/engine/Slots/SlotsService.php', 'status': 200, 'response': {'tid': 501, 'balance': 1997.0, 'actionCost': 1.0, 'win': 0.0}},
+            {'kind': 'http', 'method': 'POST', 'url': 'https://www.casinocontroller.com/rival/engine/Slots/SlotsService.php', 'status': 200, 'response': {'tid': 501, 'balance': 1999.52, 'actionCost': 1.0, 'win': 2.52}},
+        ]
+        opening, rounds = normalize_rounds(rows, profile)
+        self.assertEqual(len(rounds), 1)
+        fin = run_financial_assertions(rounds)
+        self.assertEqual(fin['FIN-003']['status'], 'PASS')
+        self.assertEqual(fin['FIN-010']['status'], 'PASS')
+        self.assertEqual(fin['FIN-011']['status'], 'PASS')
 
 
 if __name__ == '__main__':

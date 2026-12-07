@@ -172,5 +172,44 @@
       "sumProfit",
       "totalBets"
     ]
+  },
+  "https://www.casinocontroller.com/rival/engine/Session/SessionService.php": {
+    "fields": [
+      "balance",
+      "currency",
+      "defaultBet",
+      "minBet",
+      "maxBet",
+      "error",
+      "game_id"
+    ],
+    "identifiers": [
+      "tid",
+      "session_id"
+    ]
+  },
+  "https://www.casinocontroller.com/rival/engine/Slots/SlotsService.php": {
+    "fields": [
+      "balance",
+      "win",
+      "actionCost",
+      "bets",
+      "freespins",
+      "freespins_won",
+      "freespins_available",
+      "pending_win",
+      "sub_game_win",
+      "creditsWon",
+      "state",
+      "error",
+      "game_id",
+      "sub_game_id",
+      "any_way",
+      "resultValue"
+    ],
+    "identifiers": [
+      "tid",
+      "last_tid"
+    ]
   }
 }

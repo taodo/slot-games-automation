@@ -3,7 +3,10 @@ __pycache__/
 *$py.class
 .pytest_cache/
 .env
+*api_key*
 *.tmp
+*.log
+*.lock
 
 # Large live run artifacts (~5 GB)
 evidence/network/auto-runs/

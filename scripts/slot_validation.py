@@ -94,6 +94,14 @@ def classify_operation(row, profile):
         return 'heartbeat'
     if 'balance' in lower:
         return 'balance_inquiry'
+    endpoints = profile.get('endpoints') or {}
+    if method == 'POST':
+        load_ep = endpoints.get('load')
+        spin_ep = endpoints.get('spin')
+        if load_ep and path.endswith(str(load_ep)):
+            return 'load_game'
+        if spin_ep and path.endswith(str(spin_ep)):
+            return 'spin_init'
     return 'unknown'
 
 
@@ -116,7 +124,10 @@ def normalize_rounds(rows, profile):
         req = row.get('request')
 
         if op in ('load_game', 'authorize') and row.get('status') in (200, 201) and isinstance(resp, dict):
-            bal = to_decimal(get_path(resp, 'Status.Balance') if op == 'load_game' else get_path(resp, 'balance'))
+            bal = to_decimal(
+                (get_path(resp, 'Status.Balance') or get_path(resp, 'balance') or get_path(resp, 'Balance'))
+                if op == 'load_game' else get_path(resp, 'balance')
+            )
             if bal is not None and opening_balance is None:
                 opening_balance = bal
             continue
@@ -147,9 +158,10 @@ def normalize_rounds(rows, profile):
             bal_before = rounds[-1]['balance_after'] if rounds else opening_balance
 
         # Group multi-request settlement onto existing logical round if round_id matches.
-        if round_id and round_id in by_round_id and op == 'settlement':
+        if round_id and round_id in by_round_id and (op == 'settlement' or not demo_constant_ids):
             existing = by_round_id[round_id]
-            existing['requests'].append({'operation': op, 'timestamp': row.get('timestamp'), 'status': row.get('status')})
+            merged_op = 'settlement' if (op == 'spin_init' and existing.get('requests')) else op
+            existing['requests'].append({'operation': merged_op, 'timestamp': row.get('timestamp'), 'status': row.get('status')})
             if win_credited is not None:
                 existing['win_credited'] = win_credited
             if bal_after is not None:
