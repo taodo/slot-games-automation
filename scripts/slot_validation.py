@@ -603,6 +603,18 @@ def write_human_reports(run_dir, summary, analysis):
     md_text = '\n'.join(lines) + '\n'
     (run_path / 'report.md').write_text(md_text, encoding='utf-8')
 
+    try:
+        from generate_report import render_dashboard_html
+        disc_path = run_path / 'discovery.json'
+        discovery = json.loads(disc_path.read_text(encoding='utf-8')) if disc_path.exists() else {}
+        (run_path / 'report.html').write_text(
+            render_dashboard_html(summary, analysis, discovery=discovery, run_dir=run_path),
+            encoding='utf-8',
+        )
+        return run_path / 'report.md'
+    except Exception:
+        pass
+
     rounds = analysis.get('normalized_rounds') or []
     scenarios = summary.get('scenarios') or []
     fin_map = analysis.get('financial_assertions') or {}

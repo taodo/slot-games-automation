@@ -1,6 +1,7 @@
 """Single-command full QA test suite: unit/math/OCR tests + live all-features run + Hermes + reports."""
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -13,6 +14,25 @@ from ai_provider import resolve_ai_client
 from hermes_harness import learn_from_run
 
 
+def resolve_target_games(game='fur-balls', all_games=False, game_provider=None, config_path=None):
+    """Resolve list of game IDs from --all-games, --game-provider, or --game."""
+    if not all_games and not game_provider:
+        return [game]
+    cfg_file = Path(config_path) if config_path else (ROOT / 'profiles/games_config.json')
+    cfg = json.loads(cfg_file.read_text(encoding='utf-8')) if cfg_file.exists() else {}
+    games = cfg.get('games') or {}
+    if all_games:
+        if not games:
+            raise ValueError(f'No games registered in {cfg_file}')
+        return list(games.keys())
+    wanted = {p.strip().lower() for p in str(game_provider).split(',') if p.strip()}
+    matched = [gid for gid, meta in games.items() if str((meta or {}).get('provider', '')).strip().lower() in wanted]
+    if not matched:
+        available = sorted({str((meta or {}).get('provider', '')).strip() for meta in games.values() if (meta or {}).get('provider')})
+        raise ValueError(f'No games found for provider "{game_provider}". Available providers: {available}')
+    return matched
+
+
 def run_step(label, cmd, env=None):
     print(f'\n=== {label} ===')
     proc = subprocess.run(cmd, cwd=ROOT, env=env)
@@ -23,8 +43,11 @@ def run_step(label, cmd, env=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--game', default='fur-balls', help='Game ID from profiles/games_config.json (default: fur-balls).')
+    parser.add_argument('--all-games', action='store_true', help='Run all games registered in profiles/games_config.json.')
+    parser.add_argument('--game-provider', help='Run all games in games_config.json matching provider(s), e.g. gaming1 or pariplay,naga-games.')
+    parser.add_argument('--game-config', help='Optional path to a custom games_config.json file.')
     parser.add_argument('--bonus-max-spins', type=int, default=50, help='Max spins for bonus hunt.')
-    parser.add_argument('--runs', '--run', dest='runs', type=int, default=1, help='Number of consecutive live runs (e.g. --runs=10).')
+    parser.add_argument('--runs', '--run', dest='runs', type=int, default=1, help='Number of consecutive live runs per game (e.g. --runs=10).')
     parser.add_argument('--headless', action='store_true', help='Run Chromium headless.')
     parser.add_argument('--skip-live', action='store_true', help='Run offline unit, math, OCR, Hermes, and report steps only.')
     parser.add_argument('--API-key', dest='api_key', type=str.upper, choices=['NO', 'YES'], default='NO',
@@ -33,6 +56,19 @@ def main():
                         help='AI provider when --API-key YES.')
     parser.add_argument('--ai-model', help='Optional explicit AI model ID.')
     args = parser.parse_args()
+
+    try:
+        target_games = resolve_target_games(
+            game=args.game,
+            all_games=args.all_games,
+            game_provider=args.game_provider,
+            config_path=args.game_config,
+        )
+    except ValueError as err:
+        print(f'ERROR: {err}')
+        raise SystemExit(2)
+
+    print(f'Target games ({len(target_games)}): {", ".join(target_games)}')
 
     ai_client = resolve_ai_client(args.api_key, provider_hint=args.ai_provider, model=args.ai_model)
     child_env = dict(os.environ)
@@ -44,41 +80,49 @@ def main():
 
     if not args.skip_live:
         total_runs = max(1, args.runs)
+        batch_mode = len(target_games) > 1 or total_runs > 1
         failures = 0
-        for run_idx in range(1, total_runs + 1):
-            live_cmd = [
-                sys.executable,
-                'scripts/run_auto_demo.py',
-                '--game', args.game,
-                '--suite', 'all',
-                '--bonus-max-spins', str(args.bonus_max_spins),
-                '--API-key', args.api_key,
-                '--ai-provider', ai_client.provider if ai_client else args.ai_provider,
-            ]
-            if args.ai_model:
-                live_cmd.extend(['--ai-model', args.ai_model])
-            if args.headless:
-                live_cmd.append('--headless')
-            label = f'2. Live All-Features QA Suite ({args.game})' if total_runs == 1 else f'2.{run_idx}/{total_runs} Live All-Features QA Suite ({args.game})'
-            if total_runs == 1:
-                run_step(label, live_cmd, env=child_env)
-            else:
-                print(f'\n=== {label} ===')
-                proc = subprocess.run(live_cmd, cwd=ROOT, env=child_env)
-                if proc.returncode != 0:
-                    failures += 1
-                    print(f'WARNING: Run {run_idx}/{total_runs} exited with code {proc.returncode}; continuing...')
-        if total_runs > 1:
-            print(f'\nMulti-run summary: {total_runs - failures}/{total_runs} completed without error.')
+        total_jobs = len(target_games) * total_runs
+        job_idx = 0
+        for game_id in target_games:
+            for run_idx in range(1, total_runs + 1):
+                job_idx += 1
+                live_cmd = [
+                    sys.executable,
+                    'scripts/run_auto_demo.py',
+                    '--game', game_id,
+                    '--suite', 'all',
+                    '--bonus-max-spins', str(args.bonus_max_spins),
+                    '--API-key', args.api_key,
+                    '--ai-provider', ai_client.provider if ai_client else args.ai_provider,
+                ]
+                if args.game_config:
+                    live_cmd.extend(['--game-config', args.game_config])
+                if args.ai_model:
+                    live_cmd.extend(['--ai-model', args.ai_model])
+                if args.headless:
+                    live_cmd.append('--headless')
+                label = f'2. Live All-Features QA Suite ({game_id})' if not batch_mode else f'2.{job_idx}/{total_jobs} Live All-Features QA Suite ({game_id}, run {run_idx}/{total_runs})'
+                if not batch_mode:
+                    run_step(label, live_cmd, env=child_env)
+                else:
+                    print(f'\n=== {label} ===')
+                    proc = subprocess.run(live_cmd, cwd=ROOT, env=child_env)
+                    if proc.returncode != 0:
+                        failures += 1
+                        print(f'WARNING: {game_id} run {run_idx}/{total_runs} exited with code {proc.returncode}; continuing...')
+        if batch_mode:
+            print(f'\nBatch summary: {total_jobs - failures}/{total_jobs} runs completed without error across {len(target_games)} game(s).')
     else:
-        game_runs_dir = ROOT / 'evidence/network/auto-runs' / args.game
-        if game_runs_dir.exists():
-            runs = sorted(p for p in game_runs_dir.iterdir() if p.is_dir())
-            if runs:
-                latest_run = runs[-1]
-                print(f'\n=== 2. Offline Hermes Learn & Improve ({latest_run.name}) ===')
-                res = learn_from_run(latest_run, game_id=args.game, ai_client=ai_client)
-                print(f"Hermes learned {len(res['learned_fields'])} fields -> {res['hermes_report']}")
+        for game_id in target_games:
+            game_runs_dir = ROOT / 'evidence/network/auto-runs' / game_id
+            if game_runs_dir.exists():
+                runs = sorted(p for p in game_runs_dir.iterdir() if p.is_dir())
+                if runs:
+                    latest_run = runs[-1]
+                    print(f'\n=== 2. Offline Hermes Learn & Improve ({game_id} / {latest_run.name}) ===')
+                    res = learn_from_run(latest_run, game_id=game_id, ai_client=ai_client)
+                    print(f"Hermes learned {len(res['learned_fields'])} fields -> {res['hermes_report']}")
 
     run_step('3. Showcase Report Generation', [sys.executable, 'scripts/generate_report.py'], env=child_env)
     print('\nAll suite steps completed.')

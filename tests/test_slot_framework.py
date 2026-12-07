@@ -475,7 +475,7 @@ class TestCapturedLiveEvidenceRegression(unittest.TestCase):
             analysis = {'capability_level': 'L1', 'opening_balance': None, 'normalized_rounds': [], 'financial_assertions': {}, 'math_validation': {'status': 'NOT_CONFIGURED', 'reason': 'test'}}
             md_path = write_human_reports(run_dir, summary, analysis)
             self.assertIn('## 6. Performance & Memory Monitor', md_path.read_text(encoding='utf-8'))
-            self.assertIn('6. Performance &amp; Memory Monitor', (run_dir / 'report.html').read_text(encoding='utf-8'))
+            self.assertIn('Performance &amp; Memory', (run_dir / 'report.html').read_text(encoding='utf-8'))
 
             # Verify bonus-hunt reserves 5 rounds and REC-001/NET-001/BOUNDARY-001 work with ai_client=None (--API-key NO)
             fake_page = MagicMock()
@@ -500,6 +500,71 @@ class TestCapturedLiveEvidenceRegression(unittest.TestCase):
             self.assertEqual(ids.get('NET-001'), 'PASS')
             self.assertEqual(ids.get('BOUNDARY-001'), 'PASS')
             self.assertEqual(ids.get('REC-001'), 'PASS')
+
+    def test_resolve_target_games_all_and_by_provider(self):
+        from run_full_suite import resolve_target_games
+
+        self.assertEqual(resolve_target_games(game='fur-balls'), ['fur-balls'])
+        all_games = resolve_target_games(all_games=True)
+        self.assertIn('fur-balls', all_games)
+        self.assertIn('karak-forge', all_games)
+        self.assertEqual(resolve_target_games(game_provider='gaming1'), ['karak-forge'])
+        self.assertEqual(resolve_target_games(game_provider='pariplay, naga-games'), ['fur-balls', 'sakura-neko'])
+        with self.assertRaises(ValueError):
+            resolve_target_games(game_provider='unknown-provider')
+
+    def test_executive_dashboard_generation_and_missing_fields(self):
+        import tempfile
+        from generate_report import build_report, render_dashboard_html
+
+        # Graceful N/A fallback on completely empty artifacts
+        empty_html = render_dashboard_html({}, {})
+        self.assertIn('QA &amp; Performance Dashboard', empty_html)
+        self.assertIn('N/A', empty_html)
+        self.assertNotIn('cdn.', empty_html.lower())
+
+        # Full dashboard with FAIL, BLOCKED, PASS, and Performance leak warning
+        summary = {
+            'game': 'karak-forge',
+            'url': 'https://www.gambl.com/games/gaming1/karak-forge',
+            'status': 'completed',
+            'scenarios': [
+                {'id': 'UI-VIEWPORT-DESKTOP', 'mode': 'LIVE', 'status': 'PASS', 'detail': '1920x1080 overflow=False', 'evidence': 'viewport-desktop.png'},
+                {'id': 'REC-001', 'mode': 'LIVE', 'status': 'FAIL', 'detail': 'Traceback: TimeoutError waiting for iframe'},
+                {'id': 'NET-001', 'mode': 'LIVE', 'status': 'BLOCKED', 'detail': 'No spin coord available'},
+            ],
+            'tests': [],
+            'errors': [],
+            'performance': {
+                'min_settle_ms': 420.0, 'avg_settle_ms': 1150.0, 'max_settle_ms': 2200.0, 'spin_count': 10,
+                'start_heap_mb': 20.0, 'end_heap_mb': 72.5, 'heap_delta_mb': 52.5,
+                'start_dom_nodes': 110, 'end_dom_nodes': 118, 'dom_delta': 8,
+            },
+        }
+        analysis = {
+            'capability_level': 'L2',
+            'normalized_rounds': [],
+            'financial_assertions': {
+                'FIN-001': {'status': 'FAIL', 'detail': 'Expected 99.00, actual 98.00 discrepancy'},
+                'FIN-002': {'status': 'PASS', 'detail': 'Zero duplicate payouts'},
+            },
+        }
+        full_html = render_dashboard_html(summary, analysis)
+        self.assertIn('Failed Checks (2)', full_html)
+        self.assertIn('Blocked / Inconclusive Checks (1)', full_html)
+        self.assertIn('Passed Checks (2)', full_html)
+        self.assertIn('Details / Explanation', full_html)
+        self.assertIn('Status / Threshold', full_html)
+        self.assertIn('potential texture/animation memory leak', full_html)
+        self.assertIn('<details class="raw-details">', full_html)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            rdir = Path(tmp)
+            (rdir / 'summary.json').write_text(json.dumps(summary), encoding='utf-8')
+            (rdir / 'normalized_analysis.json').write_text(json.dumps(analysis), encoding='utf-8')
+            ok, _ = build_report(run_dir=rdir)
+            self.assertTrue(ok)
+            self.assertTrue((rdir / 'report.html').exists())
 
 
 if __name__ == '__main__':
