@@ -29,29 +29,31 @@
     },
     "bet_button": {
       "rx": 0.6972,
-      "ry": 0.9198
-    }
+      "ry": 0.9178
+    },
+    "bet_plus": null,
+    "bet_minus": null
   },
   "use_space_spin": true,
   "reconcile": null,
   "hud_regions": {
     "balance": {
-      "rx": 0.3024,
-      "ry": 0.9198,
-      "rw": 0.1428,
-      "rh": 0.13
+      "rx": 0.22,
+      "ry": 0.84,
+      "rw": 0.16,
+      "rh": 0.12
     },
     "win": {
-      "rx": 0.4987,
-      "ry": 0.9198,
-      "rw": 0.105,
-      "rh": 0.13
+      "rx": 0.44,
+      "ry": 0.84,
+      "rw": 0.14,
+      "rh": 0.12
     },
     "bet": {
-      "rx": 0.6972,
-      "ry": 0.9198,
-      "rw": 0.1428,
-      "rh": 0.13
+      "rx": 0.63,
+      "ry": 0.84,
+      "rw": 0.16,
+      "rh": 0.12
     }
   },
   "protocol": {
@@ -63,5 +65,12 @@
       "total_win": "win",
       "err_code": "error"
     }
+  },
+  "capabilities": {
+    "auto_spin": true,
+    "buy_feature": false
+  },
+  "timing": {
+    "settle_frames": 180
   }
 }

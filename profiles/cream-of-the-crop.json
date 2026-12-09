@@ -36,22 +36,22 @@
   "reconcile": null,
   "hud_regions": {
     "balance": {
-      "rx": 0.3024,
-      "ry": 0.9198,
-      "rw": 0.1428,
-      "rh": 0.131
+      "rx": 0.22,
+      "ry": 0.84,
+      "rw": 0.16,
+      "rh": 0.12
     },
     "win": {
-      "rx": 0.4924,
-      "ry": 0.9411,
-      "rw": 0.063,
-      "rh": 0.076
+      "rx": 0.44,
+      "ry": 0.84,
+      "rw": 0.14,
+      "rh": 0.12
     },
     "bet": {
-      "rx": 0.6971,
-      "ry": 0.9198,
-      "rw": 0.1433,
-      "rh": 0.131
+      "rx": 0.63,
+      "ry": 0.84,
+      "rw": 0.16,
+      "rh": 0.12
     }
   },
   "protocol": {
@@ -63,5 +63,12 @@
       "total_win": "win",
       "err_code": "error"
     }
+  },
+  "capabilities": {
+    "auto_spin": true,
+    "buy_feature": false
+  },
+  "timing": {
+    "settle_frames": 180
   }
 }

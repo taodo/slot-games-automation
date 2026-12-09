@@ -18,6 +18,8 @@ def parse_money_text(text):
     if not text:
         return None
     cleaned = text.replace('O', '0').replace('o', '0').replace(' ', '')
+    # Handle OCR misreading thousands comma as dot (e.g. "$1.999.50" -> "1999.50")
+    cleaned = re.sub(r'(\d+)\.(\d{3})\.(\d{1,2})', r'\1\2.\3', cleaned)
     match = MONEY_RE.search(cleaned)
     if not match:
         return None
@@ -246,6 +248,10 @@ def find_ocr_button(screenshot_path, target_phrases=None, iframe_box=None):
     """Find center (x, y) of matching button text via WinRT OCR (raw pass + white-text mask pass)."""
     if target_phrases is None:
         target_phrases = [
+            'RELAUNCH THE GAME',
+            'RELAUNCH',
+            'RECONNECT',
+            'TRY AGAIN',
             'CLICK TO START',
             'TO START',
             'BACK TO GAME',

@@ -97,20 +97,38 @@
       "ry": 0.94
     },
     "bonus_start": {
-      "rx": 0.50,
+      "rx": 0.5,
       "ry": 0.81
     },
     "bonus_continue": {
-      "rx": 0.50,
+      "rx": 0.5,
       "ry": 0.81
     },
     "bonus_picks": [
-      { "rx": 0.27, "ry": 0.40 },
-      { "rx": 0.37, "ry": 0.40 },
-      { "rx": 0.48, "ry": 0.40 },
-      { "rx": 0.70, "ry": 0.56 },
-      { "rx": 0.29, "ry": 0.70 },
-      { "rx": 0.41, "ry": 0.70 }
+      {
+        "rx": 0.27,
+        "ry": 0.4
+      },
+      {
+        "rx": 0.37,
+        "ry": 0.4
+      },
+      {
+        "rx": 0.48,
+        "ry": 0.4
+      },
+      {
+        "rx": 0.7,
+        "ry": 0.56
+      },
+      {
+        "rx": 0.29,
+        "ry": 0.7
+      },
+      {
+        "rx": 0.41,
+        "ry": 0.7
+      }
     ],
     "buy_feature": null,
     "buy_confirm": null,
@@ -119,10 +137,111 @@
   },
   "use_space_spin": true,
   "hud_regions": {
-    "balance": { "rx": 0.30, "ry": 0.915, "rw": 0.125, "rh": 0.055 },
-    "win":     { "rx": 0.435, "ry": 0.915, "rw": 0.125, "rh": 0.055 },
-    "bet":     { "rx": 0.60, "ry": 0.915, "rw": 0.075, "rh": 0.055 }
+    "balance": {
+      "rx": 0.26,
+      "ry": 0.915,
+      "rw": 0.165,
+      "rh": 0.055
+    },
+    "win": {
+      "rx": 0.435,
+      "ry": 0.915,
+      "rw": 0.125,
+      "rh": 0.055
+    },
+    "bet": {
+      "rx": 0.6,
+      "ry": 0.915,
+      "rw": 0.075,
+      "rh": 0.055
+    }
   },
   "reconcile": "pariplay-financial",
-  "math_status": "BLOCKED: Live Fur Balls paytable and payline definitions not yet extracted from in-game Help/Paytable screens."
+  "math_status": "BLOCKED: Live Fur Balls paytable and payline definitions not yet extracted from in-game Help/Paytable screens.",
+  "math_draft": {
+    "wild": "WILD",
+    "scatter": "Scatter",
+    "symbols": [
+      {
+        "name": "White Fur Ball",
+        "payouts": {
+          "3": 25,
+          "4": 75,
+          "5": 250
+        }
+      },
+      {
+        "name": "Yellow Fur Ball",
+        "payouts": {
+          "3": 20,
+          "4": 50,
+          "5": 150
+        }
+      },
+      {
+        "name": "Pink Fur Ball",
+        "payouts": {
+          "3": 15,
+          "4": 30,
+          "5": 100
+        }
+      },
+      {
+        "name": "Red Fur Ball",
+        "payouts": {
+          "3": 10,
+          "4": 20,
+          "5": 50
+        }
+      },
+      {
+        "name": "Red Fur Letter",
+        "payouts": {
+          "3": 7,
+          "4": 15,
+          "5": 25
+        }
+      },
+      {
+        "name": "Orange Butterfly Letter",
+        "payouts": {
+          "3": 5,
+          "4": 10,
+          "5": 15
+        }
+      },
+      {
+        "name": "Green Fur Letter",
+        "payouts": {
+          "3": 3,
+          "4": 5,
+          "5": 10
+        }
+      },
+      {
+        "name": "Yellow Worm Letter",
+        "payouts": {
+          "3": 2,
+          "4": 3,
+          "5": 5
+        }
+      },
+      {
+        "name": "Pink Yellow Letter",
+        "payouts": {
+          "3": 1,
+          "4": 2,
+          "5": 3
+        }
+      }
+    ],
+    "free_spins": {
+      "3": 7,
+      "4": 15,
+      "5": 20
+    }
+  },
+  "timing": {
+    "settle_frames": 180
+  }
 }

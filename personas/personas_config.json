@@ -1,0 +1,121 @@
+{
+  "personas": {
+    "perfectionist": {
+      "id": "perfectionist",
+      "name": "The Perfectionist",
+      "focus_area": "Full Suite + UI/UX & Visual Integrity",
+      "description": "Runs the full QA suite from a UI/UX perfectionist perspective: inspects static and dynamic screens (paytable, rules/help modals, multi-resolution viewports, win overlays, HUD alignment) for layout clipping, overlapping text, and visual regressions alongside core gameplay, bet, and recovery checks.",
+      "budget": {
+        "max_actions": 25,
+        "max_rounds": 35,
+        "max_vision_calls": 5
+      },
+      "oracles": [
+        "layout_clipping",
+        "overlapping_text",
+        "missing_hud_elements",
+        "viewport_responsiveness",
+        "visual_regression"
+      ],
+      "default_actions": [
+        {"action_type": "visual_hud_audit", "params": {"label": "base-game-initial"}, "reason": "Verify initial HUD alignment and canvas bounding box."},
+        {"action_type": "normal_spin", "params": {"scenario": "normal-spin-1"}, "reason": "Capture initial reel spin and post-spin HUD state."},
+        {"action_type": "normal_spin", "params": {"scenario": "normal-spin-2"}, "reason": "Capture second spin to inspect win overlay or balance transition."},
+        {"action_type": "visual_hud_audit", "params": {"label": "post-spin-2"}, "reason": "Verify HUD elements remain aligned after spin animation."},
+        {"action_type": "rapid_double_click", "params": {"scenario": "rapid-double-click"}, "reason": "Verify double-click spin guard."},
+        {"action_type": "bet_adjustment", "params": {}, "reason": "Run full BET-001..007 suite."},
+        {"action_type": "autoplay", "params": {}, "reason": "Test AUTO-001..006 (3-spin stop, balance math, mocked low balance, bet lock)."},
+        {"action_type": "settings_menu", "params": {}, "reason": "Test SET-001..005 (Sound toggle, Turbo, Game History, Help/Rules & RTP)."},
+        {"action_type": "dynamic_paytable", "params": {}, "reason": "PAY-001: Verify paytable payout scaling across bet levels."},
+        {"action_type": "slam_stop", "params": {}, "reason": "UX-001: Verify mid-spin slam-stop causes no duplicate spin."},
+        {"action_type": "paytable_inspect", "params": {}, "reason": "Open and capture paytable / rules modals for text overlap and clipping."},
+        {"action_type": "viewport_audit", "params": {}, "reason": "Validate 1920x1080, 1366x768, Mobile Portrait, and Mobile Landscape layouts."},
+        {"action_type": "bonus_hunt", "params": {"max_spins": 12, "reserve_rounds": 5}, "reason": "Hunt natural bonus/free-spin feature within round budget."},
+        {"action_type": "tab_background", "params": {}, "reason": "NEG-011: Background tab for 2s and verify game resumes cleanly."},
+        {"action_type": "offline_reconnect", "params": {}, "reason": "NET-001: Simulate 3s network drop and verify reconnect."},
+        {"action_type": "slow_network_double_submit", "params": {}, "reason": "BOUNDARY-001: Rapid double-submit under Slow-3G throttling."},
+        {"action_type": "reload_recovery", "params": {}, "reason": "REC-001: Mid-round F5 reload and state recovery verification."},
+        {"action_type": "mocked_negative", "params": {}, "reason": "NEG-005/NEG-010: Inject HTTP 500 and malformed JSON faults."},
+        {"action_type": "buy_feature_recovery", "params": {}, "reason": "Exercise buy-feature flow when supported by profile."},
+        {"action_type": "perf_heap_check", "params": {"label": "perfectionist-end"}, "reason": "Record DOM node count and JS Heap after modal/viewport transitions."}
+      ]
+    },
+    "diligent": {
+      "id": "diligent",
+      "name": "The Diligent Tester",
+      "focus_area": "Full Suite + Gameplay, Math & Exploratory Coverage",
+      "description": "Runs the full QA suite systematically from a gameplay & math perspective: exercises normal spins, bet adjustments (min/max/persistence/reconciliation), autoplay presets, deep bonus/free-spin hunting, buy-feature recovery, and full financial integrity assertions (FIN-001..012).",
+      "budget": {
+        "max_actions": 25,
+        "max_rounds": 40,
+        "max_vision_calls": 5
+      },
+      "oracles": [
+        "financial_integrity_fin_001_012",
+        "bet_min_max_boundaries",
+        "bet_balance_reconciliation",
+        "autoplay_lifecycle",
+        "bonus_feature_settlement"
+      ],
+      "default_actions": [
+        {"action_type": "normal_spin", "params": {"scenario": "normal-spin-1"}, "reason": "Establish baseline balance and bet level."},
+        {"action_type": "normal_spin", "params": {"scenario": "normal-spin-2"}, "reason": "Verify consecutive base-game spin settlement."},
+        {"action_type": "rapid_double_click", "params": {"scenario": "rapid-double-click"}, "reason": "Verify double-click idempotency."},
+        {"action_type": "bet_adjustment", "params": {}, "reason": "Run full BET-001..007 suite (increase, decrease, balance math, min/max, persistence)."},
+        {"action_type": "autoplay", "params": {}, "reason": "Test AUTO-001..006 (3-spin stop, balance math, mocked low balance, bet lock)."},
+        {"action_type": "settings_menu", "params": {}, "reason": "Test SET-001..005 (Sound toggle, Turbo, Game History, Help/Rules & RTP)."},
+        {"action_type": "dynamic_paytable", "params": {}, "reason": "PAY-001: Verify paytable payout scaling across bet levels."},
+        {"action_type": "slam_stop", "params": {}, "reason": "UX-001: Verify mid-spin slam-stop causes no duplicate spin."},
+        {"action_type": "paytable_inspect", "params": {}, "reason": "Capture paytable rules for payout math reference."},
+        {"action_type": "viewport_audit", "params": {}, "reason": "Validate multi-resolution viewport rendering."},
+        {"action_type": "bonus_hunt", "params": {"max_spins": 20, "reserve_rounds": 5}, "reason": "Deep bonus hunt within round budget."},
+        {"action_type": "tab_background", "params": {}, "reason": "NEG-011: Background tab recovery check."},
+        {"action_type": "offline_reconnect", "params": {}, "reason": "NET-001: 3s offline/reconnect recovery."},
+        {"action_type": "slow_network_double_submit", "params": {}, "reason": "BOUNDARY-001: Slow-3G double-submit idempotency."},
+        {"action_type": "reload_recovery", "params": {}, "reason": "REC-001: Mid-round F5 reload recovery."},
+        {"action_type": "mocked_negative", "params": {}, "reason": "NEG-005/NEG-010: Fault injection checks."},
+        {"action_type": "buy_feature_recovery", "params": {}, "reason": "Exercise buy-feature flow when supported by profile."},
+        {"action_type": "perf_heap_check", "params": {"label": "diligent-end"}, "reason": "Check JS Heap and DOM stability after extended gameplay."}
+      ]
+    },
+    "chaotic": {
+      "id": "chaotic",
+      "name": "The Chaotic User",
+      "focus_area": "Full Suite + Adversarial Stress & Edge Cases",
+      "description": "Runs the full QA suite with adversarial ordering and stress checks: rapid double-clicks, mid-spin bet change attempts, mid-round F5 reload (REC-001), 3s network drops (NET-001), slow-network double-submit (BOUNDARY-001), rapid tab background/foreground switching (NEG-011), mocked faults, and JS Heap memory spike checks.",
+      "budget": {
+        "max_actions": 25,
+        "max_rounds": 35,
+        "max_vision_calls": 5
+      },
+      "oracles": [
+        "no_soft_lock",
+        "no_double_deduction",
+        "state_recovery_after_reload_or_outage",
+        "no_unhandled_console_or_network_errors",
+        "js_heap_spike_guard"
+      ],
+      "default_actions": [
+        {"action_type": "normal_spin", "params": {"scenario": "normal-spin-1"}, "reason": "Verify base game accepts a normal spin before stress."},
+        {"action_type": "rapid_double_click", "params": {"scenario": "rapid-double-click"}, "reason": "Rapid double-click spin to catch double-deduction / idempotency bugs."},
+        {"action_type": "mid_spin_bet_change", "params": {}, "reason": "Attempt bet adjustment immediately after triggering a spin to check soft-lock or race conditions."},
+        {"action_type": "normal_spin", "params": {"scenario": "normal-spin-2"}, "reason": "Verify base game still settles cleanly after mid-spin bet stress."},
+        {"action_type": "bet_adjustment", "params": {}, "reason": "Run full BET-001..007 suite under post-stress state."},
+        {"action_type": "autoplay", "params": {}, "reason": "Test AUTO-001..006 under post-stress state."},
+        {"action_type": "settings_menu", "params": {}, "reason": "Test SET-001..005 (Sound toggle, Turbo, History, Help/Rules)."},
+        {"action_type": "slam_stop", "params": {}, "reason": "UX-001: Slam-stop reels mid-spin to check for duplicate spin or soft-lock."},
+        {"action_type": "dynamic_paytable", "params": {}, "reason": "PAY-001: Check paytable scaling after bet adjustment."},
+        {"action_type": "paytable_inspect", "params": {}, "reason": "Open/close paytable modal and verify game resumes."},
+        {"action_type": "viewport_audit", "params": {}, "reason": "Resize across viewports to check layout stability."},
+        {"action_type": "bonus_hunt", "params": {"max_spins": 12, "reserve_rounds": 5}, "reason": "Run bounded bonus hunt."},
+        {"action_type": "tab_background", "params": {}, "reason": "NEG-011: Background tab for 2s and verify game resumes without soft-lock."},
+        {"action_type": "offline_reconnect", "params": {}, "reason": "NET-001: Simulate 3s network drop and verify clean reconnect."},
+        {"action_type": "slow_network_double_submit", "params": {}, "reason": "BOUNDARY-001: Rapid double-submit under Slow-3G throttling."},
+        {"action_type": "reload_recovery", "params": {}, "reason": "REC-001: Mid-round F5 reload and state recovery verification."},
+        {"action_type": "mocked_negative", "params": {}, "reason": "NEG-005/NEG-010: Inject HTTP 500 and malformed JSON faults."},
+        {"action_type": "buy_feature_recovery", "params": {}, "reason": "Exercise buy-feature flow when supported."},
+        {"action_type": "perf_heap_check", "params": {"label": "chaotic-heap-spike"}, "reason": "Check for JS Heap memory spikes or DOM node leaks after stress sequence."}
+      ]
+    }
+  }
+}

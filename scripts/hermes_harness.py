@@ -74,7 +74,7 @@ def _rule_tokens(text):
     return {t for t in tokens if len(t) > 1 and t not in _FLOW_STOPWORDS}
 
 
-def append_learned_flow_rule(rule_text, game_id=None, rules_path=None):
+def append_learned_flow_rule(rule_text, game_id=None, rules_path=None, persona=None):
     """Append a non-duplicate learned flow rule under '## 6. Auto-Learned Rules (Hermes)'."""
     cleaned = ' '.join(str(rule_text or '').split()).strip(' -*')
     if len(cleaned) < 12:
@@ -95,12 +95,15 @@ def append_learned_flow_rule(rule_text, game_id=None, rules_path=None):
                 return False
 
     section = '## 6. Auto-Learned Rules (Hermes)'
-    entry = f'- **[{game_id or "slot"}]** {cleaned}'
-    if section in existing:
-        updated = existing.rstrip() + '\n' + entry + '\n'
-    else:
-        updated = existing.rstrip() + f'\n\n---\n\n{section}\n{entry}\n'
-    path.write_text(updated, encoding='utf-8')
+    tag = f'{game_id or "slot"} | {persona}' if persona else (game_id or 'slot')
+    entry = f'- **[{tag}]** {cleaned}'
+    with _cross_process_lock(path.with_suffix('.lock')):
+        existing = path.read_text(encoding='utf-8') if path.exists() else '# Slot Game QA Flow Rules\n'
+        if section in existing:
+            updated = existing.rstrip() + '\n' + entry + '\n'
+        else:
+            updated = existing.rstrip() + f'\n\n---\n\n{section}\n{entry}\n'
+        path.write_text(updated, encoding='utf-8')
     return True
 
 SPIN_KEYWORDS = ('placebet', 'spin', 'play', 'bet', 'round', 'slotsservice')
@@ -286,7 +289,7 @@ def _ai_enrich_profile(ai_client, run_path, profile, summary, discovery, traffic
     return ai_findings
 
 
-def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, apply_updates=True, knowledge_path=None, rules_path=None):
+def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, apply_updates=True, knowledge_path=None, rules_path=None, persona=None):
     """Analyze a completed run, update profile safely, persist Hermes knowledge, and write hermes_report.md."""
     run_path = Path(run_dir)
     discovery = json.loads((run_path / 'discovery.json').read_text(encoding='utf-8')) if (run_path / 'discovery.json').exists() else {}
@@ -375,6 +378,59 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             profile['math_draft'] = ai_findings['math_draft']
             learned_fields.append('ai.math_draft')
 
+        # --- Self-Healing & Efficiency Tuning ---
+        fin_map = analysis.get('financial_assertions') or summary.get('financial_assertions') or {}
+        # 1. Self-heal demo_constant_ids_allowed when demo server reuses tid but balance math is 100% clean
+        fin10_detail = str((fin_map.get('FIN-010') or {}).get('detail') or '')
+        fin11_detail = str((fin_map.get('FIN-011') or {}).get('detail') or '')
+        if any('dup_ids=True' in d and 'failed_bal=False' in d for d in (fin10_detail, fin11_detail)):
+            proto = profile.setdefault('protocol', {})
+            if not proto.get('demo_constant_ids_allowed'):
+                proto['demo_constant_ids_allowed'] = True
+                learned_fields.append('self_heal: protocol.demo_constant_ids_allowed=True')
+
+        # 2. Self-heal hud_regions.balance if leading digits are clipped (e.g. ui_balance=99.00 vs api_balance=1999)
+        fin04 = fin_map.get('FIN-004') or {}
+        if str(fin04.get('status', '')).upper() == 'FAIL':
+            m_bal = re.search(r'ui_balance=([\d.]+),\s*api_balance=([\d.]+)', str(fin04.get('detail') or ''))
+            bal_reg = (profile.get('hud_regions') or {}).get('balance')
+            if m_bal and isinstance(bal_reg, dict):
+                ui_s = m_bal.group(1).split('.')[0]
+                api_s = m_bal.group(2).split('.')[0]
+                if ui_s and api_s and len(ui_s) < len(api_s) and api_s.endswith(ui_s):
+                    old_rx = float(bal_reg.get('rx', 0.25))
+                    old_rw = float(bal_reg.get('rw', 0.14))
+                    new_rx = round(max(0.0, old_rx - 0.04), 4)
+                    new_rw = round(min(1.0 - new_rx, old_rw + (old_rx - new_rx)), 4)
+                    if new_rx < old_rx:
+                        bal_reg['rx'] = new_rx
+                        bal_reg['rw'] = new_rw
+                        learned_fields.append(f'self_heal: hud_regions.balance rx={new_rx}, rw={new_rw}')
+
+        # 3. Auto-learn capabilities so unsupported suites skip immediately on future runs
+        caps = profile.setdefault('capabilities', {})
+        if any(s.get('id') == 'AUTO-001..008' and s.get('status') == 'SKIPPED' for s in (summary.get('scenarios') or [])):
+            if 'auto_spin' not in caps:
+                caps['auto_spin'] = False
+                learned_fields.append('capabilities.auto_spin=False')
+        if (profile.get('coords') or {}).get('buy_feature') is None and 'buy_feature' not in caps:
+            caps['buy_feature'] = False
+            learned_fields.append('capabilities.buy_feature=False')
+
+        # 4. Auto-tune settle_frames based on observed spin stability
+        perf = summary.get('performance') or {}
+        spin_cnt = int(perf.get('spin_count') or 0)
+        inconc_cnt = sum(1 for t in (summary.get('tests') or []) if str(t.get('status', '')).lower() == 'inconclusive')
+        timing = profile.setdefault('timing', {})
+        cur_frames = int(timing.get('settle_frames') or 300)
+        if spin_cnt >= 10 and inconc_cnt == 0 and cur_frames > 180:
+            next_frames = 210 if cur_frames > 210 else 180
+            timing['settle_frames'] = next_frames
+            learned_fields.append(f'timing.settle_frames={next_frames}')
+        elif inconc_cnt >= 2 and cur_frames < 270:
+            timing['settle_frames'] = 270
+            learned_fields.append('timing.settle_frames=270')
+
         if ai_client and (diagnostics or any(t.get('status') == 'inconclusive' for t in summary.get('tests', []))):
             existing_rules = load_flow_rules_context(rules_path=rules_path, max_chars=2400)
             blockers = [
@@ -392,7 +448,7 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             try:
                 rule_res = ai_client.text_json(rule_prompt)
                 new_rule = rule_res.get('new_rule') if isinstance(rule_res, dict) else None
-                if new_rule and append_learned_flow_rule(new_rule, game_id=game_name, rules_path=rules_path):
+                if new_rule and append_learned_flow_rule(new_rule, game_id=game_name, rules_path=rules_path, persona=persona):
                     learned_fields.append(f'flow_rule: {new_rule}')
             except Exception as err:
                 ai_findings['flow_rule_error'] = str(err)
@@ -410,12 +466,26 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
         game_kb['runs_analyzed'] += 1
         game_kb['last_run_dir'] = str(run_path)
         game_kb['last_updated'] = datetime.now(timezone.utc).isoformat()
+        # Accumulate recurring failure counts for Adaptive Persona Priority
+        run_fail_ids = []
+        for s in (summary.get('scenarios') or []):
+            if str(s.get('status', '')).upper() == 'FAIL' and s.get('id'):
+                run_fail_ids.append(str(s['id']))
+        for fid, info in (analysis.get('financial_assertions') or summary.get('financial_assertions') or {}).items():
+            if str((info or {}).get('status', '')).upper() == 'FAIL':
+                run_fail_ids.append(str(fid))
+        fc = game_kb.setdefault('failure_counts', {})
+        for fid in set(run_fail_ids):
+            fc[fid] = int(fc.get(fid, 0)) + 1
+
         game_kb['history'].append({
             'timestamp': game_kb['last_updated'],
             'run_dir': run_path.name,
+            'persona': persona or summary.get('persona') or 'standard',
             'ai_mode': ai_client.provider if ai_client else 'NONE',
             'learned_fields': learned_fields,
             'diagnostics': diagnostics,
+            'failed_ids': sorted(set(run_fail_ids)),
         })
         game_kb['history'] = game_kb['history'][-20:]
         k_path.write_text(json.dumps(kb, indent=2), encoding='utf-8')
@@ -441,9 +511,101 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
     (run_path / 'hermes_report.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     return {
         'game': game_name,
+        'persona': persona or summary.get('persona') or 'standard',
         'ai_mode': ai_client.provider if ai_client else 'NONE',
         'learned_fields': learned_fields,
         'diagnostics': diagnostics,
         'profile_path': str(target_profile_path),
         'hermes_report': str(run_path / 'hermes_report.md'),
     }
+
+
+def synthesize_cross_persona(persona_run_dirs, game_id=None, knowledge_path=None, rules_path=None):
+    """Compare findings across persona runs, flag persona-exclusive bugs, and persist synthesis to Hermes KB."""
+    per_persona = {}
+    fail_ids_by_persona = {}
+    inferred_game = game_id
+
+    for pid, rdir in (persona_run_dirs or {}).items():
+        rpath = Path(rdir)
+        summary = json.loads((rpath / 'summary.json').read_text(encoding='utf-8')) if (rpath / 'summary.json').exists() else {}
+        analysis = json.loads((rpath / 'normalized_analysis.json').read_text(encoding='utf-8')) if (rpath / 'normalized_analysis.json').exists() else {}
+        trace = json.loads((rpath / 'action_trace.json').read_text(encoding='utf-8')) if (rpath / 'action_trace.json').exists() else {}
+        inferred_game = inferred_game or summary.get('game') or analysis.get('game') or rpath.parent.name
+
+        scenarios = summary.get('scenarios') or []
+        fin = analysis.get('financial_assertions') or {}
+        tests = summary.get('tests') or []
+        meta = summary.get('persona_meta') or {}
+
+        pass_count = sum(1 for s in scenarios if str(s.get('status', '')).upper() == 'PASS') + sum(1 for v in fin.values() if str((v or {}).get('status', '')).upper() == 'PASS')
+        fail_items = []
+        for s in scenarios:
+            if str(s.get('status', '')).upper() == 'FAIL':
+                fail_items.append({'id': str(s.get('id')), 'detail': str(s.get('detail') or '')})
+        for fid, v in sorted(fin.items()):
+            if str((v or {}).get('status', '')).upper() == 'FAIL':
+                fail_items.append({'id': str(fid), 'detail': str((v or {}).get('detail') or '')})
+        for t in tests:
+            if str(t.get('status', '')).lower() == 'fail':
+                fail_items.append({'id': str(t.get('scenario') or 'spin'), 'detail': str(t.get('reason') or 'spin fail')})
+
+        blocked_count = (
+            sum(1 for s in scenarios if str(s.get('status', '')).upper() in ('BLOCKED', 'INCONCLUSIVE'))
+            + sum(1 for v in fin.values() if str((v or {}).get('status', '')).upper() in ('BLOCKED', 'INCONCLUSIVE'))
+            + sum(1 for t in tests if str(t.get('status', '')).lower() == 'inconclusive')
+        )
+
+        fail_ids_by_persona[pid] = {item['id'] for item in fail_items}
+        per_persona[pid] = {
+            'persona': pid,
+            'name': meta.get('name') or pid.title(),
+            'focus_area': meta.get('focus_area') or '',
+            'planner_mode': meta.get('planner_mode') or 'deterministic',
+            'run_dir': str(rpath),
+            'run_name': rpath.name,
+            'action_trace': 'action_trace.json' if (rpath / 'action_trace.json').exists() else None,
+            'actions_executed': len(trace.get('steps') or []),
+            'pass_count': pass_count,
+            'fail_count': len(fail_items),
+            'blocked_count': blocked_count,
+            'failures': fail_items,
+            'unique_bugs': [],
+        }
+
+    cross_persona_highlights = []
+    for pid, pdata in per_persona.items():
+        other_fail_ids = set().union(*(ids for opid, ids in fail_ids_by_persona.items() if opid != pid)) if len(fail_ids_by_persona) > 1 else set()
+        exclusive = [item for item in pdata['failures'] if item['id'] not in other_fail_ids]
+        pdata['unique_bugs'] = exclusive
+        if exclusive:
+            ids_str = ', '.join(item['id'] for item in exclusive)
+            cross_persona_highlights.append(f'Exclusive to {pid}: {ids_str}')
+
+    synthesis = {
+        'game': inferred_game or 'unknown',
+        'generated_at': datetime.now(timezone.utc).isoformat(),
+        'personas': per_persona,
+        'totals': {
+            'personas_run': len(per_persona),
+            'pass': sum(p['pass_count'] for p in per_persona.values()),
+            'fail': sum(p['fail_count'] for p in per_persona.values()),
+            'blocked': sum(p['blocked_count'] for p in per_persona.values()),
+            'unique_bugs_total': sum(len(p['unique_bugs']) for p in per_persona.values()),
+        },
+        'cross_persona_highlights': cross_persona_highlights,
+    }
+
+    k_path = Path(knowledge_path) if knowledge_path else KNOWLEDGE_PATH
+    k_path.parent.mkdir(parents=True, exist_ok=True)
+    with _cross_process_lock(k_path.with_suffix('.lock')):
+        kb = json.loads(k_path.read_text(encoding='utf-8')) if k_path.exists() else {'games': {}}
+        game_kb = kb['games'].setdefault(inferred_game or 'unknown', {'runs_analyzed': 0, 'history': []})
+        game_kb['persona_synthesis'] = {
+            'generated_at': synthesis['generated_at'],
+            'totals': synthesis['totals'],
+            'highlights': cross_persona_highlights,
+        }
+        k_path.write_text(json.dumps(kb, indent=2), encoding='utf-8')
+
+    return synthesis

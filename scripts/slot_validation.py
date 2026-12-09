@@ -150,15 +150,26 @@ def normalize_rounds(rows, profile):
         win_credited = to_decimal(get_path(resp, fmap.get('total_win', '')))
         fs_left = get_path(resp, fmap.get('free_spins_left', ''))
         is_free = get_path(resp, fmap.get('is_free_round', ''))
+        if is_free is not True and isinstance(req, dict) and req.get('freespin') is True:
+            is_free = True
+        if is_free is True and op != 'buy_feature':
+            bet_deducted = Decimal(0)
         matrix = get_path(resp, fmap.get('matrix', ''))
         err_code = get_path(resp, fmap.get('err_code', ''))
         currency = get_path(resp, fmap.get('currency', '')) or currency_default
 
+        # Skip pre-spin open-demo init/config calls that carry zero bet & zero win
+        if row.get('scenario') == 'open-demo' and bet_deducted in (None, Decimal(0)) and win_credited in (None, Decimal(0)):
+            continue
+
         if bal_before is None:
             bal_before = rounds[-1]['balance_after'] if rounds else opening_balance
 
-        # Group multi-request settlement onto existing logical round if round_id matches.
-        if round_id and round_id in by_round_id and (op == 'settlement' or not demo_constant_ids):
+        # Group multi-request settlement onto existing logical round if round_id matches within the same scenario.
+        existing_entry = by_round_id.get(round_id) if round_id else None
+        same_scenario = existing_entry is not None and existing_entry.get('scenario_id') == row.get('scenario')
+        is_two_phase = same_scenario and existing_entry.get('win_credited') in (None, Decimal(0)) and win_credited is not None and win_credited > 0
+        if round_id and existing_entry is not None and (op == 'settlement' or is_two_phase or (not demo_constant_ids and same_scenario)):
             existing = by_round_id[round_id]
             merged_op = 'settlement' if (op == 'spin_init' and existing.get('requests')) else op
             existing['requests'].append({'operation': merged_op, 'timestamp': row.get('timestamp'), 'status': row.get('status')})
@@ -269,9 +280,9 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
     results['FIN-002'] = _agg(losing, 'BLOCKED' if any(rec['status'] == 'BLOCKED' for rec in reconciliations) else 'NOT_OBSERVED')
     results['FIN-003'] = _agg(winning, 'NOT_OBSERVED')
 
-    # FIN-004 & FIN-005: Settled UI balance & win match API
+    # FIN-004 & FIN-005: Settled UI balance & win match API for the exact same round
     ui_bal = to_decimal(ui.get('ui_balance_after'))
-    last_api_bal = rounds[-1].get('balance_after')
+    last_api_bal = bet_round.get('balance_after')
     if ui_bal is not None and last_api_bal is not None:
         ok = round_money(ui_bal) == round_money(last_api_bal)
         results['FIN-004'] = {'status': 'PASS' if ok else 'FAIL', 'detail': f'ui_balance={ui_bal}, api_balance={last_api_bal}'}
@@ -279,7 +290,7 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
         results['FIN-004'] = {'status': 'NOT_OBSERVED', 'detail': 'Settled UI balance or API balance not captured'}
 
     ui_win = to_decimal(ui.get('ui_win'))
-    last_api_win = rounds[-1].get('win_credited')
+    last_api_win = bet_round.get('win_credited')
     if ui_win is not None and last_api_win is not None:
         ok = round_money(ui_win) == round_money(last_api_win)
         results['FIN-005'] = {'status': 'PASS' if ok else 'FAIL', 'detail': f'ui_win={ui_win}, api_win={last_api_win}'}
@@ -323,18 +334,40 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
     else:
         results['FIN-008'] = {'status': 'BLOCKED', 'detail': 'No numeric monetary values in capture'}
 
-    # FIN-009: Cumulative session balance reconciliation
+    # FIN-009: Cumulative session balance reconciliation (segmenting across demo F5 reload resets)
     if all(None not in (r.get('balance_before'), r.get('bet_deducted'), r.get('win_credited'), r.get('balance_after')) for r in rounds):
-        start_bal = rounds[0]['balance_before']
-        if rounds[0].get('balance_before_includes_deduction'):
-            start_bal = start_bal + rounds[0]['bet_deducted']
-        total_bet = sum((r['bet_deducted'] for r in rounds), Decimal(0))
-        total_win = sum((r['win_credited'] for r in rounds), Decimal(0))
-        expected_end = round_money(start_bal - total_bet + total_win, rounds[0].get('precision', 2))
-        actual_end = round_money(rounds[-1]['balance_after'], rounds[0].get('precision', 2))
+        prec = rounds[0].get('precision', 2)
+        segments = [[rounds[0]]]
+        for r in rounds[1:]:
+            prev = segments[-1][-1]
+            eff_before = r['balance_before'] + (r['bet_deducted'] if r.get('balance_before_includes_deduction') else Decimal(0))
+            is_reload_reset = (
+                str(r.get('scenario') or '').startswith('rec-001')
+                and round_money(eff_before, prec) != round_money(prev['balance_after'], prec)
+            )
+            if is_reload_reset:
+                segments.append([r])
+            else:
+                segments[-1].append(r)
+
+        seg_failures = []
+        seg_summaries = []
+        for seg_idx, seg in enumerate(segments, 1):
+            start_bal = seg[0]['balance_before']
+            if seg[0].get('balance_before_includes_deduction'):
+                start_bal = start_bal + seg[0]['bet_deducted']
+            total_bet = sum((r['bet_deducted'] for r in seg), Decimal(0))
+            total_win = sum((r['win_credited'] for r in seg), Decimal(0))
+            expected_end = round_money(start_bal - total_bet + total_win, prec)
+            actual_end = round_money(seg[-1]['balance_after'], prec)
+            seg_txt = f'start={start_bal}, total_bet={total_bet}, total_win={total_win}, expected_end={expected_end}, actual_end={actual_end}'
+            seg_summaries.append(seg_txt if len(segments) == 1 else f'seg{seg_idx}({len(seg)}r): {seg_txt}')
+            if expected_end != actual_end:
+                seg_failures.append(seg_txt)
+
         results['FIN-009'] = {
-            'status': 'PASS' if expected_end == actual_end else 'FAIL',
-            'detail': f'start={start_bal}, total_bet={total_bet}, total_win={total_win}, expected_end={expected_end}, actual_end={actual_end}',
+            'status': 'PASS' if not seg_failures else 'FAIL',
+            'detail': '; '.join(seg_summaries),
         }
     else:
         results['FIN-009'] = {'status': 'BLOCKED', 'detail': 'Missing numeric fields across session rounds'}

@@ -48,6 +48,16 @@ End-to-end pipeline: Unit Tests -> Live All-Features QA -> Hermes Learn & Improv
   python scripts/run_full_suite.py --game fur-balls --headless
   ```
   > Note: Some host sites (such as `gambl.com`) block default headless Chromium and do not render `Play for free`; omit `--headless` for live runs on those hosts.
+- **Multi-Persona QA Agent (`--persona`):**
+  Run a specific QA persona (`perfectionist`, `diligent`, `chaotic`) or all three sequentially with cross-persona synthesis (`persona_summary.json`) and reproducible `action_trace.json`:
+  ```powershell
+  python scripts/run_full_suite.py --game gushers-gold --persona chaotic --API-key YES
+  python scripts/run_full_suite.py --game gushers-gold --persona all --API-key YES
+  ```
+- **Concurrent provider/batch execution (`--threads`):**
+  ```powershell
+  python scripts/run_full_suite.py --game-provider rival-powered --threads 3 --API-key YES
+  ```
 
 ---
 

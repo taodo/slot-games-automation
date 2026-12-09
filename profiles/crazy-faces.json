@@ -15,16 +15,16 @@
       "ry": 0.868
     },
     "spin": {
-      "rx": 0.5018,
-      "ry": 0.8802
+      "rx": 0.5,
+      "ry": 0.892
     },
     "bet_plus": {
-      "rx": 0.7743,
-      "ry": 0.9143
+      "rx": 0.823,
+      "ry": 0.915
     },
     "bet_minus": {
-      "rx": 0.6672,
-      "ry": 0.9143
+      "rx": 0.697,
+      "ry": 0.915
     },
     "autoplay": {
       "rx": 0.4173,
@@ -48,7 +48,8 @@
     "help": {
       "rx": 0.1008,
       "ry": 0.8822
-    }
+    },
+    "bet_button": null
   },
   "use_space_spin": true,
   "reconcile": null,
@@ -59,7 +60,7 @@
       {
         "operation": "spin_init",
         "transport": "websocket",
-        "response_has_key": "Response"
+        "response_has_key": "Response.txID"
       }
     ]
   },
@@ -82,5 +83,11 @@
       "rw": 0.105,
       "rh": 0.0365
     }
+  },
+  "capabilities": {
+    "buy_feature": false
+  },
+  "timing": {
+    "settle_frames": 180
   }
 }

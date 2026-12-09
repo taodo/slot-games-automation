@@ -649,6 +649,37 @@ class TestCapturedLiveEvidenceRegression(unittest.TestCase):
         self.assertEqual(dummy._count_logical_spins([{'tid': 101, 'win': 0}, {'tid': 101, 'win': 2.52}]), 1)
         self.assertEqual(dummy._count_logical_spins([{'tid': 101}, {'tid': 102}]), 2)
 
+    def test_fail_only_video_cleanup_and_retention(self):
+        import tempfile
+        from run_auto_demo import _finalize_run_video
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            # Case 1: All PASS -> raw .webm & .har must be deleted automatically
+            vdir1 = tpath / 'pass_run' / '_video_tmp'
+            vdir1.mkdir(parents=True)
+            (vdir1 / 'rec.webm').write_bytes(b'dummy-webm')
+            har1 = tpath / 'pass_run' / '_har_tmp.har'
+            har1.write_text('{"log": {}}', encoding='utf-8')
+            pass_summary = {'status': 'completed', 'scenarios': [{'id': 'SLOT-001', 'status': 'PASS'}], 'tests': [], 'financial_assertions': {}}
+            _finalize_run_video(tpath / 'pass_run', pass_summary, vdir1, mode='on-fail', har_path=har1)
+            self.assertFalse(vdir1.exists())
+            self.assertFalse(har1.exists())
+            self.assertFalse((tpath / 'pass_run' / 'failure_recording.webm').exists())
+
+            # Case 2: Has FAIL -> video & HAR retained when no clip trimmed
+            vdir2 = tpath / 'fail_run' / '_video_tmp'
+            vdir2.mkdir(parents=True)
+            (vdir2 / 'rec.webm').write_bytes(b'dummy-fail-webm')
+            har2 = tpath / 'fail_run' / '_har_tmp.har'
+            har2.write_text('{"log": {"entries": []}}', encoding='utf-8')
+            fail_summary = {'status': 'completed', 'scenarios': [], 'tests': [], 'financial_assertions': {'FIN-002': {'status': 'FAIL'}}}
+            _finalize_run_video(tpath / 'fail_run', fail_summary, vdir2, mode='on-fail', har_path=har2)
+            self.assertTrue((tpath / 'fail_run' / 'failure_recording.webm').exists())
+            self.assertTrue((tpath / 'fail_run' / 'failure_network.har').exists())
+            self.assertEqual(fail_summary.get('video_file'), 'failure_recording.webm')
+            self.assertEqual(fail_summary.get('har_file'), 'failure_network.har')
+
     def test_rival_two_phase_same_tid_settlement_merges_cleanly(self):
         from slot_validation import normalize_rounds, run_financial_assertions
 

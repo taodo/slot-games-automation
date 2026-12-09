@@ -22,8 +22,8 @@
     "bet_plus": null,
     "bet_minus": null,
     "bet_button": {
-      "rx": 0.6971,
-      "ry": 0.9178
+      "rx": 0.6972,
+      "ry": 0.9198
     },
     "autoplay": {
       "rx": 0.9339,
@@ -53,22 +53,22 @@
   "reconcile": null,
   "hud_regions": {
     "balance": {
-      "rx": 0.3024,
-      "ry": 0.9198,
-      "rw": 0.1428,
-      "rh": 0.131
+      "rx": 0.22,
+      "ry": 0.84,
+      "rw": 0.16,
+      "rh": 0.12
     },
     "win": {
-      "rx": 0.4924,
-      "ry": 0.9401,
-      "rw": 0.08,
-      "rh": 0.06
+      "rx": 0.44,
+      "ry": 0.84,
+      "rw": 0.14,
+      "rh": 0.12
     },
     "bet": {
-      "rx": 0.6976,
-      "ry": 0.9198,
-      "rw": 0.1428,
-      "rh": 0.131
+      "rx": 0.63,
+      "ry": 0.84,
+      "rw": 0.16,
+      "rh": 0.12
     }
   },
   "protocol": {
@@ -94,6 +94,14 @@
       "err_code": "error",
       "free_spins_left": "freespins_won",
       "matrix": "payouts.[dynamic key].standard_payouts.symbols"
-    }
+    },
+    "demo_constant_ids_allowed": true
+  },
+  "capabilities": {
+    "auto_spin": true,
+    "buy_feature": false
+  },
+  "timing": {
+    "settle_frames": 180
   }
 }

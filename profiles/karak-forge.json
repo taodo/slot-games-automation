@@ -51,6 +51,14 @@
     "skip": {
       "rx": 0.4961,
       "ry": 0.8975
+    },
+    "sound_yes": {
+      "rx": 0.4247,
+      "ry": 0.6427
+    },
+    "sound_no": {
+      "rx": 0.5754,
+      "ry": 0.6427
     }
   },
   "use_space_spin": true,
@@ -92,5 +100,9 @@
       "total_bet": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentStake.InnerList.SingleRetribution.Value",
       "total_win": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentRoundWinnings.InnerList.SingleRetribution.Value"
     }
+  },
+  "capabilities": {},
+  "timing": {
+    "settle_frames": 270
   }
 }

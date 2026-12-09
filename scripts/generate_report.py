@@ -27,6 +27,19 @@ _TEST_CASE_CATALOG = {
     'BET-006': ('Bet Persistence Across Spins', 'Executes two consecutive spins without touching bet controls and verifies the selected stake persists across rounds.'),
     'BET-007': ('Rapid Bet+ & Spin Race Guard', 'Clicks Bet+ and immediately triggers Spin to verify no race condition corrupts the charged stake or balance reconciliation.'),
     'AUTO-001..008': ('Autoplay Lifecycle Suite', 'Tests opening the Autoplay menu, selecting spin count, starting autoplay, verifying consecutive spins execute, and stopping autoplay cleanly.'),
+    'AUTO-001': ('Autoplay 3-Spin Start & Manual Stop', 'Starts Autoplay, allows 3 spins to execute, clicks Stop, and verifies no runaway spins fire afterwards.'),
+    'AUTO-002': ('Autoplay Per-Spin Balance Math', 'Reconciles every losing and winning spin during Autoplay (no refunded losses, accurate win credits).'),
+    'AUTO-003': ('Autoplay Full Preset Completion', 'Selects a bounded spin-count preset (e.g. 5 or 10) and verifies exact spin count completion and automatic halt.'),
+    'AUTO-004': ('Insufficient Balance Mid-Autoplay (Mocked)', 'Injects an insufficient-balance error mid-autoplay via Playwright route and verifies immediate halt without negative balance.'),
+    'AUTO-005': ('Bonus Trigger During Autoplay', 'Observes whether a bonus/free-spin round triggered during Autoplay is handled without soft-lock.'),
+    'AUTO-006': ('Bet Lock During Autoplay', 'Verifies the stake stays locked and constant across all spins executed inside an Autoplay session.'),
+    'SET-001': ('Sound / Audio Mute Toggle', 'Opens the Settings menu and toggles Sound/Audio controls while verifying zero console or WebAudio errors.'),
+    'SET-002': ('Quick Spin / Turbo Mode', 'Checks for and toggles Quick Spin / Turbo mode inside Settings.'),
+    'SET-003': ('Settings Modal Clean Close', 'Closes the Menu/Settings modal and verifies the base game remains responsive.'),
+    'SET-004': ('Game History Tab Verification', 'Opens the Game History tab and verifies recent round entries render cleanly.'),
+    'SET-005': ('Help / Rules & Compliance Disclosure', 'Opens the Help/Rules tab and checks for RTP, payline, and malfunction disclosure text.'),
+    'UX-001': ('Slam-Stop Mid-Spin Idempotency', 'Presses Spin/Spacebar mid-spin to slam-stop reels and verifies exactly 1 logical spin is charged.'),
+    'PAY-001': ('Dynamic Paytable Scaling', 'Compares Paytable values before and after a bet increase to verify proportional scaling or consistent multiplier display.'),
     'BONUS-TRIGGER': ('Natural Bonus / Free Spins Hunt', 'Executes consecutive spins up to the configured budget to observe whether a natural Free Spins or Bonus feature triggers and settles cleanly.'),
     'REC-001': ('Mid-Round F5 Reload Recovery', 'Reloads the page (F5) after initiating a spin, verifies the game iframe restores cleanly, and confirms subsequent spins still succeed without balance corruption.'),
     'NET-001': ('3-Second Offline & Reconnect Recovery', 'Simulates a 3-second browser network outage, restores connectivity, and verifies the game recovers and accepts a subsequent spin.'),
@@ -35,6 +48,7 @@ _TEST_CASE_CATALOG = {
     'NEG-005': ('Injected HTTP 500 Server Error Handling', 'Intercepts a spin request with an HTTP 500 error via Playwright route and verifies the client handles the fault gracefully without hanging.'),
     'NEG-010': ('Malformed JSON Fault Injection', 'Injects malformed JSON into a spin response and checks that the game client surfaces/handles the error without freezing.'),
     'NEG-011': ('Tab Backgrounding & Canvas Resume', 'Switches focus away from the tab for 2 seconds, returns focus, and verifies the game resumes and accepts a spin cleanly.'),
+    'CHAOS-MID-SPIN-BET': ('Mid-Spin Bet Change Soft-Lock Check', 'Clicks a bet control immediately after triggering Spin to verify the client does not soft-lock or corrupt balance.'),
     'FIN-001': ('UI Bet vs. Requested Bet', 'Verifies the bet amount displayed on the game HUD matches the bet amount sent in the API spin request.'),
     'FIN-002': ('Losing Round Balance Reconciliation', 'For every losing spin, verifies balance_after == balance_before - bet_deducted with zero discrepancy.'),
     'FIN-003': ('Winning Round Balance Reconciliation', 'For every winning spin, verifies balance_after == balance_before - bet_deducted + win_credited.'),
@@ -59,6 +73,9 @@ def _describe_test_case(check_id):
     if up.startswith('UI-VIEWPORT-'):
         vp = cid[len('UI-VIEWPORT-'):].replace('-', ' ').title()
         return (f'Viewport Layout Audit ({vp})', f'Resizes browser to {vp} resolution, verifies zero horizontal page overflow, and confirms the game iframe fits cleanly without clipping.')
+    if up.startswith('UI-VISUAL-'):
+        lbl = cid[len('UI-VISUAL-'):].replace('-', ' ').title()
+        return (f'Visual & HUD Integrity Audit ({lbl})', 'Inspects canvas bounding box, horizontal overflow, HUD OCR readability, and AI Vision layout clipping/overlap checks.')
     if up.startswith('NORMAL-SPIN'):
         return ('Standard Spin Execution', 'Clicks Spin once, waits for the spin API request/response and reel settle animation, and verifies exactly 1 spin is accepted.')
     if up.startswith('RAPID-DOUBLE-CLICK'):
@@ -478,7 +495,7 @@ def _extract_dashboard_context(summary, analysis, discovery=None, run_dir=None, 
     }
 
 
-def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=None):
+def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=None, persona_summary=None):
     """Render a self-contained, offline-ready executive QA & Performance Dashboard HTML string."""
     ctx = _extract_dashboard_context(summary, analysis, discovery=discovery, run_dir=run_dir, meta=meta)
     game = ctx['game']
@@ -575,6 +592,37 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
         for r in rounds
     ) or '<tr><td colspan="10" class="muted">No normalized rounds recorded in this run.</td></tr>'
 
+    video_clips = (summary or {}).get('video_clips') or []
+    video_file = (summary or {}).get('video_file')
+    har_file = (summary or {}).get('har_file')
+    video_section = ''
+    if video_clips or video_file or har_file:
+        v_cards = []
+        for vc in video_clips:
+            vfile = vc.get('file')
+            if vfile:
+                v_cards.append(
+                    f'<div style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:10px">'
+                    f'<div style="font-weight:700;margin-bottom:6px">{esc(vc.get("id"))} <span class="meta">(@ {esc(vc.get("offset_s"))}s)</span></div>'
+                    f'<video controls preload="metadata" style="width:100%;max-height:320px;border-radius:6px" src="{esc(vfile)}"></video>'
+                    f'</div>'
+                )
+        if video_file:
+            v_cards.append(
+                f'<div style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:10px">'
+                f'<div style="font-weight:700;margin-bottom:6px">Full Failure Run Recording</div>'
+                f'<video controls preload="metadata" style="width:100%;max-height:360px;border-radius:6px" src="{esc(video_file)}"></video>'
+                f'</div>'
+            )
+        har_badge = f' <a class="btn-primary" href="{esc(har_file)}" download>Download HAR ({esc(har_file)})</a>' if har_file else ''
+        video_section = (
+            f'<section class="section" id="sec-video" data-group="rounds">'
+            f'<div class="section-head"><h2>8. Failure Screen Recordings &amp; HAR Trace ({len(v_cards)})</h2>'
+            f'<span class="meta">Only retained when FAIL checks occur; passed videos/HARs are auto-deleted{har_badge}</span></div>'
+            f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px">{"".join(v_cards)}</div>'
+            f'</section>'
+        )
+
     gallery_cards = ''.join(
         f'<figure class="shot-card" onclick="openLightbox(\'{esc(name)}\')">'
         f'<img src="{esc(name)}" alt="{esc(name)}" loading="lazy">'
@@ -613,6 +661,78 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
 
     # Order FAIL at the top when count > 0; otherwise keep clean logical order
     ordered_main = (fail_section + blocked_section + perf_section + pass_section) if fail_checks else (blocked_section + perf_section + pass_section + fail_section)
+
+    # Multi-Persona Coverage & Findings Matrix (shown when persona_summary exists or single-persona run)
+    if persona_summary is None and run_dir:
+        rp = Path(run_dir)
+        for cand in (rp / 'persona_summary.json', rp.parent / 'persona_summary.json'):
+            if cand.exists():
+                try:
+                    persona_summary = json.loads(cand.read_text(encoding='utf-8'))
+                    break
+                except Exception:
+                    pass
+    active_persona = (summary or {}).get('persona')
+    if persona_summary is None and active_persona and active_persona != 'standard':
+        pmeta = (summary or {}).get('persona_meta') or {}
+        persona_summary = {
+            'personas': {
+                active_persona: {
+                    'persona': active_persona,
+                    'name': pmeta.get('name') or active_persona.title(),
+                    'focus_area': pmeta.get('focus_area') or '',
+                    'planner_mode': pmeta.get('planner_mode') or 'deterministic',
+                    'action_trace': (summary or {}).get('action_trace'),
+                    'actions_executed': ((summary or {}).get('action_trace_budget') or {}).get('actions_executed', 0),
+                    'pass_count': len(pass_checks),
+                    'fail_count': len(fail_checks),
+                    'blocked_count': len(blocked_checks),
+                    'unique_bugs': [{'id': c['id'], 'detail': c['explanation']} for c in fail_checks],
+                }
+            },
+            'cross_persona_highlights': [],
+        }
+
+    persona_tab_btn = ''
+    persona_section_html = ''
+    if isinstance(persona_summary, dict) and (persona_summary.get('personas') or {}):
+        pmap = persona_summary['personas']
+        p_rows = []
+        for pid, pinfo in pmap.items():
+            uniq = pinfo.get('unique_bugs') or []
+            uniq_txt = ', '.join(esc(u.get('id', '')) for u in uniq) if uniq else '<span class="muted">None</span>'
+            trace_file = pinfo.get('action_trace')
+            if trace_file and pinfo.get('run_name') and run_dir and Path(run_dir).name != pinfo.get('run_name'):
+                trace_href = f'../{pinfo["run_name"]}/{trace_file}'
+            else:
+                trace_href = trace_file
+            trace_cell = f'<a class="ev-link" href="{esc(trace_href)}" target="_blank"><code>{esc(trace_file)}</code></a>' if trace_file else '<span class="muted">—</span>'
+            p_rows.append(
+                f'<tr>'
+                f'<td><strong>{esc(pinfo.get("name") or pid)}</strong><div class="sub-mode">{badge(pid)} {badge(pinfo.get("planner_mode") or "deterministic")}</div></td>'
+                f'<td>{esc(pinfo.get("focus_area") or "—")}</td>'
+                f'<td class="mono"><span style="color:#4ade80">{int(pinfo.get("pass_count", 0))}P</span> / '
+                f'<span style="color:#f87171">{int(pinfo.get("fail_count", 0))}F</span> / '
+                f'<span style="color:#fbbf24">{int(pinfo.get("blocked_count", 0))}B</span></td>'
+                f'<td class="mono">{int(pinfo.get("actions_executed", 0))}</td>'
+                f'<td>{uniq_txt}</td>'
+                f'<td>{trace_cell}</td>'
+                f'</tr>'
+            )
+        highlights = persona_summary.get('cross_persona_highlights') or []
+        hl_html = (
+            '<div class="meta" style="margin-bottom:10px"><strong>Cross-Persona Highlights:</strong> '
+            + ' &middot; '.join(esc(h) for h in highlights) + '</div>'
+        ) if highlights else ''
+        persona_tab_btn = f'<button id="tab-personas" class="filter-btn" type="button" onclick="selectTab(\'personas\', this)">Multi-Persona Matrix ({len(pmap)})</button>'
+        persona_section_html = (
+            f'<section class="section" id="sec-personas" data-group="personas">'
+            f'<div class="section-head"><h2>Multi-Persona Coverage &amp; Findings Matrix ({len(pmap)})</h2>'
+            f'<span class="meta">Distinct QA perspectives, unique bugs discovered, and replayable action traces</span></div>'
+            f'{hl_html}'
+            f'<table><thead><tr><th>Persona</th><th>Focus Area</th><th>Checks (P/F/B)</th><th>Actions</th><th>Unique Bugs Discovered</th><th>Replay Trace</th></tr></thead>'
+            f'<tbody>{"".join(p_rows)}</tbody></table></section>'
+        )
 
     return f'''<!doctype html>
 <html lang="en" data-theme="dark">
@@ -743,9 +863,11 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
     <button id="tab-blocked" class="filter-btn" type="button" onclick="selectTab('blocked', this)">Blocked / Inconclusive ({len(blocked_checks)})</button>
     <button id="tab-perf" class="filter-btn" type="button" onclick="selectTab('perf', this)">Performance ({esc(perf_health)})</button>
     <button id="tab-pass" class="filter-btn" type="button" onclick="selectTab('pass', this)">Passed ({len(pass_checks)})</button>
+    {persona_tab_btn}
     <button id="tab-rounds" class="filter-btn" type="button" onclick="selectTab('rounds', this)">Rounds &amp; Evidence ({len(rounds)})</button>
   </nav>
 
+  {persona_section_html}
   {ordered_main}
 
   <section class="section" id="sec-rounds" data-group="rounds">
@@ -768,6 +890,7 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
     <div class="section-head"><h2>7. Screenshots ({len(screenshots)})</h2><span class="meta">Click any image to enlarge</span></div>
     <div class="gallery">{gallery_cards}</div>
   </section>
+  {video_section}
 </div>
 
 <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
@@ -1101,6 +1224,280 @@ function openLightbox(src) {{
 </html>'''
 
 
+def render_persona_comparison_html(persona_summary, game_dir=None, report_dir=None):
+    """Render a simple, easy-to-read side-by-side comparison HTML (persona_run_report.html) across 3 persona runs."""
+    import os
+    ps = persona_summary or {}
+    game = ps.get('game') or 'Slot Game'
+    generated_at = ps.get('generated_at') or datetime.now(timezone.utc).isoformat()
+    pmap = ps.get('personas') or {}
+    order = [p for p in ('perfectionist', 'diligent', 'chaotic') if p in pmap] + [p for p in pmap if p not in ('perfectionist', 'diligent', 'chaotic')]
+
+    def _rel_run_prefix(rdir, run_name):
+        if report_dir and rdir:
+            try:
+                return os.path.relpath(str(rdir), str(report_dir)).replace('\\', '/') + '/'
+            except ValueError:
+                pass
+        if report_dir and game_dir and run_name:
+            try:
+                return os.path.relpath(str(Path(game_dir) / run_name), str(report_dir)).replace('\\', '/') + '/'
+            except ValueError:
+                pass
+        return f'{run_name}/' if run_name else ''
+
+    def esc(v):
+        return html.escape(str(v))
+
+    def badge(val, cls_override=None):
+        s = str(val or 'NOT_RUN')
+        cls = cls_override or s.lower().replace('_', '-').replace(' ', '-')
+        return f'<span class="badge badge-{esc(cls)}">{esc(s)}</span>'
+
+    # Collect per-check status across personas from each persona's summary.json & normalized_analysis.json
+    check_matrix = {}
+    for pid in order:
+        pinfo = pmap[pid]
+        run_name = pinfo.get('run_name') or (Path(pinfo['run_dir']).name if pinfo.get('run_dir') else '')
+        rdir = Path(pinfo.get('run_dir') or '') if pinfo.get('run_dir') else (Path(game_dir) / run_name if game_dir and run_name else None)
+        if not rdir or not rdir.exists():
+            for fitem in (pinfo.get('failures') or []):
+                cid = str(fitem.get('id'))
+                check_matrix.setdefault(cid, {})[pid] = ('FAIL', str(fitem.get('detail') or ''), None, run_name)
+            continue
+        summary = json.loads((rdir / 'summary.json').read_text(encoding='utf-8')) if (rdir / 'summary.json').exists() else {}
+        analysis = json.loads((rdir / 'normalized_analysis.json').read_text(encoding='utf-8')) if (rdir / 'normalized_analysis.json').exists() else {}
+        ev_prefix = _rel_run_prefix(rdir, run_name)
+        ctx = _extract_dashboard_context(summary, analysis, run_dir=rdir, evidence_prefix=ev_prefix)
+        for chk in ctx['all_checks']:
+            check_matrix.setdefault(chk['id'], {})[pid] = (chk['status'], chk['explanation'], chk.get('evidence'), ev_prefix)
+
+    def render_comp_evidence(ev, run_prefix):
+        links = []
+        if ev:
+            ev_s = str(ev)
+            lbl = Path(ev_s).name
+            if ev_s.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
+                links.append(f'<a class="ev-link" href="{esc(ev_s)}" target="_blank"><span>{esc(lbl)}</span></a>')
+            else:
+                links.append(f'<a class="ev-link" href="{esc(ev_s)}" target="_blank"><code>{esc(lbl)}</code></a>')
+        if run_prefix:
+            links.append(f'<a class="ev-link" href="{esc(run_prefix)}report.html" target="_blank">report.html</a>')
+        return ' &middot; '.join(links) if links else '<span class="muted">—</span>'
+
+    # Build comparison rows; prioritize rows where personas disagree or at least one FAILed
+    diff_rows = []
+    same_rows = []
+    for cid, per_p in sorted(check_matrix.items()):
+        statuses = [per_p[pid][0] if pid in per_p else 'NOT_RUN' for pid in order]
+        unique_statuses = {st for st in statuses if st != 'NOT_RUN'}
+        has_fail = 'FAIL' in statuses
+        is_diff = len(set(statuses)) > 1 or has_fail
+        cells = []
+        notes = []
+        detail_lines = []
+        ev_items = []
+        for pid in order:
+            if pid in per_p:
+                st, expl, ev, rname = per_p[pid]
+                cells.append(f'<td>{badge(st)}</td>')
+                detail_lines.append(f'{pid} [{st}]: {expl}')
+                if st == 'FAIL':
+                    notes.append(f'{pid}: {expl}')
+                    ev_items.append(render_comp_evidence(ev, rname))
+            else:
+                cells.append('<td><span class="badge badge-not-run" title="Not in this persona\'s test scope">N/A (Scope)</span></td>')
+        if not ev_items:
+            for pid in order:
+                if pid in per_p and per_p[pid][2]:
+                    ev_items.append(render_comp_evidence(per_p[pid][2], per_p[pid][3]))
+                    break
+        title, desc = _describe_test_case(cid)
+        ran_by = [pid for pid in order if pid in per_p]
+        if notes:
+            takeaway = '; '.join(notes)
+        elif len(unique_statuses) > 1:
+            takeaway = f'Outcome differs across personas ({", ".join(f"{pid}={per_p[pid][0]}" for pid in ran_by)})'
+        elif len(ran_by) == 1:
+            takeaway = f'Scoped exclusively to {ran_by[0]} ({per_p[ran_by[0]][0]}).'
+        else:
+            takeaway = f'Consistent across {len(ran_by)} personas ({per_p[ran_by[0]][0]}).'
+        details_block = (
+            f'<details class="case-details"><summary class="view-details-btn">View Details</summary>'
+            f'<div class="case-card"><div class="case-title">{esc(title)}</div>'
+            f'<div class="case-desc">{esc(desc)}</div>'
+            f'<pre>{esc(chr(10).join(detail_lines))}</pre></div></details>'
+        )
+        ev_cell = '<br>'.join(dict.fromkeys(ev_items)) if ev_items else '<span class="muted">—</span>'
+        row_html = (
+            f'<tr class="{"row-diff" if is_diff else "row-same"}">'
+            f'<td><strong>{esc(cid)}</strong><div class="meta">{esc(title)}</div></td>'
+            f'<td>{esc(_categorize_check(cid))}</td>'
+            f'{"".join(cells)}'
+            f'<td class="expl-cell"><div>{esc(takeaway)}</div>{details_block}</td>'
+            f'<td>{ev_cell}</td>'
+            f'</tr>'
+        )
+        if is_diff:
+            diff_rows.append((0 if has_fail else 1, cid, row_html))
+        else:
+            same_rows.append(row_html)
+
+    diff_rows.sort(key=lambda x: (x[0], x[1]))
+    all_comp_rows = ''.join(r[2] for r in diff_rows) + ''.join(same_rows)
+    if not all_comp_rows:
+        all_comp_rows = f'<tr><td colspan="{4 + len(order)}" class="muted empty-row">No check records available.</td></tr>'
+
+    persona_cards = []
+    for pid in order:
+        pinfo = pmap[pid]
+        run_name = pinfo.get('run_name') or (Path(pinfo['run_dir']).name if pinfo.get('run_dir') else '')
+        rdir = Path(pinfo.get('run_dir') or '') if pinfo.get('run_dir') else None
+        run_prefix = _rel_run_prefix(rdir, run_name)
+        rep_href = f'{run_prefix}report.html' if run_prefix else '#'
+        trace_href = f'{run_prefix}{pinfo.get("action_trace")}' if (run_prefix and pinfo.get('action_trace')) else None
+        video_btns = []
+        har_btn = ''
+        if rdir and rdir.exists() and run_prefix:
+            vids = sorted(rdir.glob('fail_*.webm')) or sorted(rdir.glob('failure_recording.webm'))
+            for vpath in vids:
+                lbl = vpath.stem.replace('fail_', 'Video: ') if vpath.name.startswith('fail_') else 'Failure Video'
+                video_btns.append(f'<a class="filter-btn" style="text-decoration:none" href="{esc(run_prefix)}{esc(vpath.name)}" target="_blank">{esc(lbl)}</a>')
+            if (rdir / 'failure_network.har').exists():
+                har_btn = f'<a class="filter-btn" style="text-decoration:none" href="{esc(run_prefix)}failure_network.har" download>HAR</a>'
+        uniq = pinfo.get('unique_bugs') or []
+        uniq_badge = f'<span class="badge badge-fail">{len(uniq)} unique bug(s)</span>' if uniq else '<span class="badge badge-pass">0 unique bugs</span>'
+        trace_btn = f'<a class="filter-btn" style="text-decoration:none" href="{esc(trace_href)}">Replay Trace</a>' if trace_href else ''
+        persona_cards.append(
+            f'<div class="p-card">'
+            f'<div class="p-head"><div><h3>{esc(pinfo.get("name") or pid)}</h3>'
+            f'<div class="meta">{esc(pinfo.get("focus_area") or "")}</div></div>{uniq_badge}</div>'
+            f'<div class="p-stats">'
+            f'<span style="color:#4ade80"><strong>{int(pinfo.get("pass_count", 0))}</strong> PASS</span> &middot; '
+            f'<span style="color:#f87171"><strong>{int(pinfo.get("fail_count", 0))}</strong> FAIL</span> &middot; '
+            f'<span style="color:#fbbf24"><strong>{int(pinfo.get("blocked_count", 0))}</strong> BLOCKED</span>'
+            f'</div>'
+            f'<div class="meta">Actions: <code>{int(pinfo.get("actions_executed", 0))}</code> &middot; Planner: <code>{esc(pinfo.get("planner_mode") or "deterministic")}</code></div>'
+            f'<div class="p-actions" style="flex-wrap:wrap"><a class="btn-primary" href="{esc(rep_href)}">Open Report</a>{trace_btn}{"".join(video_btns)}{har_btn}</div>'
+            f'</div>'
+        )
+
+    exclusive_cards = []
+    for pid in order:
+        pinfo = pmap[pid]
+        run_name = pinfo.get('run_name') or (Path(pinfo['run_dir']).name if pinfo.get('run_dir') else '')
+        rdir = Path(pinfo.get('run_dir') or '') if pinfo.get('run_dir') else None
+        run_prefix = _rel_run_prefix(rdir, run_name)
+        for u in (pinfo.get('unique_bugs') or []):
+            uid = str(u.get('id') or '')
+            udetail = str(u.get('detail') or '')
+            _, _, ev, _ = check_matrix.get(uid, {}).get(pid, (None, None, None, run_prefix))
+            ev_html = render_comp_evidence(ev, run_prefix)
+            trace_link = f' &middot; <a class="ev-link" href="{esc(run_prefix)}{esc(pinfo["action_trace"])}" target="_blank">action_trace.json</a>' if (run_prefix and pinfo.get('action_trace')) else ''
+            exclusive_cards.append(
+                f'<li><strong>[{esc(pid)}] {esc(uid)}</strong>: {esc(udetail)} '
+                f'<span class="meta">({ev_html}{trace_link})</span></li>'
+            )
+    hl_items = ''.join(exclusive_cards) or ''.join(f'<li>{esc(h)}</li>' for h in (ps.get('cross_persona_highlights') or [])) or '<li class="muted">No persona-exclusive failures detected.</li>'
+    col_headers = ''.join(f'<th>{esc(pmap[p].get("name") or p)}</th>' for p in order)
+
+    return f'''<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Persona Comparison Report — {esc(game)}</title>
+<style>
+  :root {{ --bg:#0b1220; --card:#131c2e; --card-alt:#0f172a; --border:#273449; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; }}
+  html[data-theme="light"] {{ --bg:#f1f5f9; --card:#ffffff; --card-alt:#f8fafc; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --accent:#0284c7; }}
+  * {{ box-sizing:border-box; }}
+  body {{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }}
+  .wrap {{ max-width:1320px; margin:0 auto; padding:24px; }}
+  header {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:20px; border-bottom:1px solid var(--border); padding-bottom:14px; }}
+  h1 {{ margin:0 0 6px 0; font-size:1.5rem; }}
+  h3 {{ margin:0; font-size:1.05rem; }}
+  .meta {{ color:var(--muted); font-size:0.84rem; }}
+  .p-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:14px; margin-bottom:18px; }}
+  .p-card {{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:10px; }}
+  .p-head {{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }}
+  .p-stats {{ font-size:0.95rem; }}
+  .p-actions {{ display:flex; gap:8px; margin-top:auto; padding-top:6px; }}
+  .section {{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; margin-bottom:18px; }}
+  .section-head {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }}
+  .section-head h2 {{ margin:0; font-size:1.1rem; }}
+  .filter-btn {{ background:var(--card-alt); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:6px 14px; font-size:0.82rem; cursor:pointer; font-weight:500; }}
+  .filter-btn.active {{ background:var(--accent); color:#0b1220; border-color:var(--accent); font-weight:700; }}
+  .btn-primary {{ display:inline-block; background:var(--accent); color:#0b1220; border:1px solid var(--accent); border-radius:999px; padding:6px 14px; font-size:0.82rem; font-weight:700; text-decoration:none; }}
+  html[data-theme="light"] .btn-primary {{ color:#ffffff; }}
+  table {{ width:100%; border-collapse:collapse; font-size:0.86rem; }}
+  th, td {{ text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:top; }}
+  th {{ color:var(--muted); font-size:0.74rem; text-transform:uppercase; letter-spacing:0.04em; }}
+  .badge {{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:0.72rem; font-weight:700; }}
+  .badge-pass {{ background:#14532d; color:#86efac; }}
+  .badge-fail {{ background:#7f1d1d; color:#fca5a5; }}
+  .badge-blocked, .badge-inconclusive {{ background:#78350f; color:#fde68a; }}
+  .badge-not-observed, .badge-skipped, .badge-not-run {{ background:#334155; color:#cbd5e1; }}
+  .expl-cell {{ max-width:420px; }}
+  .ev-link {{ color:var(--accent); text-decoration:none; font-size:0.82rem; }}
+  .case-details {{ margin-top:6px; }}
+  .view-details-btn {{ display:inline-block; cursor:pointer; color:var(--accent); background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.35); border-radius:6px; padding:2px 9px; font-size:0.75rem; font-weight:600; list-style:none; user-select:none; }}
+  .case-card {{ margin-top:8px; padding:10px 12px; background:var(--card-alt); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:6px; font-size:0.8rem; }}
+  .case-title {{ font-weight:700; margin-bottom:4px; }}
+  .case-desc {{ color:var(--muted); }}
+  .case-card pre {{ margin:8px 0 0; padding:8px; background:var(--bg); border:1px solid var(--border); border-radius:6px; font-size:0.75rem; white-space:pre-wrap; word-break:break-word; }}
+  .muted {{ color:var(--muted); }}
+  .empty-row {{ text-align:center; padding:18px; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Multi-Persona QA Comparison — {esc(game)}</h1>
+      <div class="meta">Personas Compared: <strong>{len(order)}</strong> &middot; Generated: <strong>{esc(generated_at)}</strong></div>
+    </div>
+    <div><button class="filter-btn" type="button" onclick="toggleTheme()">Toggle Light/Dark</button></div>
+  </header>
+
+  <section class="p-grid">{''.join(persona_cards)}</section>
+
+  <section class="section">
+    <div class="section-head"><h2>Key Differences &amp; Exclusive Findings</h2></div>
+    <ul style="margin:0;padding-left:20px">{hl_items}</ul>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Side-by-Side Check Comparison ({len(diff_rows)} differences / {len(check_matrix)} total checks)</h2>
+      <div style="display:flex;gap:8px">
+        <button id="btn-diff" class="filter-btn active" type="button" onclick="filterRows(true, this)">Differences Only ({len(diff_rows)})</button>
+        <button id="btn-all" class="filter-btn" type="button" onclick="filterRows(false, this)">All Checks ({len(check_matrix)})</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Test ID / Check</th><th>Category</th>{col_headers}<th>Why It Differs / Takeaway</th><th>Evidence</th></tr></thead>
+      <tbody>{all_comp_rows}</tbody>
+    </table>
+  </section>
+</div>
+<script>
+function filterRows(diffOnly, btn) {{
+  document.querySelectorAll('#btn-diff, #btn-all').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('tr.row-same').forEach(tr => {{
+    tr.style.display = diffOnly ? 'none' : '';
+  }});
+}}
+function toggleTheme() {{
+  var r = document.documentElement;
+  r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+}}
+filterRows(true, document.getElementById('btn-diff'));
+</script>
+</body>
+</html>'''
+
+
 def build_report(run_dir=None):
     from run_auto_demo import analyze_run_directory, load_profile
 
@@ -1208,6 +1605,16 @@ def build_report(run_dir=None):
     reports_dir = ROOT / 'evidence/reports'
     reports_dir.mkdir(parents=True, exist_ok=True)
     (reports_dir / 'showcase_report.html').write_text(html_body, encoding='utf-8')
+
+    if auto_runs.exists():
+        persona_dirs = [gdir for gdir in sorted(p for p in auto_runs.iterdir() if p.is_dir()) if (gdir / 'persona_summary.json').exists()]
+        persona_dirs.sort(key=lambda p: (p / 'persona_summary.json').stat().st_mtime, reverse=True)
+        for idx, gdir in enumerate(persona_dirs):
+            ps_data = json.loads((gdir / 'persona_summary.json').read_text(encoding='utf-8'))
+            comp_html = render_persona_comparison_html(ps_data, game_dir=gdir, report_dir=reports_dir)
+            (reports_dir / f'persona_run_report_{gdir.name}.html').write_text(comp_html, encoding='utf-8')
+            if idx == 0:
+                (reports_dir / 'persona_run_report.html').write_text(comp_html, encoding='utf-8')
     return unit_passed, fur_analysis
 
 

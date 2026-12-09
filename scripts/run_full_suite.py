@@ -50,6 +50,8 @@ def main():
     parser.add_argument('--bonus-max-spins', type=int, default=50, help='Max spins for bonus hunt.')
     parser.add_argument('--runs', '--run', dest='runs', type=int, default=1, help='Number of consecutive live runs per game (e.g. --runs=10).')
     parser.add_argument('--threads', '--workers', dest='threads', type=int, default=1, help='Number of concurrent game worker processes (e.g. --threads 3).')
+    parser.add_argument('--persona', choices=['standard', 'perfectionist', 'diligent', 'chaotic', 'all'], default='standard',
+                        help='QA persona to execute (default: standard; "all" runs perfectionist, diligent, chaotic sequentially per game).')
     parser.add_argument('--headless', action='store_true', help='Run Chromium headless.')
     parser.add_argument('--skip-live', action='store_true', help='Run offline unit, math, OCR, Hermes, and report steps only.')
     parser.add_argument('--API-key', dest='api_key', type=str.upper, choices=['NO', 'YES'], default='NO',
@@ -96,6 +98,7 @@ def main():
                     'scripts/run_auto_demo.py',
                     '--game', game_id,
                     '--suite', 'all',
+                    '--persona', args.persona,
                     '--bonus-max-spins', str(args.bonus_max_spins),
                     '--API-key', args.api_key,
                     '--ai-provider', ai_client.provider if ai_client else args.ai_provider,
@@ -104,6 +107,8 @@ def main():
                     live_cmd.extend(['--game-config', args.game_config])
                 if args.ai_model:
                     live_cmd.extend(['--ai-model', args.ai_model])
+                if args.persona == 'all' and threads > 1 and len(target_games) == 1:
+                    live_cmd.extend(['--threads', str(threads)])
                 if args.headless:
                     live_cmd.append('--headless')
                 label = f'2. Live All-Features QA Suite ({game_id})' if not batch_mode else f'2.{job_idx}/{total_jobs} Live All-Features QA Suite ({game_id}, run {run_idx}/{total_runs})'
