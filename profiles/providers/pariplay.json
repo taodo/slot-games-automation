@@ -1,0 +1,57 @@
+{
+  "provider": "pariplay",
+  "host_button": "Play for free",
+  "fullscreen_button": "Fullscreen",
+  "extra_api_hosts": [
+    "rgstorgs.stage.pariplaygames.com"
+  ],
+  "endpoints": {
+    "load": "/client/loadgame",
+    "spin": "/client/PlaceBet"
+  },
+  "protocol": {
+    "provider": "pariplay",
+    "currency": "USD",
+    "precision": 2,
+    "balance_before_includes_deduction": true,
+    "demo_constant_ids_allowed": true,
+    "operations": [
+      {
+        "operation": "load_game",
+        "method": "POST",
+        "path_suffix": "/client/loadgame"
+      },
+      {
+        "operation": "free_spin",
+        "method": "POST",
+        "path_suffix": "/client/PlaceBet",
+        "response_equals": {
+          "Ticket.IsFreeRound": true
+        }
+      },
+      {
+        "operation": "spin_init",
+        "method": "POST",
+        "path_suffix": "/client/PlaceBet"
+      }
+    ],
+    "field_map": {
+      "round_id": "Ticket.Id",
+      "tx_id": "Balance.Id",
+      "balance_before": "Balance.BalanceBefore",
+      "balance_after": "Balance.BalanceAfter",
+      "total_bet": "Ticket.TotalBet",
+      "ticket_bet": "Ticket.TotalBet",
+      "total_win": "Balance.TotalWinAmount",
+      "free_spins_left": "Balance.RoundsLeftAfter",
+      "is_free_round": "Ticket.IsFreeRound",
+      "matrix": "Ticket.Matrix",
+      "err_code": "Status.ErrCode"
+    }
+  },
+  "capabilities": {
+    "auto_spin": true,
+    "free_spins": true,
+    "space_spin": true
+  }
+}

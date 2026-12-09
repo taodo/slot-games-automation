@@ -1,0 +1,76 @@
+name: Nightly Slot QA Suite
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      game_provider:
+        description: 'Comma-separated providers (or leave blank for --all-games)'
+        required: false
+        default: 'pariplay,rival-powered'
+      persona:
+        description: 'Persona mode (standard|perfectionist|diligent|chaotic|all)'
+        required: false
+        default: 'all'
+      threads:
+        description: 'Concurrent worker threads'
+        required: false
+        default: '3'
+      api_key:
+        description: 'Enable AI Vision/Planning (YES|NO)'
+        required: false
+        default: 'NO'
+
+jobs:
+  nightly-qa:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies & Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright pillow numpy opencv-python-headless
+          python -m playwright install chromium
+
+      - name: Run unit regression tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run Multi-Persona Slot QA Suite
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          $prov = "${{ github.event.inputs.game_provider || 'pariplay,rival-powered' }}"
+          $persona = "${{ github.event.inputs.persona || 'all' }}"
+          $threads = "${{ github.event.inputs.threads || '3' }}"
+          $apiKey = "${{ github.event.inputs.api_key || 'NO' }}"
+          if ($prov) {
+            python scripts/run_full_suite.py --game-provider $prov --persona $persona --threads $threads --API-key $apiKey --headless
+          } else {
+            python scripts/run_full_suite.py --all-games --persona $persona --threads $threads --API-key $apiKey --headless
+          }
+
+      - name: Upload HTML Dashboards & Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slot-qa-reports-${{ github.run_number }}
+          path: |
+            evidence/reports/
+            SHOWCASE_REPORT.md
+            memory/run_history.jsonl
+
+      - name: Dispatch QA Alerts on Failure or Memory Leak
+        if: always()
+        env:
+          QA_ALERT_WEBHOOK_URL: ${{ secrets.QA_ALERT_WEBHOOK_URL }}
+        run: python scripts/notify_qa_alerts.py --heap-threshold-mb 50

@@ -1,0 +1,29 @@
+{
+  "provider": "gaming1",
+  "host_button": "Play for free",
+  "fullscreen_button": "Fullscreen",
+  "endpoints": {},
+  "protocol": {
+    "provider": "gaming1",
+    "transport": "websocket",
+    "precision": 2,
+    "operations": [
+      {
+        "operation": "spin_init",
+        "transport": "websocket",
+        "response_has_key": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.RoundId"
+      }
+    ],
+    "field_map": {
+      "round_id": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.RoundId",
+      "balance_before": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.InitialGameCredits.InnerList.SingleRetribution.Value",
+      "balance_after": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentGameCredits.InnerList.SingleRetribution.Value",
+      "total_bet": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentStake.InnerList.SingleRetribution.Value",
+      "total_win": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentRoundWinnings.InnerList.SingleRetribution.Value"
+    }
+  },
+  "capabilities": {
+    "auto_spin": true,
+    "space_spin": true
+  }
+}

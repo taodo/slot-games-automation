@@ -236,3 +236,38 @@ class ActionTraceRecorder:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(self.to_dict(), indent=2), encoding='utf-8')
         return path
+
+
+def build_plan_from_action_trace(trace_path):
+    """Convert a previously recorded action_trace.json into a deterministic replay plan."""
+    path = Path(trace_path)
+    data = json.loads(path.read_text(encoding='utf-8'))
+    persona_id = str(data.get('persona') or 'replay')
+    raw_steps = data.get('steps') or []
+    steps = []
+    for item in raw_steps:
+        atype = item.get('action_type')
+        if not atype or atype not in ALLOWED_ACTION_TYPES:
+            continue
+        steps.append({
+            'action_type': atype,
+            'params': {},
+            'delay_ms': int(item.get('delay_ms') or 0),
+            'reason': f"Replay step {item.get('step_index', len(steps) + 1)} (orig_outcome={item.get('outcome', 'unknown')})",
+        })
+    budget = data.get('budget') or {}
+    return {
+        'persona': persona_id,
+        'name': f'Replay ({persona_id})',
+        'focus_area': f'Deterministic replay of {path.name}',
+        'description': f'Replays exact recorded action sequence from {path}',
+        'oracles': ['deterministic_replay'],
+        'planner_mode': 'replay',
+        'replay_source': str(path),
+        'budget': {
+            'max_actions': max(len(steps), int(budget.get('max_actions', 25))),
+            'max_rounds': 40,
+            'max_vision_calls': int(budget.get('max_vision_calls', 5)),
+        },
+        'steps': steps,
+    }

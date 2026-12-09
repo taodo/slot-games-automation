@@ -1,0 +1,31 @@
+{
+  "provider": "espresso-games",
+  "host_button": "Play for free",
+  "fullscreen_button": "Fullscreen",
+  "endpoints": {
+    "load": "/launch/config/launch.jsp"
+  },
+  "protocol": {
+    "provider": "espresso-games",
+    "transport": "websocket",
+    "precision": 2,
+    "operations": [
+      {
+        "operation": "spin_init",
+        "transport": "websocket",
+        "response_has_key": "Response.txID"
+      }
+    ],
+    "field_map": {
+      "round_id": "Response.txID",
+      "tx_id": "Response.txID",
+      "currency": "Response.currency",
+      "total_bet": "Response.Bet.coinValue",
+      "total_win": "Response.betwin"
+    }
+  },
+  "capabilities": {
+    "auto_spin": true,
+    "space_spin": true
+  }
+}

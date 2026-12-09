@@ -22,7 +22,7 @@ from ai_provider import resolve_ai_client
 from generate_report import render_persona_comparison_html
 from hermes_harness import learn_from_run, load_flow_rules_context, synthesize_cross_persona
 from hud_ocr import extract_hud_values, find_ocr_button, ocr_all_lines
-from persona_planner import ActionTraceRecorder, build_persona_plan, list_persona_ids
+from persona_planner import ActionTraceRecorder, build_persona_plan, build_plan_from_action_trace, list_persona_ids
 from slot_validation import (
     classify_operation,
     compare_payout,
@@ -36,12 +36,45 @@ from slot_validation import (
     write_human_reports,
 )
 from validate_passive_rounds import reconcile
+from visual_regression import compare_with_baseline
 
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES_DIR = ROOT / 'profiles'
+PROVIDERS_DIR = PROFILES_DIR / 'providers'
 GAMES_CONFIG_PATH = PROFILES_DIR / 'games_config.json'
 PROJECTION = ROOT / 'evidence/network/passive-api/projection.json'
+
+
+def _merge_template_defaults(target, defaults):
+    """Deep-merge missing keys from a provider template into a game profile without overwriting explicit values."""
+    if not isinstance(defaults, dict):
+        return target
+    for k, v in defaults.items():
+        if k not in target or target[k] is None or target[k] == {} or target[k] == []:
+            target[k] = copy.deepcopy(v)
+        elif isinstance(target[k], dict) and isinstance(v, dict):
+            _merge_template_defaults(target[k], v)
+    return target
+
+
+def apply_provider_template(profile, provider_name=None):
+    """Inherit default endpoints/protocol/capabilities from profiles/providers/<provider>.json."""
+    prov = (
+        provider_name
+        or profile.get('provider')
+        or (profile.get('protocol') or {}).get('provider')
+    )
+    if not prov:
+        return profile
+    tpl_path = PROVIDERS_DIR / f'{slugify(str(prov))}.json'
+    if tpl_path.exists():
+        try:
+            tpl = json.loads(tpl_path.read_text(encoding='utf-8'))
+            _merge_template_defaults(profile, tpl)
+        except Exception:
+            pass
+    return profile
 
 
 def slugify(text):
@@ -87,8 +120,12 @@ def load_profile(profile_path, url_override, game_id=None, config_path=None):
         if entry.get('url') and not url_override:
             profile['url'] = entry['url']
         profile.setdefault('name', game_id)
+        if entry.get('provider'):
+            profile.setdefault('provider', entry['provider'])
+        apply_provider_template(profile, entry.get('provider'))
     elif profile_path:
         profile = json.loads(Path(profile_path).read_text(encoding='utf-8'))
+        apply_provider_template(profile)
     elif url_override:
         slug = slugify(urlsplit(url_override).path.rstrip('/').split('/')[-1])
         candidate = PROFILES_DIR / f'{slug}.json'
@@ -108,6 +145,7 @@ def load_profile(profile_path, url_override, game_id=None, config_path=None):
                 'use_space_spin': True,
                 'reconcile': None,
             }
+        apply_provider_template(profile)
     else:
         default_id = registry.get('default_game')
         if default_id and default_id in games:
@@ -262,7 +300,7 @@ def required_coords_for_run(profile, suite, recovery=False):
 
 
 class AutoDemoRunner:
-    def __init__(self, page, destination, profile, discover=False, max_rounds=20, ai_client=None, persona='standard'):
+    def __init__(self, page, destination, profile, discover=False, max_rounds=20, ai_client=None, persona='standard', update_baselines=False):
         self.page = page
         self.destination = destination
         self.profile = profile
@@ -270,6 +308,7 @@ class AutoDemoRunner:
         self.max_rounds = max_rounds
         self.ai_client = ai_client
         self.persona = str(persona or 'standard').lower()
+        self.update_baselines = bool(update_baselines)
         self.action_trace = None
         self.flow_rules_context = load_flow_rules_context(max_chars=2200) if ai_client else ''
         self.rounds_executed = 0
@@ -1710,7 +1749,19 @@ class AutoDemoRunner:
             self.record_scenario('SET-001..005', 'LIVE', 'BLOCKED', 'Game iframe unavailable for menu/settings audit')
             return
 
-        menu_xy = self.resolve_coord('menu') or self.resolve_coord('paytable')
+        menu_xy = self.resolve_coord('menu')
+        if not menu_xy and self.ai_client:
+            menu_xy = self.ai_locate_control('menu', 'game menu, hamburger (≡), or gear settings button')
+            if menu_xy:
+                game_slug = slugify(self.profile.get('name', 'game'))
+                out_profile = PROFILES_DIR / f'{game_slug}.json'
+                if out_profile.exists():
+                    try:
+                        out_profile.write_text(json.dumps(self.profile, indent=2), encoding='utf-8')
+                    except Exception:
+                        pass
+        if not menu_xy:
+            menu_xy = self.resolve_coord('paytable')
         if not menu_xy:
             # Rival & many HTML5 games place hamburger menu at bottom-left (~0.16, 0.91)
             menu_xy = (box['x'] + box['width'] * 0.16, box['y'] + box['height'] * 0.91)
@@ -2527,11 +2578,29 @@ class AutoDemoRunner:
                     ai_issues = [str(i) for i in (vis.get('issues') or []) if i]
             except Exception:
                 pass
+        # Baseline visual regression check (chrome/HUD, dynamic reels masked out)
+        vis_reg = None
+        try:
+            vis_reg = compare_with_baseline(
+                game_slug=slugify(self.profile.get('name', 'game')),
+                label=label,
+                screenshot_path=self.destination / f'{shot}.png',
+                iframe_box=box,
+                diff_out_path=self.destination / f'visual-diff-{label}.png',
+                update_baseline=self.update_baselines,
+            )
+            if vis_reg.get('status') == 'FAIL':
+                ai_issues.append(vis_reg.get('detail') or 'Visual baseline mismatch')
+        except Exception:
+            vis_reg = None
+
         if overflow or ai_issues:
             detail = f'overflow={overflow}; visual_issues={ai_issues}'
-            self.record_scenario(f'UI-VISUAL-{label.upper()}', 'LIVE', 'FAIL', detail, f'{shot}.png')
+            ev_img = (vis_reg or {}).get('diff_image') or f'{shot}.png'
+            self.record_scenario(f'UI-VISUAL-{label.upper()}', 'LIVE', 'FAIL', detail, ev_img)
             return 'fail'
-        self.record_scenario(f'UI-VISUAL-{label.upper()}', 'LIVE', 'PASS', f'Canvas {int(box["width"])}x{int(box["height"])}, overflow=False, hud={hud}', f'{shot}.png')
+        sim_txt = f", baseline_sim={vis_reg['similarity']}" if isinstance(vis_reg, dict) else ''
+        self.record_scenario(f'UI-VISUAL-{label.upper()}', 'LIVE', 'PASS', f'Canvas {int(box["width"])}x{int(box["height"])}, overflow=False{sim_txt}, hud={hud}', f'{shot}.png')
         return 'pass'
 
     def run_mid_spin_bet_change(self):
@@ -2894,6 +2963,8 @@ def main():
                         help='AI provider to use when --API-key YES.')
     parser.add_argument('--ai-model', help='Optional explicit AI model ID (e.g. claude-haiku-5-5, gpt-6.1-terra).')
     parser.add_argument('--offline-analyze', help='Re-analyze an existing run directory without launching a browser.')
+    parser.add_argument('--replay', help='Path to an action_trace.json file to deterministically replay.')
+    parser.add_argument('--update-baselines', action='store_true', help='Save/refresh visual regression baselines for this game.')
     args = parser.parse_args()
 
     if args.list_games:
@@ -2903,7 +2974,13 @@ def main():
         return
 
     ai_client = resolve_ai_client(args.api_key, provider_hint=args.ai_provider, model=args.ai_model)
-    profile = load_profile(args.profile, args.url, game_id=args.game, config_path=args.game_config)
+    inferred_game = args.game
+    if not inferred_game and args.replay:
+        # Infer game_id from evidence/network/auto-runs/<game>/<run>/action_trace.json
+        rp = Path(args.replay).resolve()
+        if len(rp.parents) >= 2 and rp.parents[2].name == 'auto-runs':
+            inferred_game = rp.parents[1].name
+    profile = load_profile(args.profile, args.url, game_id=inferred_game, config_path=args.game_config)
 
     if args.offline_analyze:
         analysis = analyze_run_directory(args.offline_analyze, profile)
@@ -2935,7 +3012,7 @@ def main():
                 ctx_kwargs['record_har_path'] = str(har_tmp)
             try:
                 context = browser.new_context(**ctx_kwargs)
-                runner = AutoDemoRunner(context.new_page(), destination, local_profile, discover=(args.discover or args.calibrate), max_rounds=effective_max_rounds, ai_client=ai_client, persona=active_persona)
+                runner = AutoDemoRunner(context.new_page(), destination, local_profile, discover=(args.discover or args.calibrate), max_rounds=effective_max_rounds, ai_client=ai_client, persona=active_persona, update_baselines=args.update_baselines)
                 try:
                     runner.start_demo()
                     explicit_keys = [k.strip() for k in args.calibrate_keys.split(',') if k.strip()] if args.calibrate_keys else None
@@ -2952,7 +3029,10 @@ def main():
                             else:
                                 print(f'[{active_persona}] Missing coordinates {missing}; continuing without blocking manual calibration (pass --calibrate to capture manually).')
                         runner.collect_perf_snapshot('run-start')
-                        if active_persona != 'standard':
+                        if args.replay:
+                            plan = build_plan_from_action_trace(args.replay)
+                            runner.run_persona_plan(plan)
+                        elif active_persona != 'standard':
                             plan = build_persona_plan(active_persona, profile=local_profile, flow_rules=runner.flow_rules_context, ai_client=ai_client)
                             runner.run_persona_plan(plan)
                         else:

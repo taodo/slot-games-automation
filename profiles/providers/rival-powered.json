@@ -1,0 +1,54 @@
+{
+  "provider": "rival-powered",
+  "host_button": "Play for free",
+  "fullscreen_button": "Fullscreen",
+  "extra_api_hosts": [
+    "www.casinocontroller.com",
+    "casinocontroller.com"
+  ],
+  "endpoints": {
+    "load": "/server/SessionService.php",
+    "spin": "/server/SlotsService.php"
+  },
+  "protocol": {
+    "provider": "rival-powered",
+    "currency": "USD",
+    "precision": 2,
+    "demo_constant_ids_allowed": true,
+    "operations": [
+      {
+        "operation": "load_game",
+        "method": "POST",
+        "path_suffix": "/server/SessionService.php"
+      },
+      {
+        "operation": "free_spin",
+        "method": "POST",
+        "path_suffix": "/server/SlotsService.php",
+        "response_equals": {
+          "freespin": true
+        }
+      },
+      {
+        "operation": "spin_init",
+        "method": "POST",
+        "path_suffix": "/server/SlotsService.php"
+      }
+    ],
+    "field_map": {
+      "round_id": "tid",
+      "tx_id": "tid",
+      "balance_before": "balance_before",
+      "balance_after": "balance",
+      "total_bet": "bet",
+      "ticket_bet": "bet",
+      "total_win": "win",
+      "is_free_round": "freespin"
+    }
+  },
+  "capabilities": {
+    "auto_spin": true,
+    "free_spins": true,
+    "space_spin": true
+  }
+}

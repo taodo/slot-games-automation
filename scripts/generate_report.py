@@ -923,7 +923,123 @@ function openLightbox(src) {{
 </html>'''
 
 
-def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_returncode=0):
+RUN_HISTORY_PATH = ROOT / 'memory/run_history.jsonl'
+
+
+def append_run_history(game_entries, history_path=None):
+    """Append latest per-game snapshots to memory/run_history.jsonl (deduplicated by game + run_dir)."""
+    hpath = Path(history_path) if history_path else RUN_HISTORY_PATH
+    hpath.parent.mkdir(parents=True, exist_ok=True)
+    existing_keys = set()
+    if hpath.exists():
+        for line in hpath.read_text(encoding='utf-8').splitlines():
+            if not line.strip():
+                continue
+            try:
+                rec = json.loads(line)
+                existing_keys.add((rec.get('game'), rec.get('run_name')))
+            except Exception:
+                continue
+
+    new_lines = []
+    for entry in game_entries or []:
+        c = entry.get('ctx') or {}
+        rdir = Path(entry.get('run_dir') or '')
+        game = str(entry.get('game_slug') or c.get('game') or 'unknown')
+        run_name = rdir.name or str(c.get('timestamp') or '')
+        if (game, run_name) in existing_keys:
+            continue
+        p_cnt = len(c.get('pass_checks') or [])
+        f_cnt = len(c.get('fail_checks') or [])
+        b_cnt = len(c.get('blocked_checks') or [])
+        denom = p_cnt + f_cnt
+        pass_rate = round((p_cnt / denom) * 100.0, 1) if denom > 0 else 100.0
+        perf = c.get('perf') or {}
+        rec = {
+            'timestamp': c.get('timestamp') or datetime.now(timezone.utc).isoformat(),
+            'game': game,
+            'provider': c.get('provider') or 'unknown',
+            'run_name': run_name,
+            'pass': p_cnt,
+            'fail': f_cnt,
+            'blocked': b_cnt,
+            'pass_rate': pass_rate,
+            'avg_settle_ms': perf.get('avg_settle_ms') if perf.get('avg_settle_ms') is not None else perf.get('spin_settle_avg_ms'),
+            'heap_delta_mb': perf.get('heap_delta_mb'),
+            'passed_ids': sorted({chk.get('id') for chk in (c.get('pass_checks') or []) if chk.get('id')}),
+            'failed_ids': sorted({chk.get('id') for chk in (c.get('fail_checks') or []) if chk.get('id')}),
+        }
+        new_lines.append(json.dumps(rec))
+        existing_keys.add((game, run_name))
+
+    if new_lines:
+        with hpath.open('a', encoding='utf-8') as fh:
+            for ln in new_lines:
+                fh.write(ln + '\n')
+    return len(new_lines)
+
+
+def compute_flakiness_and_trends(history_path=None, window=10):
+    """Compute per-game pass-rate trends and detect FLAKY checks that flipped PASS <-> FAIL."""
+    hpath = Path(history_path) if history_path else RUN_HISTORY_PATH
+    by_game = {}
+    if hpath.exists():
+        for line in hpath.read_text(encoding='utf-8').splitlines():
+            if not line.strip():
+                continue
+            try:
+                rec = json.loads(line)
+            except Exception:
+                continue
+            g = str(rec.get('game') or '')
+            if g:
+                by_game.setdefault(g, []).append(rec)
+
+    trends = {}
+    for g, recs in by_game.items():
+        recent = recs[-max(1, int(window)):]
+        seen_pass = set()
+        seen_fail = set()
+        for r in recent:
+            seen_pass.update(r.get('passed_ids') or [])
+            seen_fail.update(r.get('failed_ids') or [])
+        flaky = sorted(seen_pass & seen_fail)
+        rates = [float(r.get('pass_rate', 0.0)) for r in recent]
+        trends[g] = {
+            'runs_count': len(recent),
+            'pass_rates': rates,
+            'latest_rate': rates[-1] if rates else None,
+            'flaky_checks': flaky,
+            'avg_settle_series': [r.get('avg_settle_ms') for r in recent if r.get('avg_settle_ms') is not None],
+            'heap_delta_series': [r.get('heap_delta_mb') for r in recent if r.get('heap_delta_mb') is not None],
+        }
+    return trends
+
+
+def _render_sparkline_svg(values, width=110, height=24):
+    """Render an offline inline SVG sparkline for pass-rate percentages (0..100)."""
+    if not values:
+        return '<span class="muted">—</span>'
+    if len(values) == 1:
+        y = height - int((max(0.0, min(100.0, values[0])) / 100.0) * (height - 4)) - 2
+        return (
+            f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" aria-label="Trend">'
+            f'<circle cx="{width // 2}" cy="{y}" r="3" fill="#38bdf8"/></svg>'
+        )
+    step = (width - 6) / max(1, len(values) - 1)
+    pts = []
+    for i, v in enumerate(values):
+        x = round(3 + i * step, 1)
+        y = round(height - 2 - (max(0.0, min(100.0, float(v))) / 100.0) * (height - 4), 1)
+        pts.append(f'{x},{y}')
+    color = '#4ade80' if values[-1] >= values[0] else '#f87171'
+    return (
+        f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" aria-label="Pass-rate trend">'
+        f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{" ".join(pts)}"/></svg>'
+    )
+
+
+def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_returncode=0, trends=None):
     """Render a multi-game executive QA & Performance Showcase HTML aggregating latest runs across all games."""
     def esc(v):
         return html.escape(str(v))
@@ -966,8 +1082,14 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
     all_blocked_rows = []
     game_detail_cards = []
 
+    trends = trends or {}
+    trend_rows = []
     for idx, entry in enumerate(game_entries):
         c = entry['ctx']
+        g_slug = entry.get('game_slug') or c['game']
+        tinfo = trends.get(g_slug) or trends.get(c['game']) or {}
+        flaky_list = tinfo.get('flaky_checks') or []
+        flaky_badge = f' {badge(f"FLAKY ({len(flaky_list)})", "warning")}' if flaky_list else ''
         rel_report = entry.get('rel_report') or '#'
         perf = c['perf']
         avg_ms = perf.get('avg_settle_ms') if perf.get('avg_settle_ms') is not None else perf.get('spin_settle_avg_ms')
@@ -976,7 +1098,7 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
         heap_txt = f'{d_heap:+.2f} MB' if d_heap is not None else 'N/A'
         overview_rows.append(
             f'<tr>'
-            f'<td><a class="ev-link" href="#game-{idx}"><strong>{esc(c["game"])}</strong></a></td>'
+            f'<td><a class="ev-link" href="#game-{idx}"><strong>{esc(c["game"])}</strong></a>{flaky_badge}</td>'
             f'<td>{esc(c["provider"])}</td>'
             f'<td class="mono">{esc(c["timestamp"])}</td>'
             f'<td>{badge(c["readiness_label"], c["readiness_cls"])}</td>'
@@ -988,6 +1110,15 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
             f'<td class="mono">{esc(heap_txt)}</td>'
             f'<td><a class="btn-primary" href="{esc(rel_report)}">Open Report</a></td>'
             f'</tr>'
+        )
+        spark = _render_sparkline_svg(tinfo.get('pass_rates') or [])
+        flaky_txt = ', '.join(flaky_list) if flaky_list else 'None detected'
+        trend_rows.append(
+            f'<tr><td><strong>{esc(c["game"])}</strong></td>'
+            f'<td class="mono">{tinfo.get("runs_count", 1)}</td>'
+            f'<td>{spark}</td>'
+            f'<td class="mono">{tinfo.get("latest_rate", "—")}%</td>'
+            f'<td>{badge("FLAKY", "warning") + " " + esc(flaky_txt) if flaky_list else badge("STABLE", "pass")}</td></tr>'
         )
 
         for chk in c['fail_checks']:
@@ -1053,6 +1184,7 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
     fail_tbody = ''.join(all_fail_rows) or '<tr><td colspan="6" class="muted empty-row">Zero failures across all games.</td></tr>'
     blocked_tbody = ''.join(all_blocked_rows) or '<tr><td colspan="6" class="muted empty-row">No blocked or inconclusive checks across all games.</td></tr>'
     overview_tbody = ''.join(overview_rows) or '<tr><td colspan="9" class="muted empty-row">No game runs found.</td></tr>'
+    trend_tbody = ''.join(trend_rows) or '<tr><td colspan="5" class="muted empty-row">No historical runs recorded yet.</td></tr>'
 
     return f'''<!doctype html>
 <html lang="en" data-theme="dark">
@@ -1193,6 +1325,17 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
     <table>
       <thead><tr><th>Game</th><th>Test ID / Case</th><th>Category</th><th>Status</th><th>Details / Explanation</th><th>Evidence</th></tr></thead>
       <tbody>{blocked_tbody}</tbody>
+    </table>
+  </section>
+
+  <section class="section" id="sec-trends" data-group="overview">
+    <div class="section-head">
+      <h2>4. Historical Trends &amp; Flakiness Watch</h2>
+      <span class="meta">Pass-rate sparklines &amp; checks that flipped PASS &harr; FAIL across recent runs (memory/run_history.jsonl)</span>
+    </div>
+    <table>
+      <thead><tr><th>Game</th><th>Recorded Runs</th><th>Pass-Rate Trend</th><th>Latest Rate</th><th>Stability / Flaky Checks</th></tr></thead>
+      <tbody>{trend_tbody}</tbody>
     </table>
   </section>
 
@@ -1586,7 +1729,9 @@ def build_report(run_dir=None):
     (ROOT / 'SHOWCASE_REPORT.md').write_text(md_text, encoding='utf-8')
 
     if game_entries:
-        html_body = render_showcase_html(game_entries, generated_at, unit_passed=unit_passed, unit_returncode=unit_proc.returncode)
+        append_run_history(game_entries)
+        trends = compute_flakiness_and_trends()
+        html_body = render_showcase_html(game_entries, generated_at, unit_passed=unit_passed, unit_returncode=unit_proc.returncode, trends=trends)
     else:
         showcase_summary = {
             'game': 'Multi-Game Slot QA Showcase',
