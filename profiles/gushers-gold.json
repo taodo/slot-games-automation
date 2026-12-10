@@ -5,7 +5,10 @@
   "host_button": "Play for free",
   "fullscreen_button": "Fullscreen",
   "iframe_host": "www.casinocontroller.com",
-  "extra_api_hosts": [],
+  "extra_api_hosts": [
+    "www.casinocontroller.com",
+    "casinocontroller.com"
+  ],
   "endpoints": {
     "spin": "/rival/engine/Slots/SlotsService.php",
     "load": "/rival/engine/Session/SessionService.php"
@@ -16,8 +19,8 @@
       "ry": 0.8284
     },
     "spin": {
-      "rx": 0.9375,
-      "ry": 0.5401
+      "rx": 0.9344,
+      "ry": 0.5472
     },
     "bet_plus": null,
     "bet_minus": null,
@@ -47,7 +50,55 @@
     "skip": {
       "rx": 0.5,
       "ry": 0.83
-    }
+    },
+    "menu": {
+      "rx": 0.16,
+      "ry": 0.91
+    },
+    "bet_modal_close": {
+      "rx": 0.915,
+      "ry": 0.225
+    },
+    "menu_tabs": {
+      "settings": {
+        "rx": 0.5,
+        "ry": 0.28
+      },
+      "history": {
+        "rx": 0.68,
+        "ry": 0.28
+      },
+      "help": {
+        "rx": 0.85,
+        "ry": 0.28
+      }
+    },
+    "bonus_picks": [
+      {
+        "rx": 0.165,
+        "ry": 0.49
+      },
+      {
+        "rx": 0.28,
+        "ry": 0.4
+      },
+      {
+        "rx": 0.48,
+        "ry": 0.4
+      },
+      {
+        "rx": 0.7,
+        "ry": 0.56
+      },
+      {
+        "rx": 0.29,
+        "ry": 0.7
+      },
+      {
+        "rx": 0.41,
+        "ry": 0.7
+      }
+    ]
   },
   "use_space_spin": true,
   "reconcile": null,
@@ -93,15 +144,23 @@
       "total_win": "win",
       "err_code": "error",
       "free_spins_left": "freespins_won",
-      "matrix": "payouts.[dynamic key].standard_payouts.symbols"
+      "matrix": "payouts.[dynamic key].standard_payouts.symbols",
+      "balance_before": "balance_before",
+      "ticket_bet": "bet",
+      "is_free_round": "freespin"
     },
-    "demo_constant_ids_allowed": true
+    "demo_constant_ids_allowed": true,
+    "provider": "rival-powered",
+    "currency": "USD"
   },
   "capabilities": {
     "auto_spin": true,
-    "buy_feature": false
+    "buy_feature": false,
+    "free_spins": true,
+    "space_spin": true
   },
   "timing": {
     "settle_frames": 180
-  }
+  },
+  "provider": "rival-powered"
 }

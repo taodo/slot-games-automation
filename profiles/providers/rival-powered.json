@@ -50,5 +50,28 @@
     "auto_spin": true,
     "free_spins": true,
     "space_spin": true
+  },
+  "coords": {
+    "menu": {
+      "rx": 0.16,
+      "ry": 0.91
+    },
+    "bet_modal_close": {
+      "rx": 0.915,
+      "ry": 0.225
+    },
+    "menu_tabs": {
+      "settings": { "rx": 0.50, "ry": 0.28 },
+      "history": { "rx": 0.68, "ry": 0.28 },
+      "help": { "rx": 0.85, "ry": 0.28 }
+    },
+    "bonus_picks": [
+      { "rx": 0.165, "ry": 0.49 },
+      { "rx": 0.28, "ry": 0.40 },
+      { "rx": 0.48, "ry": 0.40 },
+      { "rx": 0.70, "ry": 0.56 },
+      { "rx": 0.29, "ry": 0.70 },
+      { "rx": 0.41, "ry": 0.70 }
+    ]
   }
 }

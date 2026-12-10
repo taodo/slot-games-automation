@@ -7,12 +7,6 @@
       "url": "https://www.gambl.com/games/pariplay/fur-balls",
       "profile": "profiles/fur-balls.json"
     },
-    "sakura-neko": {
-      "name": "Sakura Neko",
-      "provider": "naga-games",
-      "url": "https://www.gambl.com/games/naga-games/sakura-neko",
-      "profile": "profiles/sakura-neko.json"
-    },
     "gushers-gold": {
       "name": "Gusher Gold",
       "provider": "rival-powered",

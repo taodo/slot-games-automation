@@ -318,7 +318,7 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
         results['FIN-006'] = {'status': 'BLOCKED', 'detail': f'Only {len(round_ids)}/{len(rounds)} rounds have round_id'}
 
     # FIN-007: Currency consistency
-    currencies = {r['currency'] for r in rounds if r.get('currency')}
+    currencies = {r['currency'] for r in rounds if isinstance(r.get('currency'), str) and r.get('currency')}
     if currencies:
         ok = len(currencies) == 1 and (not expected_currency or expected_currency in currencies)
         results['FIN-007'] = {'status': 'PASS' if ok else 'FAIL', 'detail': f'currencies={sorted(currencies)}'}

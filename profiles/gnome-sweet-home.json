@@ -5,7 +5,10 @@
   "host_button": "Play for free",
   "fullscreen_button": "Fullscreen",
   "iframe_host": "www.casinocontroller.com",
-  "extra_api_hosts": [],
+  "extra_api_hosts": [
+    "www.casinocontroller.com",
+    "casinocontroller.com"
+  ],
   "endpoints": {
     "spin": "/rival/engine/Slots/SlotsService.php",
     "load": "/rival/engine/Session/SessionService.php"
@@ -16,8 +19,8 @@
       "ry": 0.86
     },
     "spin": {
-      "rx": 0.9344,
-      "ry": 0.5472
+      "rx": 0.935,
+      "ry": 0.547
     },
     "autoplay": {
       "rx": 0.9344,
@@ -28,11 +31,59 @@
       "ry": 0.86
     },
     "bet_button": {
-      "rx": 0.6972,
-      "ry": 0.9178
+      "rx": 0.6976,
+      "ry": 0.9198
     },
     "bet_plus": null,
-    "bet_minus": null
+    "bet_minus": null,
+    "menu": {
+      "rx": 0.16,
+      "ry": 0.91
+    },
+    "bet_modal_close": {
+      "rx": 0.915,
+      "ry": 0.225
+    },
+    "menu_tabs": {
+      "settings": {
+        "rx": 0.5,
+        "ry": 0.28
+      },
+      "history": {
+        "rx": 0.68,
+        "ry": 0.28
+      },
+      "help": {
+        "rx": 0.85,
+        "ry": 0.28
+      }
+    },
+    "bonus_picks": [
+      {
+        "rx": 0.165,
+        "ry": 0.49
+      },
+      {
+        "rx": 0.28,
+        "ry": 0.4
+      },
+      {
+        "rx": 0.48,
+        "ry": 0.4
+      },
+      {
+        "rx": 0.7,
+        "ry": 0.56
+      },
+      {
+        "rx": 0.29,
+        "ry": 0.7
+      },
+      {
+        "rx": 0.41,
+        "ry": 0.7
+      }
+    ]
   },
   "use_space_spin": true,
   "reconcile": null,
@@ -63,14 +114,46 @@
       "balance_after": "balance",
       "total_bet": "actionCost",
       "total_win": "win",
-      "err_code": "error"
-    }
+      "err_code": "error",
+      "round_id": "tid",
+      "tx_id": "tid",
+      "balance_before": "balance_before",
+      "ticket_bet": "bet",
+      "is_free_round": "freespin"
+    },
+    "provider": "rival-powered",
+    "currency": "USD",
+    "precision": 2,
+    "demo_constant_ids_allowed": true,
+    "operations": [
+      {
+        "operation": "load_game",
+        "method": "POST",
+        "path_suffix": "/server/SessionService.php"
+      },
+      {
+        "operation": "free_spin",
+        "method": "POST",
+        "path_suffix": "/server/SlotsService.php",
+        "response_equals": {
+          "freespin": true
+        }
+      },
+      {
+        "operation": "spin_init",
+        "method": "POST",
+        "path_suffix": "/server/SlotsService.php"
+      }
+    ]
   },
   "capabilities": {
     "auto_spin": true,
-    "buy_feature": false
+    "buy_feature": false,
+    "free_spins": true,
+    "space_spin": true
   },
   "timing": {
-    "settle_frames": 180
-  }
+    "settle_frames": 270
+  },
+  "provider": "rival-powered"
 }

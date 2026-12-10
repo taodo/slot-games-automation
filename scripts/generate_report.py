@@ -1653,12 +1653,8 @@ def build_report(run_dir=None):
         (rpath / 'report.html').write_text(html_text, encoding='utf-8')
         return True, analysis
 
-    fur_dir = ROOT / 'evidence/network/auto-runs/fur-balls/20261202T022322859503Z'
-    fur_profile = load_profile(str(ROOT / 'profiles/fur-balls.json'), None)
-    fur_analysis = analyze_run_directory(fur_dir, fur_profile) if fur_dir.exists() else None
-
-    sakura_rec_path = ROOT / 'evidence/network/passive-api/reconciliation.json'
-    sakura_rec = json.loads(sakura_rec_path.read_text(encoding='utf-8')) if sakura_rec_path.exists() else None
+    auto_runs = ROOT / 'evidence/network/auto-runs'
+    latest_analysis = None
 
     unit_proc = subprocess.run(
         [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-v'],
@@ -1676,8 +1672,6 @@ def build_report(run_dir=None):
         '',
         '| Scope | Mode | Status | Summary |',
         '|---|---|---|---|',
-        "| Fur Balls baseline (`20261202T022322859503Z`) | `LIVE` | `PASS` (L1) / `BLOCKED` (L2 numeric/L3 math) | 1 `loadgame`, 3 `PlaceBet` spins (`normal-spin-1`, `normal-spin-2`, `rapid-double-click`), UI balance `$2,000.00 -> $1,998.50` observed in screenshots. |",
-        f"| Sakura Neko passive API captures | `LIVE` | `PASS` | {sakura_rec['summary']['responses']} spin responses, {sakura_rec['summary']['tumble_states']} tumble states, 0 discrepancies (`validate_passive_rounds.py`). |" if sakura_rec else '| Sakura Neko passive API captures | `LIVE` | `NOT_OBSERVED` | No passive capture found. |',
         f"| Deterministic framework & math unit tests | `SYNTHETIC` | `{'PASS' if unit_passed else 'FAIL'}` | `python -m unittest discover -s tests -v` (exit code {unit_proc.returncode}). |",
         '| Recovery & Edge-Case Suite (`REC-001`, `NET-001`, `BOUNDARY-001`, `NEG-004..011`) | `LIVE` / `MOCKED` | `PASS` (unit/mock) | Mid-round F5 reload, 3s offline/reconnect, Slow-3G rapid double-submit idempotency, and tab backgrounding checks implemented. |',
         '',
@@ -1686,7 +1680,6 @@ def build_report(run_dir=None):
     ]
     # Collect the latest auto-run directory for every game under evidence/network/auto-runs/
     game_entries = []
-    auto_runs = ROOT / 'evidence/network/auto-runs'
     if auto_runs.exists():
         latest_per_game = []
         for gdir in sorted(p for p in auto_runs.iterdir() if p.is_dir()):
@@ -1697,7 +1690,7 @@ def build_report(run_dir=None):
         for game_slug, rpath in latest_per_game:
             summary = json.loads((rpath / 'summary.json').read_text(encoding='utf-8'))
             discovery = json.loads((rpath / 'discovery.json').read_text(encoding='utf-8')) if (rpath / 'discovery.json').exists() else {}
-            analysis = json.loads((rpath / 'normalized_analysis.json').read_text(encoding='utf-8')) if (rpath / 'normalized_analysis.json').exists() else (fur_analysis or {})
+            analysis = json.loads((rpath / 'normalized_analysis.json').read_text(encoding='utf-8')) if (rpath / 'normalized_analysis.json').exists() else (latest_analysis or {})
             ev_prefix = f'../network/auto-runs/{game_slug}/{rpath.name}/'
             ctx = _extract_dashboard_context(summary, analysis, discovery=discovery, run_dir=rpath, evidence_prefix=ev_prefix)
             game_entries.append({
@@ -1735,7 +1728,7 @@ def build_report(run_dir=None):
     else:
         showcase_summary = {
             'game': 'Multi-Game Slot QA Showcase',
-            'url': 'https://www.gambl.com/',
+            'url': '',
             'status': 'completed' if unit_passed else 'error',
             'scenarios': [
                 {'id': 'UNIT-REGRESSION', 'mode': 'SYNTHETIC', 'status': 'PASS' if unit_passed else 'FAIL', 'detail': f'unittest suite exit code {unit_proc.returncode}'},
@@ -1745,7 +1738,7 @@ def build_report(run_dir=None):
             'errors': [],
             'performance': {},
         }
-        html_body = render_dashboard_html(showcase_summary, fur_analysis or {}, meta={'timestamp': generated_at, 'provider': 'multi-provider'})
+        html_body = render_dashboard_html(showcase_summary, {}, meta={'timestamp': generated_at, 'provider': 'multi-provider'})
 
     reports_dir = ROOT / 'evidence/reports'
     reports_dir.mkdir(parents=True, exist_ok=True)
@@ -1760,7 +1753,7 @@ def build_report(run_dir=None):
             (reports_dir / f'persona_run_report_{gdir.name}.html').write_text(comp_html, encoding='utf-8')
             if idx == 0:
                 (reports_dir / 'persona_run_report.html').write_text(comp_html, encoding='utf-8')
-    return unit_passed, fur_analysis
+    return unit_passed, latest_analysis
 
 
 if __name__ == '__main__':

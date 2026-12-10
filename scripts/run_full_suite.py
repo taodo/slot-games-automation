@@ -12,16 +12,22 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 
 from ai_provider import resolve_ai_client
+from env_loader import load_dotenv
 from hermes_harness import learn_from_run
 
 
-def resolve_target_games(game='fur-balls', all_games=False, game_provider=None, config_path=None):
+def resolve_target_games(game=None, all_games=False, game_provider=None, config_path=None):
     """Resolve list of game IDs from --all-games, --game-provider, or --game."""
-    if not all_games and not game_provider:
-        return [game]
     cfg_file = Path(config_path) if config_path else (ROOT / 'profiles/games_config.json')
     cfg = json.loads(cfg_file.read_text(encoding='utf-8')) if cfg_file.exists() else {}
     games = cfg.get('games') or {}
+    if not all_games and not game_provider:
+        if game:
+            return [game]
+        default_id = cfg.get('default_game') or next(iter(games), None)
+        if not default_id:
+            raise ValueError(f'No default_game or games registered in {cfg_file}')
+        return [default_id]
     if all_games:
         if not games:
             raise ValueError(f'No games registered in {cfg_file}')
@@ -42,10 +48,11 @@ def run_step(label, cmd, env=None):
 
 
 def main():
+    load_dotenv()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--game', default='fur-balls', help='Game ID from profiles/games_config.json (default: fur-balls).')
+    parser.add_argument('--game', default=None, help='Game ID from profiles/games_config.json (defaults to default_game in games_config.json).')
     parser.add_argument('--all-games', action='store_true', help='Run all games registered in profiles/games_config.json.')
-    parser.add_argument('--game-provider', help='Run all games in games_config.json matching provider(s), e.g. gaming1 or pariplay,naga-games.')
+    parser.add_argument('--game-provider', help='Run all games in games_config.json matching provider(s) from games_config.json.')
     parser.add_argument('--game-config', help='Optional path to a custom games_config.json file.')
     parser.add_argument('--bonus-max-spins', type=int, default=50, help='Max spins for bonus hunt.')
     parser.add_argument('--runs', '--run', dest='runs', type=int, default=1, help='Number of consecutive live runs per game (e.g. --runs=10).')
@@ -118,17 +125,21 @@ def main():
             print(f'\n=== Running {len(jobs)} job(s) with {min(threads, len(jobs))} concurrent worker(s) ===')
             with ThreadPoolExecutor(max_workers=min(threads, len(jobs))) as pool:
                 future_map = {
-                    pool.submit(subprocess.run, cmd, cwd=ROOT, env=child_env): (gid, ridx, lbl)
+                    pool.submit(subprocess.run, cmd, cwd=ROOT, env=child_env, timeout=1800): (gid, ridx, lbl)
                     for gid, ridx, lbl, cmd in jobs
                 }
                 for fut in as_completed(future_map):
                     gid, ridx, lbl = future_map[fut]
-                    proc = fut.result()
-                    if proc.returncode != 0:
+                    try:
+                        proc = fut.result()
+                        if proc.returncode != 0:
+                            failures += 1
+                            print(f'WARNING: {gid} run {ridx}/{total_runs} exited with code {proc.returncode}')
+                        else:
+                            print(f'DONE: {lbl}')
+                    except subprocess.TimeoutExpired:
                         failures += 1
-                        print(f'WARNING: {gid} run {ridx}/{total_runs} exited with code {proc.returncode}')
-                    else:
-                        print(f'DONE: {lbl}')
+                        print(f'WARNING: {gid} run {ridx}/{total_runs} timed out after 1800s; continuing...')
         else:
             for gid, ridx, label, live_cmd in jobs:
                 if not batch_mode:
@@ -154,6 +165,12 @@ def main():
                     print(f"Hermes learned {len(res['learned_fields'])} fields -> {res['hermes_report']}")
 
     run_step('3. Showcase Report Generation', [sys.executable, 'scripts/generate_report.py'], env=child_env)
+    if os.environ.get('QA_ALERT_WEBHOOK_URL') or (os.environ.get('SLACK_BOT_TOKEN') and os.environ.get('SLACK_CHANNEL_ID')):
+        print('\n=== 4. Slack / Webhook QA Summary ===')
+        subprocess.run([sys.executable, 'scripts/notify_qa_alerts.py', '--always'], cwd=ROOT, env=child_env)
+    if os.environ.get('QA_ALERT_WEBHOOK_URL'):
+        print('\n=== 4. Slack / Webhook QA Summary ===')
+        subprocess.run([sys.executable, 'scripts/notify_qa_alerts.py', '--always'], cwd=ROOT, env=child_env)
     print('\nAll suite steps completed.')
 
 

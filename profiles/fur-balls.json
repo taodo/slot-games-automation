@@ -62,7 +62,7 @@
     "start": null,
     "spin": {
       "rx": 0.84,
-      "ry": 0.93
+      "ry": 0.913
     },
     "autoplay": {
       "rx": 0.735,
@@ -73,12 +73,12 @@
       "ry": 0.7107
     },
     "bet_minus": {
-      "rx": 0.588,
-      "ry": 0.94
+      "rx": 0.589,
+      "ry": 0.936
     },
     "bet_plus": {
-      "rx": 0.69,
-      "ry": 0.94
+      "rx": 0.6903,
+      "ry": 0.936
     },
     "help": {
       "rx": 0.104,
@@ -133,7 +133,8 @@
     "buy_feature": null,
     "buy_confirm": null,
     "disconnect_ok": null,
-    "autospin_stop": null
+    "autospin_stop": null,
+    "bet_button": null
   },
   "use_space_spin": true,
   "hud_regions": {
@@ -242,6 +243,7 @@
     }
   },
   "timing": {
-    "settle_frames": 180
-  }
+    "settle_frames": 270
+  },
+  "provider": "pariplay"
 }

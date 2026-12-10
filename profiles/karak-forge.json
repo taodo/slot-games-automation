@@ -14,15 +14,15 @@
     },
     "spin": {
       "rx": 0.496,
-      "ry": 0.9005
+      "ry": 0.901
     },
     "bet_plus": {
       "rx": 0.364,
-      "ry": 0.9005
+      "ry": 0.898
     },
     "bet_minus": {
       "rx": 0.237,
-      "ry": 0.9005
+      "ry": 0.898
     },
     "autoplay": {
       "rx": 0.4236,
@@ -59,9 +59,26 @@
     "sound_no": {
       "rx": 0.5754,
       "ry": 0.6427
-    }
+    },
+    "menu": {
+      "rx": 0.9228,
+      "ry": 0.9827
+    },
+    "bet_button": null
   },
   "use_space_spin": true,
+  "startup_clicks": [
+    {
+      "rx": 0.4247,
+      "ry": 0.6427,
+      "label": "sound_yes"
+    },
+    {
+      "rx": 0.4961,
+      "ry": 0.8975,
+      "label": "skip_intro"
+    }
+  ],
   "reconcile": null,
   "hud_regions": {
     "balance": {
@@ -99,10 +116,15 @@
       "balance_after": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentGameCredits.InnerList.SingleRetribution.Value",
       "total_bet": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentStake.InnerList.SingleRetribution.Value",
       "total_win": "MasterGameResponse.SubResponse.SlotGameResponse.Data.GameData.SlotGameData.CurrentRoundWinnings.InnerList.SingleRetribution.Value"
-    }
+    },
+    "provider": "gaming1"
   },
-  "capabilities": {},
+  "capabilities": {
+    "auto_spin": true,
+    "space_spin": true
+  },
   "timing": {
     "settle_frames": 270
-  }
+  },
+  "provider": "gaming1"
 }

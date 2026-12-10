@@ -11,6 +11,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from env_loader import load_dotenv
+
 
 def _extract_json(text):
     """Parse JSON object from model output, stripping optional markdown fences or prose."""
@@ -188,6 +190,7 @@ def resolve_ai_client(api_key_flag='NO', provider_hint='auto', model=None, valid
     """Resolve an AIProviderClient when api_key_flag == 'YES', else return None."""
     if str(api_key_flag).strip().upper() != 'YES':
         return None
+    load_dotenv()
 
     hint = (provider_hint or 'auto').strip().lower()
     if hint in ('auto', 'openai') and os.environ.get('OPENAI_API_KEY'):

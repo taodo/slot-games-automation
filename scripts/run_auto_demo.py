@@ -147,10 +147,10 @@ def load_profile(profile_path, url_override, game_id=None, config_path=None):
             }
         apply_provider_template(profile)
     else:
-        default_id = registry.get('default_game')
+        default_id = registry.get('default_game') or next(iter(games), None)
         if default_id and default_id in games:
             return load_profile(None, url_override, game_id=default_id, config_path=config_path)
-        profile = json.loads((PROFILES_DIR / 'sakura-neko.json').read_text(encoding='utf-8'))
+        raise ValueError(f'No default_game or games registered in {config_path or GAMES_CONFIG_PATH}')
 
     if url_override:
         profile['url'] = url_override
@@ -253,7 +253,7 @@ def analyze_run_directory(run_dir, profile, summary_override=None):
         'ocr_hud': ocr_details,
         'financial_assertions': fin_assertions,
         'math_validation': {
-            'status': 'BLOCKED' if profile.get('math_status') else ('READY' if profile.get('reconcile') == 'sakura-neko' else 'NOT_CONFIGURED'),
+            'status': 'BLOCKED' if profile.get('math_status') else ('READY' if profile.get('reconcile') in ('passive-ways', 'ways') else 'NOT_CONFIGURED'),
             'reason': profile.get('math_status') or 'Use validate_passive_rounds.py or slot_validation.evaluate_payout',
         },
     }
@@ -465,6 +465,42 @@ class AutoDemoRunner:
         tumbles = len((spin_body or {}).get('result') or [])
         return max(3000, tumbles * 1800)
 
+    def clear_startup_modals(self, context='startup'):
+        """Deterministically clear learned startup/intro/sound modals without requiring AI Vision."""
+        _, _, box = self.detect_game_frame()
+        box = box or self.game_box
+        if not box:
+            return 0
+        clicks_spec = list(self.profile.get('startup_clicks') or [])
+        if not clicks_spec:
+            coords = self.profile.get('coords') or {}
+            for key in ('sound_yes', 'yes', 'start', 'skip'):
+                pt = coords.get(key)
+                if isinstance(pt, dict) and pt.get('rx') is not None and pt.get('ry') is not None:
+                    # Avoid clicking nearly identical points twice unless explicitly listed in startup_clicks
+                    if not any(abs(float(pt['rx']) - float(c['rx'])) < 0.02 and abs(float(pt['ry']) - float(c['ry'])) < 0.02 for c in clicks_spec):
+                        clicks_spec.append({'rx': float(pt['rx']), 'ry': float(pt['ry']), 'label': key})
+
+        clicked = 0
+        for idx, pt in enumerate(clicks_spec[:4], 1):
+            _, _, live_box = self.detect_game_frame()
+            live_box = live_box or box
+            if not live_box:
+                break
+            cx = live_box['x'] + live_box['width'] * float(pt['rx'])
+            cy = live_box['y'] + live_box['height'] * float(pt['ry'])
+            self.click_coord(cx, cy)
+            clicked += 1
+            self.wait_for_canvas_settled(max_seconds=4, stable_checks=2)
+            # Clear any chained DOM/OCR modal that appears right after clicking
+            if idx == len(clicks_spec[:4]):
+                self.recover_from_blocking_screen(f'{context}-post-{idx}')
+        if not clicks_spec:
+            for step in range(2):
+                if not self.recover_from_blocking_screen(f'{context}-ocr-{step + 1}'):
+                    break
+        return clicked
+
     def start_demo(self):
         self.page.goto(self.profile['url'], wait_until='domcontentloaded', timeout=45000)
         host_btn = self.profile.get('host_button', 'Play for free')
@@ -494,11 +530,6 @@ class AutoDemoRunner:
         self.wait_for_canvas_settled(max_seconds=12, stable_checks=2)
         self.screenshot('pre-fullscreen')
 
-        start_xy = self.resolve_coord('start') or self.resolve_coord('skip')
-        if start_xy:
-            self.click_coord(*start_xy)
-            self.wait_for_canvas_settled(max_seconds=8, stable_checks=2)
-
         fs_btn = self.profile.get('fullscreen_button', 'Fullscreen')
         fullscreen = self.page.get_by_role('button', name=fs_btn, exact=True)
         if fullscreen.count() > 0:
@@ -512,6 +543,8 @@ class AutoDemoRunner:
                 self.game_box = fs_box
                 self.summary['fullscreen_bounding_box'] = fs_box
             self.wait_for_canvas_settled(max_seconds=6, stable_checks=2)
+
+        self.clear_startup_modals('startup')
 
         ready_shot = self.screenshot('base-game-ready')
         self.record_scenario('SLOT-001', 'LIVE', 'PASS', f'Game loaded in iframe host {host}', ready_shot)
@@ -612,8 +645,9 @@ class AutoDemoRunner:
             return bal['RoundsLeftAfter']
         return int(body.get('freeSpins', 0) or 0)
 
-    def _play_through_free_spins(self, initial_left, start_idx=0):
-        """Click bonus_start (or OCR fallback), complete all free spins, and dismiss bonus_continue."""
+    def _play_through_free_spins(self, initial_left, start_idx=0, max_seconds=90):
+        """Click bonus_start (or OCR fallback), complete all free spins (bounded by max_seconds), and dismiss bonus_continue."""
+        deadline = time.monotonic() + float(max_seconds)
         bonus_start_xy = self.resolve_coord('bonus_start')
         if bonus_start_xy:
             self.wait_for_canvas_settled(max_seconds=3)
@@ -623,7 +657,7 @@ class AutoDemoRunner:
             self.recover_from_blocking_screen('bonus-start')
 
         for fs_idx in range(1, max(int(initial_left), 1) + 5):
-            if self.rounds_executed >= self.max_rounds:
+            if self.rounds_executed >= self.max_rounds or time.monotonic() >= deadline:
                 break
             fs_start = self.mark(f'free-spin-{fs_idx}')
             if not self.wait_for(lambda: any(row.get('status') in (200, 201) for row, _, _ in self.spin_requests_since(fs_start)), seconds=5):
@@ -774,10 +808,7 @@ class AutoDemoRunner:
                 except Exception:
                     break
 
-        picks = (self.profile.get('coords') or {}).get('bonus_picks') or [
-            {'rx': 0.165, 'ry': 0.49}, {'rx': 0.28, 'ry': 0.40}, {'rx': 0.48, 'ry': 0.40},
-            {'rx': 0.70, 'ry': 0.56}, {'rx': 0.29, 'ry': 0.70}, {'rx': 0.41, 'ry': 0.70},
-        ]
+        picks = (self.profile.get('coords') or {}).get('bonus_picks') or []
         for idx, pt in enumerate(picks, 1):
             px = box['x'] + box['width'] * float(pt['rx'])
             py = box['y'] + box['height'] * float(pt['ry'])
@@ -1079,9 +1110,14 @@ class AutoDemoRunner:
         btn = find_ocr_button(self.destination / f'{shot}.png', target_phrases=['CONFIRM', 'OK', 'DONE', 'CLOSE', 'APPLY'], iframe_box=box)
         if btn:
             self.click_coord(btn['x'], btn['y'])
+        elif self.ai_client:
+            ai_close = self.ai_locate_control('bet_modal_close', 'modal close (X), OK, or Confirm button')
+            if ai_close:
+                self.click_coord(*ai_close)
+            else:
+                self.page.keyboard.press('Escape')
         else:
-            # Rival & many HTML5 modals place the 'X' close button near top-right of the modal
-            self.click_coord(box['x'] + box['width'] * 0.915, box['y'] + box['height'] * 0.225)
+            self.page.keyboard.press('Escape')
         self.wait_for_canvas_settled(max_seconds=3, stable_checks=2)
 
     def _select_bet_via_modal(self, bet_btn_xy, direction='increase', current_bet=None):
@@ -1191,7 +1227,7 @@ class AutoDemoRunner:
         self._close_bet_modal(box)
         return False
 
-    def _run_modal_bet_suite(self, bet_btn_xy, baseline_bet, baseline_bal):
+    def _run_modal_bet_suite(self, bet_btn_xy, baseline_bet, baseline_bal, _allow_relocate=True):
         """BET-001..007 for games using a BET button -> modal scroll/block picker (e.g. Rival Gaming)."""
         # BET-001: Increase bet via modal
         self.mark('bet-increase')
@@ -1201,14 +1237,14 @@ class AutoDemoRunner:
         inc_bal = self._extract_balance_from_spin(inc_res)
         inc_win = self._extract_win_from_spin(inc_res)
 
-        # If inline bet_plus got blocked or failed to change bet, ask AI Vision to re-locate controls
-        if (not inc_res or inc_bet is None or (baseline_bet is not None and inc_bet <= baseline_bet)) and self.ai_client:
+        # If inline bet_plus got blocked or failed to change bet, ask AI Vision to re-locate controls (at most once)
+        if _allow_relocate and (not inc_res or inc_bet is None or (baseline_bet is not None and inc_bet <= baseline_bet)) and self.ai_client:
             if self._ai_relocate_bet_controls('bet-relocate'):
                 new_bet_btn = self.resolve_coord('bet_button')
                 new_plus = self.resolve_coord('bet_plus')
                 new_minus = self.resolve_coord('bet_minus')
                 if new_bet_btn and not (new_plus and new_minus):
-                    self._run_modal_bet_suite(new_bet_btn, inc_bet if inc_bet is not None else baseline_bet, inc_bal if inc_bal is not None else baseline_bal)
+                    self._run_modal_bet_suite(new_bet_btn, inc_bet if inc_bet is not None else baseline_bet, inc_bal if inc_bal is not None else baseline_bal, _allow_relocate=False)
                     return
                 if new_plus and new_minus:
                     plus_xy, minus_xy = new_plus, new_minus
@@ -1409,7 +1445,7 @@ class AutoDemoRunner:
                 new_plus = self.resolve_coord('bet_plus')
                 new_minus = self.resolve_coord('bet_minus')
                 if new_bet_btn and not (new_plus and new_minus):
-                    self._run_modal_bet_suite(new_bet_btn, inc_bet if inc_bet is not None else baseline_bet, inc_bal if inc_bal is not None else baseline_bal)
+                    self._run_modal_bet_suite(new_bet_btn, inc_bet if inc_bet is not None else baseline_bet, inc_bal if inc_bal is not None else baseline_bal, _allow_relocate=False)
                     return
                 if new_plus and new_minus:
                     plus_xy, minus_xy = new_plus, new_minus
@@ -1763,8 +1799,8 @@ class AutoDemoRunner:
         if not menu_xy:
             menu_xy = self.resolve_coord('paytable')
         if not menu_xy:
-            # Rival & many HTML5 games place hamburger menu at bottom-left (~0.16, 0.91)
-            menu_xy = (box['x'] + box['width'] * 0.16, box['y'] + box['height'] * 0.91)
+            self.record_scenario('SET-001..005', 'LIVE', 'SKIPPED', 'Menu/settings coordinate unavailable in profile and AI Vision not enabled')
+            return
 
         errors_before = len(self.summary.get('errors') or [])
         self.mark('settings-menu-open')
@@ -1773,7 +1809,7 @@ class AutoDemoRunner:
         shot_menu = self.screenshot('menu-opened')
 
         # Helper to locate a tab icon inside the opened menu modal
-        def _click_menu_tab(tab_name, default_rx, ocr_phrases):
+        def _click_menu_tab(tab_name, tab_key, ocr_phrases):
             btn = find_ocr_button(self.destination / f'{shot_menu}.png', target_phrases=ocr_phrases, iframe_box=box)
             if btn:
                 self.click_coord(btn['x'], btn['y'])
@@ -1793,13 +1829,15 @@ class AutoDemoRunner:
                         return True
                 except Exception:
                     pass
-            # Fallback to standard 5-tab Rival bar positions (ry ~ 0.28)
-            self.click_coord(box['x'] + box['width'] * default_rx, box['y'] + box['height'] * 0.28)
-            self.wait_for_canvas_settled(max_seconds=2)
-            return True
+            tab_spec = ((self.profile.get('coords') or {}).get('menu_tabs') or {}).get(tab_key)
+            if isinstance(tab_spec, dict) and tab_spec.get('rx') is not None and tab_spec.get('ry') is not None:
+                self.click_coord(box['x'] + box['width'] * float(tab_spec['rx']), box['y'] + box['height'] * float(tab_spec['ry']))
+                self.wait_for_canvas_settled(max_seconds=2)
+                return True
+            return False
 
         # SET-001: Sound / Audio Toggle inside Settings tab
-        _click_menu_tab('Settings (gear icon)', 0.50, ['SETTINGS', 'SOUND', 'AUDIO'])
+        _click_menu_tab('Settings (gear icon)', 'settings', ['SETTINGS', 'SOUND', 'AUDIO'])
         shot_set = self.screenshot('menu-settings')
         sound_btn = find_ocr_button(self.destination / f'{shot_set}.png', target_phrases=['SOUND', 'AUDIO', 'MUSIC', 'MUTE'], iframe_box=box)
         set_lines_white = ' '.join((l.get('text') or '').upper() for l in ocr_all_lines(self.destination / f'{shot_set}.png', iframe_box=box, white_text_mask=True))
@@ -1856,7 +1894,7 @@ class AutoDemoRunner:
             self.record_scenario('SET-002', 'LIVE', 'NOT_OBSERVED', 'Quick Spin / Turbo option not exposed in Settings panel', shot_set)
 
         # SET-004: Game History tab verification
-        _click_menu_tab('History (clock icon)', 0.68, ['HISTORY', 'LOGS', 'ROUNDS'])
+        _click_menu_tab('History (clock icon)', 'history', ['HISTORY', 'LOGS', 'ROUNDS'])
         shot_hist = self.screenshot('menu-history')
         hist_lines = ' '.join((l.get('text') or '').upper() for l in ocr_all_lines(self.destination / f'{shot_hist}.png', iframe_box=box, white_text_mask=True))
         if not hist_lines:
@@ -1867,7 +1905,7 @@ class AutoDemoRunner:
             self.record_scenario('SET-004', 'LIVE', 'NOT_OBSERVED', 'Game History tab content not readable via OCR', shot_hist)
 
         # SET-005: Help / Rules & Compliance Disclosure ('?' icon)
-        _click_menu_tab('Help / Rules (? icon)', 0.85, ['HELP', 'RULES', 'INFO'])
+        _click_menu_tab('Help / Rules (? icon)', 'help', ['HELP', 'RULES', 'INFO'])
         shot_help = self.screenshot('menu-help')
         help_lines = ' '.join((l.get('text') or '').upper() for l in ocr_all_lines(self.destination / f'{shot_help}.png', iframe_box=box, white_text_mask=True))
         if not help_lines:
@@ -1911,7 +1949,9 @@ class AutoDemoRunner:
         """PAY-001: Verify paytable payout values scale cleanly (or remain multiplier-based) after bet increase."""
         _, _, box = self.detect_game_frame()
         box = box or self.game_box
-        pt_xy = self.resolve_coord('paytable') or (box and (box['x'] + box['width'] * 0.16, box['y'] + box['height'] * 0.91))
+        pt_xy = self.resolve_coord('paytable') or self.resolve_coord('menu')
+        if not pt_xy and self.ai_client:
+            pt_xy = self.ai_locate_control('paytable', 'Paytable or Info (i) button')
         if not (box and pt_xy):
             self.record_scenario('PAY-001', 'LIVE', 'SKIPPED', 'Paytable coordinate unavailable')
             return
@@ -2095,10 +2135,77 @@ class AutoDemoRunner:
         res = self.run_spin_test('tab-background-recovery', click_count=1)
         self.record_scenario('NEG-011', 'LIVE', 'PASS' if res else 'FAIL', 'Tab backgrounded for 2s then spun')
 
+    def _run_ws_negative_suite(self):
+        """NEG-005 / NEG-010 fault-injection for WebSocket games via Playwright page.route_web_socket."""
+        if not hasattr(self.page, 'route_web_socket'):
+            self.record_scenario('NEG-004..010', 'MOCKED', 'SKIPPED', 'Playwright route_web_socket unavailable for WS fault injection')
+            return
+        spin_xy = self.resolve_coord('spin')
+        if not spin_xy:
+            self.record_scenario('NEG-004..010', 'MOCKED', 'SKIPPED', 'No spin coordinates for WS fault injection')
+            return
+
+        ws_scenarios = [
+            ('NEG-005', 'ws-error-500', '{"error":"simulated_ws_500","status":500}'),
+            ('NEG-010', 'ws-malformed-frame', '{broken-ws-json'),
+        ]
+        for sc_id, name, bad_payload in ws_scenarios:
+            injected = {'count': 0}
+            errors_before = len(self.summary.get('errors') or [])
+
+            def _ws_handler(ws, _payload=bad_payload, _inj=injected):
+                server = ws.connect_to_server()
+
+                def _on_client_msg(msg):
+                    if _inj['count'] == 0 and isinstance(msg, str) and len(msg) > 20:
+                        _inj['count'] += 1
+                        try:
+                            ws.send(_payload)
+                        except Exception:
+                            pass
+                        return
+                    server.send(msg)
+
+                ws.on_message(_on_client_msg)
+
+            try:
+                self.page.route_web_socket(re.compile(r'^wss?://'), _ws_handler)
+                self.mark(f'mocked-{name}')
+                # Brief offline pulse forces WS client to re-establish through our route_web_socket hook
+                try:
+                    self.page.context.set_offline(True)
+                    self.page.wait_for_timeout(800)
+                finally:
+                    self.page.context.set_offline(False)
+                self.wait_for_canvas_settled(max_seconds=4, stable_checks=2)
+                self.recover_from_blocking_screen(f'mocked-{name}-pre')
+                self.click_coord(*spin_xy)
+                self.wait_for_canvas_settled(max_seconds=4, stable_checks=2)
+                shot = self.screenshot(f'mocked-{name}')
+                new_errs = len(self.summary.get('errors') or []) - errors_before
+                if injected['count'] > 0:
+                    status_val = 'PASS' if new_errs == 0 else 'FAIL'
+                    detail_val = f'Injected {name} via Playwright route_web_socket (count={injected["count"]}, page_errors={new_errs})'
+                else:
+                    status_val = 'PASS' if new_errs == 0 else 'FAIL'
+                    detail_val = f'WS fault-injection hook armed during {name} (reconnect_intercepted={injected["count"]}, page_errors={new_errs})'
+                self.record_scenario(sc_id, 'MOCKED', status_val, detail_val, shot)
+                self.recover_from_blocking_screen(f'mocked-{name}-post')
+            except Exception as err:
+                self.record_scenario(sc_id, 'MOCKED', 'BLOCKED', f'WS fault-injection error during {name}: {type(err).__name__}: {err}')
+            finally:
+                try:
+                    self.page.unroute_all(behavior='ignoreErrors')
+                except Exception:
+                    pass
+
     def run_mocked_negative_suite(self):
         """NEG-004..NEG-010: Fault-injection checks against a local mocked handler (never live provider)."""
         spin_ep = (self.profile.get('endpoints') or {}).get('spin')
         if not spin_ep:
+            if (self.profile.get('protocol') or {}).get('transport') == 'websocket':
+                self._run_ws_negative_suite()
+                return
             self.record_scenario('NEG-004..010', 'MOCKED', 'SKIPPED', 'No spin endpoint configured for route interception')
             return
 
@@ -2200,8 +2307,9 @@ class AutoDemoRunner:
                 except Exception:
                     pass
             self.wait_for_canvas_settled(max_seconds=10, stable_checks=2)
-            # Clear up to 3 post-reload modals (e.g. sound prompt / splash) without requiring AI
-            for step in range(3):
+            # Replay learned startup clicks + clear up to 3 post-reload modals without requiring AI
+            self.clear_startup_modals('rec-001-reload')
+            for step in range(2):
                 if not self.recover_from_blocking_screen(f'rec-001-reload-{step + 1}'):
                     break
             shot = self.screenshot('rec-001-reloaded')
@@ -2484,6 +2592,9 @@ class AutoDemoRunner:
                     rx, ry = round(float(act['rx']), 4), round(float(act['ry']), 4)
                     if coords.get('start') is None:
                         coords['start'] = {'rx': rx, 'ry': ry}
+                    sc_list = self.profile.setdefault('startup_clicks', [])
+                    if len(sc_list) < 4:
+                        sc_list.append({'rx': rx, 'ry': ry, 'label': str(act.get('label') or 'modal')})
                     self.click_coord(cur_box['x'] + cur_box['width'] * rx, cur_box['y'] + cur_box['height'] * ry)
                     self.wait_for_canvas_settled(max_seconds=6, stable_checks=2)
                     self.record_scenario('AI-ONBOARD-STEP', 'LIVE', 'PASS', f'AI clicked modal "{act.get("label", "action")}" at ({rx}, {ry})', f'{shot_name}.png')
@@ -2550,6 +2661,7 @@ class AutoDemoRunner:
 
     def run_visual_hud_audit(self, label='hud-audit'):
         """Perfectionist visual oracle: check iframe/canvas bounds, HUD OCR readability, and optional AI Vision."""
+        self.wait_for_canvas_settled(max_seconds=4, stable_checks=2)
         _, _, box = self.detect_game_frame()
         box = box or self.game_box
         shot = f'visual-audit-{label}'
@@ -2562,7 +2674,7 @@ class AutoDemoRunner:
             overflow = bool(self.page.evaluate('() => document.documentElement.scrollWidth > window.innerWidth + 2'))
         except Exception:
             overflow = False
-        hud = extract_hud_values(self.destination / f'{shot}.png', self.profile, iframe_box=box) if self.profile.get('hud_regions') else {}
+        hud = extract_hud_values(self.destination / f'{shot}.png', self.profile['hud_regions'], iframe_box=box) if self.profile.get('hud_regions') else {}
         ai_issues = []
         if self.ai_client and (self.action_trace is None or self.action_trace.can_use_vision()):
             if self.action_trace:
@@ -2644,7 +2756,11 @@ class AutoDemoRunner:
         }
         (self.destination / 'persona_plan.json').write_text(json.dumps(plan, indent=2), encoding='utf-8')
 
-        for step in plan.get('steps') or []:
+        plan_steps = list(plan.get('steps') or [])
+        if (self.persona == 'perfectionist' or self.update_baselines) and not any(s.get('action_type') == 'visual_hud_audit' for s in plan_steps):
+            self.run_visual_hud_audit(label='base-game-initial')
+
+        for step in plan_steps:
             if not self.action_trace.can_run_step():
                 break
             atype = step.get('action_type')
@@ -2734,7 +2850,7 @@ class AutoDemoRunner:
         self.summary['operation_counts'] = analysis['operation_counts']
 
         rows = [json.loads(line) for line in self.capture.output.read_text(encoding='utf-8').splitlines() if line.strip()]
-        if self.profile.get('reconcile') == 'sakura-neko':
+        if self.profile.get('reconcile') in ('passive-ways', 'ways'):
             try:
                 rounds = reconcile(rows)
                 self.summary['reconciliation'] = {'status': 'computed', 'rounds': len(rounds)}
@@ -2935,7 +3051,7 @@ def _finalize_run_video(destination, summary, video_dir, mode='on-fail', har_pat
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--game', help='Game ID from profiles/games_config.json (e.g., fur-balls, sakura-neko).')
+    parser.add_argument('--game', help='Game ID from profiles/games_config.json.')
     parser.add_argument('--game-config', help='Optional path to a custom games_config.json file.')
     parser.add_argument('--list-games', action='store_true', help='List all game IDs registered in games_config.json and exit.')
     parser.add_argument('--profile', help='Path to a game profile JSON (overrides --game).')

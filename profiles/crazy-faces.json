@@ -15,7 +15,7 @@
       "ry": 0.868
     },
     "spin": {
-      "rx": 0.5,
+      "rx": 0.499,
       "ry": 0.892
     },
     "bet_plus": {
@@ -49,12 +49,22 @@
       "rx": 0.1008,
       "ry": 0.8822
     },
-    "bet_button": null
+    "bet_button": null,
+    "menu": {
+      "rx": 0.934,
+      "ry": 0.98
+    }
   },
   "use_space_spin": true,
   "reconcile": null,
   "protocol": {
-    "field_map": {},
+    "field_map": {
+      "round_id": "Response.txID",
+      "tx_id": "Response.txID",
+      "currency": "Response.currency",
+      "total_bet": "Response.Bet.coinValue",
+      "total_win": "Response.betwin"
+    },
     "transport": "websocket",
     "operations": [
       {
@@ -62,7 +72,9 @@
         "transport": "websocket",
         "response_has_key": "Response.txID"
       }
-    ]
+    ],
+    "provider": "espresso-games",
+    "precision": 2
   },
   "hud_regions": {
     "balance": {
@@ -85,9 +97,12 @@
     }
   },
   "capabilities": {
-    "buy_feature": false
+    "buy_feature": false,
+    "auto_spin": true,
+    "space_spin": true
   },
   "timing": {
     "settle_frames": 180
-  }
+  },
+  "provider": "espresso-games"
 }

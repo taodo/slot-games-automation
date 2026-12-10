@@ -123,7 +123,7 @@ def route(url):
     return f'{parsed.scheme}://{parsed.hostname}{path}'
 
 
-DEFAULT_HOSTS = {'sakura-neko.chalarm.co', 'slotsplay.app'}
+DEFAULT_HOSTS = set()
 
 
 class PassiveNetwork:

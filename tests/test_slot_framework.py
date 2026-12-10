@@ -223,11 +223,22 @@ class TestCapturedLiveEvidenceRegression(unittest.TestCase):
         self.assertEqual(assertions['FIN-012']['status'], 'PASS')
 
     def test_games_config_lookup_by_game_id(self):
-        fur = load_profile(None, None, game_id='fur-balls')
-        self.assertEqual(fur['name'], 'fur-balls')
-        self.assertEqual(fur['url'], 'https://www.gambl.com/games/pariplay/fur-balls')
-        with self.assertRaises(KeyError):
-            load_profile(None, None, game_id='non-existent-game')
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp) / 'games_config.json'
+            cfg.write_text(json.dumps({
+                'default_game': 'slot-alpha',
+                'games': {
+                    'slot-alpha': {'name': 'Slot Alpha', 'provider': 'provider-a', 'url': 'https://example.invalid/alpha'},
+                },
+            }), encoding='utf-8')
+            loaded = load_profile(None, None, game_id='slot-alpha', config_path=cfg)
+            self.assertEqual(loaded['name'], 'slot-alpha')
+            self.assertEqual(loaded['url'], 'https://example.invalid/alpha')
+            default_loaded = load_profile(None, None, config_path=cfg)
+            self.assertEqual(default_loaded['name'], 'slot-alpha')
+            with self.assertRaises(KeyError):
+                load_profile(None, None, game_id='non-existent-game', config_path=cfg)
 
     def test_fur_balls_ocr_hud_matches_api_in_latest_evidence(self):
         run_dir = ROOT / 'evidence/network/auto-runs/fur-balls/20261202T023904512328Z'
@@ -502,16 +513,26 @@ class TestCapturedLiveEvidenceRegression(unittest.TestCase):
             self.assertEqual(ids.get('REC-001'), 'PASS')
 
     def test_resolve_target_games_all_and_by_provider(self):
+        import tempfile
         from run_full_suite import resolve_target_games
 
-        self.assertEqual(resolve_target_games(game='fur-balls'), ['fur-balls'])
-        all_games = resolve_target_games(all_games=True)
-        self.assertIn('fur-balls', all_games)
-        self.assertIn('karak-forge', all_games)
-        self.assertEqual(resolve_target_games(game_provider='gaming1'), ['karak-forge'])
-        self.assertEqual(resolve_target_games(game_provider='pariplay, naga-games'), ['fur-balls', 'sakura-neko'])
-        with self.assertRaises(ValueError):
-            resolve_target_games(game_provider='unknown-provider')
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp) / 'games_config.json'
+            cfg.write_text(json.dumps({
+                'default_game': 'slot-a',
+                'games': {
+                    'slot-a': {'provider': 'prov-x', 'url': 'https://example.invalid/a'},
+                    'slot-b': {'provider': 'prov-y', 'url': 'https://example.invalid/b'},
+                    'slot-c': {'provider': 'prov-z', 'url': 'https://example.invalid/c'},
+                },
+            }), encoding='utf-8')
+            self.assertEqual(resolve_target_games(config_path=cfg), ['slot-a'])
+            self.assertEqual(resolve_target_games(game='slot-b', config_path=cfg), ['slot-b'])
+            self.assertEqual(resolve_target_games(all_games=True, config_path=cfg), ['slot-a', 'slot-b', 'slot-c'])
+            self.assertEqual(resolve_target_games(game_provider='prov-z', config_path=cfg), ['slot-c'])
+            self.assertEqual(resolve_target_games(game_provider='prov-x, prov-y', config_path=cfg), ['slot-a', 'slot-b'])
+            with self.assertRaises(ValueError):
+                resolve_target_games(game_provider='unknown-provider', config_path=cfg)
 
     def test_executive_dashboard_generation_and_missing_fields(self):
         import tempfile
