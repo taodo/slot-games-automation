@@ -19,8 +19,8 @@
       "ry": 0.8325
     },
     "spin": {
-      "rx": 0.9354,
-      "ry": 0.5472
+      "rx": 0.9294,
+      "ry": 0.5484
     },
     "autoplay": {
       "rx": 0.9354,
@@ -31,7 +31,7 @@
       "ry": 0.83
     },
     "bet_button": {
-      "rx": 0.697,
+      "rx": 0.714,
       "ry": 0.92
     },
     "menu": {
@@ -155,5 +155,12 @@
   "timing": {
     "settle_frames": 270
   },
-  "provider": "rival-powered"
+  "provider": "rival-powered",
+  "startup_clicks": [
+    {
+      "rx": 0.5,
+      "ry": 0.8325,
+      "label": "Skip intro"
+    }
+  ]
 }

@@ -168,9 +168,6 @@ def main():
     if os.environ.get('QA_ALERT_WEBHOOK_URL') or (os.environ.get('SLACK_BOT_TOKEN') and os.environ.get('SLACK_CHANNEL_ID')):
         print('\n=== 4. Slack / Webhook QA Summary ===')
         subprocess.run([sys.executable, 'scripts/notify_qa_alerts.py', '--always'], cwd=ROOT, env=child_env)
-    if os.environ.get('QA_ALERT_WEBHOOK_URL'):
-        print('\n=== 4. Slack / Webhook QA Summary ===')
-        subprocess.run([sys.executable, 'scripts/notify_qa_alerts.py', '--always'], cwd=ROOT, env=child_env)
     print('\nAll suite steps completed.')
 
 

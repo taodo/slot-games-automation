@@ -1,6 +1,6 @@
 # Multi-Game Slot Automation & Financial Validation — Showcase Report
 
-Generated: `2026-12-10T09:50:45.493847+00:00`
+Generated: `2026-12-11T05:59:25.380448+00:00`
 
 ## 1. Execution Summary
 
@@ -16,10 +16,9 @@ Generated: `2026-12-10T09:50:45.493847+00:00`
 
 | Game | Provider | Latest Run | Readiness | Pass / Fail / Blocked | Perf Health |
 |---|---|---|---|---|---|
-| cream-of-the-crop | `rival-powered` | `20261210T085444442266Z-chaotic` | `BLOCKED — DO NOT RELEASE` | 27 / 2 / 9 | `MODERATE` |
-| gnome-sweet-home | `rival-powered` | `20261210T083850358112Z-chaotic` | `BLOCKED — DO NOT RELEASE` | 27 / 2 / 8 | `MODERATE` |
-| karak-forge | `gaming1` | `20261210T083028445853Z-chaotic` | `BLOCKED — DO NOT RELEASE` | 6 / 4 / 36 | `MODERATE` |
-| fur-balls | `pariplay` | `20261210T081855363746Z-chaotic` | `BLOCKED — DO NOT RELEASE` | 29 / 1 / 8 | `MODERATE` |
-| gushers-gold | `rival-powered` | `20261210T014545472361Z-perfectionist` | `CONDITIONAL — REVIEW BLOCKERS` | 28 / 0 / 5 | `MODERATE` |
-| sakura-neko | `naga-games` | `20261210T002307309034Z-perfectionist` | `INCOMPLETE — NEEDS TRIAGE` | 0 / 0 / 12 | `HEALTHY` |
-| crazy-faces | `espresso-games` | `20261209T090527885984Z-chaotic` | `CONDITIONAL — REVIEW BLOCKERS` | 18 / 0 / 16 | `MODERATE` |
+| cream-of-the-crop | `rival-powered` | `20261211T055158817828Z-chaotic` | `BLOCKED — DO NOT RELEASE` | 33 / 1 / 14 | `MODERATE` |
+| gnome-sweet-home | `rival-powered` | `20261211T053921204182Z-diligent` | `BLOCKED — DO NOT RELEASE` | 27 / 5 / 15 | `WARNING / LEAK RISK` |
+| karak-forge | `gaming1` | `20261211T054005115074Z-diligent` | `BLOCKED — DO NOT RELEASE` | 22 / 3 / 32 | `MODERATE` |
+| fur-balls | `pariplay` | `20261211T051740775343Z-chaotic` | `CONDITIONAL — REVIEW BLOCKERS` | 30 / 0 / 20 | `WARNING / LEAK RISK` |
+| crazy-faces | `espresso-games` | `20261211T051733798164Z-chaotic` | `BLOCKED — DO NOT RELEASE` | 28 / 1 / 20 | `MODERATE` |
+| gushers-gold | `rival-powered` | `20261211T051119477874Z-diligent` | `BLOCKED — DO NOT RELEASE` | 19 / 3 / 42 | `MODERATE` |

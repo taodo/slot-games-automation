@@ -51,7 +51,7 @@ OPENAI_FALLBACK_MODELS = (
 
 
 class AIProviderClient:
-    def __init__(self, provider, api_key, model=None):
+    def __init__(self, provider, api_key, model=None, max_calls=None):
         self.provider = provider.lower()
         self.api_key = api_key
         self._explicit_model = model
@@ -61,7 +61,21 @@ class AIProviderClient:
             self.model = ANTHROPIC_FALLBACK_MODELS[0]
         else:
             self.model = OPENAI_FALLBACK_MODELS[0]
-        self.usage = {'provider': self.provider, 'model': self.model, 'calls': 0, 'input_tokens': 0, 'output_tokens': 0}
+        if max_calls is None:
+            try:
+                max_calls = int(os.environ.get('AI_MAX_CALLS_PER_RUN', '25'))
+            except Exception:
+                max_calls = 25
+        self.max_calls = max(0, int(max_calls))
+        self.usage = {
+            'provider': self.provider,
+            'model': self.model,
+            'calls': 0,
+            'max_calls': self.max_calls,
+            'budget_exhausted': False,
+            'input_tokens': 0,
+            'output_tokens': 0,
+        }
 
     def _record_usage(self, res):
         u = res.get('usage') or {}
@@ -71,6 +85,9 @@ class AIProviderClient:
         self.usage['output_tokens'] += int(u.get('output_tokens') or u.get('completion_tokens') or 0)
 
     def _post(self, url, headers, payload, timeout=45):
+        if self.max_calls > 0 and self.usage['calls'] >= self.max_calls:
+            self.usage['budget_exhausted'] = True
+            raise RuntimeError(f'AI call budget exhausted ({self.usage["calls"]}/{self.max_calls} calls)')
         models_to_try = [self.model]
         if not self._explicit_model:
             defaults = ANTHROPIC_FALLBACK_MODELS if self.provider == 'anthropic' else OPENAI_FALLBACK_MODELS

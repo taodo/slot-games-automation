@@ -139,9 +139,9 @@
   "use_space_spin": true,
   "hud_regions": {
     "balance": {
-      "rx": 0.26,
+      "rx": 0.22,
       "ry": 0.915,
-      "rw": 0.165,
+      "rw": 0.205,
       "rh": 0.055
     },
     "win": {

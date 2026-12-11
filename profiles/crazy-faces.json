@@ -15,16 +15,16 @@
       "ry": 0.868
     },
     "spin": {
-      "rx": 0.499,
+      "rx": 0.502,
       "ry": 0.892
     },
     "bet_plus": {
-      "rx": 0.823,
-      "ry": 0.915
+      "rx": 0.8242,
+      "ry": 0.9156
     },
     "bet_minus": {
-      "rx": 0.697,
-      "ry": 0.915
+      "rx": 0.6962,
+      "ry": 0.9156
     },
     "autoplay": {
       "rx": 0.4173,
@@ -102,7 +102,7 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 180
+    "settle_frames": 270
   },
   "provider": "espresso-games"
 }

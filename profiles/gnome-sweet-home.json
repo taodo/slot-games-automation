@@ -153,7 +153,19 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 270
+    "settle_frames": 210
   },
-  "provider": "rival-powered"
+  "provider": "rival-powered",
+  "startup_clicks": [
+    {
+      "rx": 0.5,
+      "ry": 0.86,
+      "label": "SKIP"
+    },
+    {
+      "rx": 0.5,
+      "ry": 0.861,
+      "label": "Skip / Continue (play-skip icon)"
+    }
+  ]
 }

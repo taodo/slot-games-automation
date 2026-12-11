@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 from passive_network import PassiveNetwork
-from ai_provider import resolve_ai_client
+from ai_provider import AIProviderClient, resolve_ai_client
 from generate_report import render_persona_comparison_html
 from hermes_harness import learn_from_run, load_flow_rules_context, synthesize_cross_persona
 from hud_ocr import extract_hud_values, find_ocr_button, ocr_all_lines
@@ -605,7 +605,7 @@ class AutoDemoRunner:
 
     def ai_locate_control(self, control_key, description):
         """Ask AI Vision (--API-key YES) to locate a missing control on the current screen."""
-        if not self.ai_client:
+        if not self.ai_client or (self.ai_client.usage or {}).get('budget_exhausted'):
             return None
         _, _, box = self.detect_game_frame()
         box = box or self.game_box
@@ -730,8 +730,8 @@ class AutoDemoRunner:
             if self.play_pick_bonus(context_label, live_box):
                 return True
 
-        # AI Vision fallback (only when --API-key YES) for icon-only buttons like skip/play
-        if self.ai_client and live_box:
+        # AI Vision fallback (only when --API-key YES and budget not exhausted) for icon-only buttons like skip/play
+        if self.ai_client and not (self.ai_client.usage or {}).get('budget_exhausted') and live_box:
             rules_hint = f'Slot Flow Rules:\n{self.flow_rules_context}\n\n' if self.flow_rules_context else ''
             try:
                 vis = self.ai_client.vision_json(
@@ -761,7 +761,7 @@ class AutoDemoRunner:
 
         if self.ai_client:
             rules_hint = f'Slot Flow Rules:\n{self.flow_rules_context}\n\n' if self.flow_rules_context else ''
-            for step_idx in range(1, 19):
+            for step_idx in range(1, 11):
                 probe = f'bonus-ai-{context_label}-{step_idx}'
                 self.screenshot(probe)
                 cont = find_ocr_button(
@@ -915,9 +915,9 @@ class AutoDemoRunner:
             lambda: any(row.get('status') in (200, 201) for row, _, _ in self.spin_requests_since(start)),
             seconds=6,
         ):
-            # Trigger OCR/DOM/AI Vision fallback (loop up to 5x for multi-card packs / chained modals)
+            # Trigger OCR/DOM/AI Vision fallback (capped at 3x to prevent credit burn on stuck screens)
             recovered = False
-            for _ in range(5):
+            for _ in range(3):
                 if not self.recover_from_blocking_screen(name):
                     break
                 recovered = True
@@ -1351,7 +1351,7 @@ class AutoDemoRunner:
 
     def _ai_relocate_bet_controls(self, context_label='bet-relocate'):
         """Ask AI Vision to re-detect bet_plus/bet_minus/bet_button when existing profile coords fail."""
-        if not self.ai_client:
+        if not self.ai_client or (self.ai_client.usage or {}).get('budget_exhausted'):
             return None
         _, _, box = self.detect_game_frame()
         box = box or self.game_box
@@ -3110,6 +3110,10 @@ def main():
 
     def _execute_one_persona(active_persona):
         local_profile = copy.deepcopy(profile)
+        persona_ai = (
+            AIProviderClient(ai_client.provider, ai_client.api_key, model=ai_client.model, max_calls=ai_client.max_calls)
+            if ai_client is not None else None
+        )
         run_stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
         suffix = f'-{active_persona}' if active_persona != 'standard' else ''
         destination = ROOT / 'evidence/network/auto-runs' / game_slug / f'{run_stamp}{suffix}'
@@ -3128,7 +3132,7 @@ def main():
                 ctx_kwargs['record_har_path'] = str(har_tmp)
             try:
                 context = browser.new_context(**ctx_kwargs)
-                runner = AutoDemoRunner(context.new_page(), destination, local_profile, discover=(args.discover or args.calibrate), max_rounds=effective_max_rounds, ai_client=ai_client, persona=active_persona, update_baselines=args.update_baselines)
+                runner = AutoDemoRunner(context.new_page(), destination, local_profile, discover=(args.discover or args.calibrate), max_rounds=effective_max_rounds, ai_client=persona_ai, persona=active_persona, update_baselines=args.update_baselines)
                 try:
                     runner.start_demo()
                     explicit_keys = [k.strip() for k in args.calibrate_keys.split(',') if k.strip()] if args.calibrate_keys else None
@@ -3138,7 +3142,7 @@ def main():
                         needed = required_coords_for_run(local_profile, args.suite, recovery=(args.recovery or args.suite == 'all'))
                         missing = [k for k in needed if k not in (local_profile.get('coords') or {})]
                         if missing:
-                            if ai_client:
+                            if persona_ai:
                                 print(f'[{active_persona}] Missing coordinates {missing}; AI taking over profile onboarding...')
                                 if not runner.ai_onboard_profile():
                                     print(f'[{active_persona}] AI onboarding incomplete for {missing}; continuing with OCR/AI runtime fallback (pass --calibrate for manual capture).')
@@ -3190,7 +3194,7 @@ def main():
             finally:
                 browser.close()
 
-        hermes = learn_from_run(destination, game_id=local_profile.get('name'), profile_path=args.profile, ai_client=ai_client, persona=active_persona if active_persona != 'standard' else None)
+        hermes = learn_from_run(destination, game_id=local_profile.get('name'), profile_path=args.profile, ai_client=persona_ai, persona=active_persona if active_persona != 'standard' else None)
         print(f'[{active_persona}] Evidence saved to {destination}')
         print(f'[{active_persona}] Human-readable report: {destination / "report.md"}')
         print(f'[{active_persona}] Hermes Learn & Improve: {hermes["hermes_report"]} (learned={len(hermes["learned_fields"])})')

@@ -24,7 +24,7 @@ def _load_latest_and_prev(history_path=None):
     if not hpath.exists():
         return {}, {}
     active_games = None
-    if history_path is None:
+    if hpath.resolve() == DEFAULT_HISTORY.resolve():
         cfg_path = ROOT / 'profiles/games_config.json'
         if cfg_path.exists():
             try:
@@ -47,6 +47,50 @@ def _load_latest_and_prev(history_path=None):
             prev_by_game[g] = latest_by_game[g]
         latest_by_game[g] = rec
     return latest_by_game, prev_by_game
+
+
+def _load_persona_summary_table(games, auto_runs_dir=None):
+    """Build an aligned monospace Multi-Persona table from persona_summary.json."""
+    ar_dir = Path(auto_runs_dir) if auto_runs_dir else (ROOT / 'evidence/network/auto-runs')
+    rows = []
+    if not ar_dir.exists():
+        return ''
+    for game in sorted(games):
+        ps_path = ar_dir / game / 'persona_summary.json'
+        if not ps_path.exists():
+            continue
+        try:
+            ps = json.loads(ps_path.read_text(encoding='utf-8'))
+        except Exception:
+            continue
+        personas = ps.get('personas') or {}
+        if not personas:
+            continue
+        cols = {}
+        for pname in ('perfectionist', 'diligent', 'chaotic'):
+            pdata = personas.get(pname)
+            if isinstance(pdata, dict):
+                cols[pname] = f"{int(pdata.get('pass_count') or 0)}/{int(pdata.get('fail_count') or 0)}/{int(pdata.get('blocked_count') or 0)}"
+            else:
+                cols[pname] = '-'
+        hl = ps.get('cross_persona_highlights') or []
+        hl_txt = '; '.join(
+            str(x)
+            .replace('Exclusive to perfectionist:', 'perf:')
+            .replace('Exclusive to diligent:', 'dili:')
+            .replace('Exclusive to chaotic:', 'chao:')
+            for x in hl[:2]
+        )
+        if len(hl_txt) > 38:
+            hl_txt = hl_txt[:35] + '...'
+        rows.append(
+            f"{game[:18]:<18} {cols['perfectionist']:<11} {cols['diligent']:<11} {cols['chaotic']:<11} {hl_txt or '-'}"
+        )
+    if not rows:
+        return ''
+    header = f"{'Game':<18} {'Perfection':<11} {'Diligent':<11} {'Chaotic':<11} {'Exclusive Findings'}"
+    sep = '-' * 82
+    return '```\n' + '\n'.join([header, sep, *rows]) + '\n```'
 
 
 def evaluate_alerts(history_path=None, heap_threshold_mb=50.0):
@@ -179,6 +223,10 @@ def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=
     if fail_details:
         blocks.append({'type': 'section', 'text': {'type': 'mrkdwn', 'text': '*Failed Checks*\n' + '\n'.join(fail_details)}})
 
+    persona_table = _load_persona_summary_table(latest_by_game.keys())
+    if persona_table:
+        blocks.append({'type': 'section', 'text': {'type': 'mrkdwn', 'text': '*Multi-Persona Coverage (P/F/B)*\n' + persona_table}})
+
     takeaways = []
     if total_f == 0:
         takeaways.append(f'• *Release Readiness:* All {len(latest_by_game)} games passed with 0 failures.')
@@ -211,6 +259,45 @@ def send_webhook(webhook_url, payload, timeout=10):
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.status
+
+
+def _slim_har_for_slack(har_path, max_bytes=8 * 1024 * 1024):
+    """Return har_path if <= max_bytes, else write a slimmed .har keeping API/WS entries and stripping heavy media bodies."""
+    if not har_path.exists():
+        return None
+    if har_path.stat().st_size <= max_bytes:
+        return har_path
+    try:
+        data = json.loads(har_path.read_text(encoding='utf-8', errors='replace'))
+        entries = (data.get('log') or {}).get('entries') or []
+        for entry in entries:
+            resp = entry.get('response') or {}
+            content = resp.get('content') or {}
+            mime = str(content.get('mimeType') or '').lower()
+            txt = content.get('text')
+            if isinstance(txt, str) and (
+                mime.startswith(('image/', 'audio/', 'video/', 'font/'))
+                or 'javascript' in mime
+                or 'wasm' in mime
+                or 'octet-stream' in mime
+                or len(txt) > 16384
+            ):
+                content['text'] = f'[stripped {len(txt)} chars ({mime}) for Slack]'
+        slim_path = har_path.with_name(f'{har_path.stem}_slack.har')
+        slim_text = json.dumps(data, ensure_ascii=False)
+        if len(slim_text.encode('utf-8')) > max_bytes:
+            for entry in entries:
+                content = (entry.get('response') or {}).get('content') or {}
+                txt = content.get('text')
+                if isinstance(txt, str) and len(txt) > 1024:
+                    content['text'] = txt[:1024] + '...[truncated]'
+            slim_text = json.dumps(data, ensure_ascii=False)
+        slim_path.write_text(slim_text, encoding='utf-8')
+        if slim_path.stat().st_size <= max_bytes:
+            return slim_path
+    except Exception:
+        return None
+    return None
 
 
 def collect_failure_attachments(auto_runs_dir=None, reports_dir=None, max_images=6, max_videos=4, max_hars=3):
@@ -280,11 +367,13 @@ def collect_failure_attachments(auto_runs_dir=None, reports_dir=None, max_images
                 har_name = summary.get('har_file') or 'failure_network.har'
                 har_p = latest / str(har_name)
                 if har_p.exists():
-                    _add(hars, max_hars, har_p, f"{gdir.name} — {har_p.name}")
+                    attach_har = _slim_har_for_slack(har_p)
+                    if attach_har:
+                        _add(hars, max_hars, attach_har, f"{gdir.name} — {har_p.name}")
 
     thread_files = images + videos + hars
     showcase_html = rep_dir / 'showcase_report.html'
-    main_files = [(showcase_html, 'Multi-Game QA Showcase Report (HTML)')] if showcase_html.exists() else []
+    main_files = [(showcase_html, 'Multi-Game QA Showcase Report (Download & Open in Browser)')] if showcase_html.exists() else []
     return {'thread_files': thread_files, 'main_files': main_files}
 
 

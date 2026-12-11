@@ -1678,11 +1678,20 @@ def build_report(run_dir=None):
         '## 2. Executive QA & Performance Dashboard',
         '- `evidence/reports/showcase_report.html` renders the self-contained executive dashboard with interactive filters (`FAIL`, `BLOCKED`, `PERFORMANCE`, `PASS`) and plain-English diagnostics.',
     ]
-    # Collect the latest auto-run directory for every game under evidence/network/auto-runs/
+    # Collect the latest auto-run directory for every active game under evidence/network/auto-runs/
+    active_games = None
+    games_cfg_path = ROOT / 'profiles/games_config.json'
+    if games_cfg_path.exists():
+        try:
+            active_games = set((json.loads(games_cfg_path.read_text(encoding='utf-8')).get('games') or {}).keys())
+        except Exception:
+            active_games = None
     game_entries = []
     if auto_runs.exists():
         latest_per_game = []
         for gdir in sorted(p for p in auto_runs.iterdir() if p.is_dir()):
+            if active_games is not None and gdir.name not in active_games:
+                continue
             runs = [r for r in gdir.iterdir() if r.is_dir() and (r / 'summary.json').exists()]
             if runs:
                 latest_per_game.append((gdir.name, max(runs, key=lambda p: p.stat().st_mtime)))

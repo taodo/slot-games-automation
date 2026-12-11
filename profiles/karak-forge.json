@@ -77,6 +77,16 @@
       "rx": 0.4961,
       "ry": 0.8975,
       "label": "skip_intro"
+    },
+    {
+      "rx": 0.4247,
+      "ry": 0.6426,
+      "label": "YES"
+    },
+    {
+      "rx": 0.5,
+      "ry": 0.535,
+      "label": "CLICK TO CONTINUE"
     }
   ],
   "reconcile": null,

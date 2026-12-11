@@ -266,6 +266,18 @@ class TestQAPlatformV2(unittest.TestCase):
             self.assertEqual(sc_ids.get('NEG-005'), 'PASS', runner.summary['scenarios'])
             self.assertEqual(sc_ids.get('NEG-010'), 'PASS', runner.summary['scenarios'])
 
+    def test_ai_provider_hard_call_budget_circuit_breaker(self):
+        from ai_provider import AIProviderClient
+        client = AIProviderClient('anthropic', 'sk-test', max_calls=2)
+        client._record_usage({'usage': {'input_tokens': 100, 'output_tokens': 20}})
+        client._record_usage({'usage': {'input_tokens': 150, 'output_tokens': 30}})
+        self.assertEqual(client.usage['calls'], 2)
+        self.assertFalse(client.usage['budget_exhausted'])
+        with self.assertRaises(RuntimeError) as ctx:
+            client._post('https://example.invalid', {}, {'messages': []})
+        self.assertIn('budget exhausted', str(ctx.exception))
+        self.assertTrue(client.usage['budget_exhausted'])
+
 
 if __name__ == '__main__':
     unittest.main()

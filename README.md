@@ -1,45 +1,86 @@
-# Slot Games Automation
+# Slot Games Automation & Multi-Persona AI QA Platform
 
-Automated QA framework for HTML5 / Canvas / WebGL slot games (Playwright + Passive Network Capture + WinRT OCR + AI Vision + Hermes Self-Improvement).
+End-to-end automated QA framework for **HTML5 / Canvas / WebGL slot games** across multiple game providers, combining **Playwright**, **passive HTTP/WebSocket protocol capture**, **WinRT OCR**, **visual regression**, **deterministic payout/financial oracles**, **Multi-Persona AI QA**, and **Hermes self-healing** with **Slack CI alerting**.
 
 ---
 
-## 1. List Registered Games
-List all `game_id` entries configured in `profiles/games_config.json`:
+## Architecture Overview
+
+```mermaid
+flowchart LR
+    A[Playwright Runner<br/>Multi-Persona & Replay] --> B[Passive Network & WS Capture<br/>HTTP / Socket.IO / XML / LZF]
+    A --> C[Canvas & HUD Oracles<br/>WinRT OCR + Visual Diff + AI Vision]
+    B --> D[Protocol Normalizer &<br/>Financial / Math Oracles FIN-001..012]
+    C --> D
+    D --> E[Hermes Self-Healing<br/>Profiles + SLOT_GAME_FLOW_RULES.md]
+    D --> F[Observability & CI<br/>Showcase HTML + Flakiness + 30s Video + HAR]
+    F --> G[Slack Bot & Thread Evidence]
+```
+
+### Key Engineering Highlights
+- **Multi-Persona QA Agent (`perfectionist`, `diligent`, `chaotic`):** Evaluates every game from three distinct user perspectives — UI/UX & multi-viewport integrity, math/gameplay/autoplay coverage, and adversarial edge cases (mid-spin bet spam, F5 reload recovery `REC-001`, 3s offline outage `NET-001`, slow-3G double-submit `BOUNDARY-001`, WebSocket fault injection `NEG-005`/`NEG-010`).
+- **Deterministic Replay (`action_trace.json`):** Every executed step is traced so any bug discovered by `chaotic` or `diligent` can be replayed deterministically via `--replay`.
+- **Financial & Payout Math Oracles (`FIN-001..012`):** Reconciles UI OCR balance/bet/win against normalized server/WebSocket payloads and evaluates paytable/ways payout matrices. Zero-false-positive separation between true `FAIL` bugs and `BLOCKED` environment/RNG gates.
+- **Provider Protocol Templates (Zero-Hardcode):** Shared provider defaults under `profiles/providers/` (`rival-powered`, `pariplay`, `gaming1`, `espresso-games`) with per-game overrides in `profiles/*.json`.
+- **AI Cost & Hang Guardrails:** Bounded AI Vision fallback & onboarding with a per-persona circuit breaker (`AI_MAX_CALLS_PER_RUN=25`, `~$0.10` per full 6-game multi-persona run on Claude Haiku) and `1800s` per-game CI timeout.
+- **Fail-Only Diagnostics & Slack Threading:** Automatically trims `fail_*.webm` clips (`±15s` around failures), slims `failure_network.har` for Slack thread upload, tracks historical flakiness trends (`memory/run_history.jsonl`), and publishes `evidence/reports/showcase_report.html`.
+
+---
+
+## Quick Start (3-Minute Demo)
+
+### 1. Run Offline Unit, Math, Financial & Protocol Tests (`< 1s`)
+```powershell
+python -m unittest discover -s tests -v
+```
+Covers deterministic payout evaluation, financial reconciliation, WebSocket/LZF/XML decoding, visual regression masking, deterministic replay, Slack alert formatting, and AI call budget circuit-breaking.
+
+### 2. List Registered Games
 ```powershell
 python scripts/run_auto_demo.py --list-games
 ```
 
----
-
-## 2. Run Unit & Regression Tests (Offline)
-Run the full offline test suite covering payout math, financial integrity assertions, OCR button detection, WebSocket/LZF/XML decoding, recovery checks, performance monitoring, and Hermes learning:
+### 3. Run a Single Game with Multi-Persona AI QA
 ```powershell
-python -m unittest discover -s tests -v
+python scripts/run_full_suite.py --game fur-balls --persona all --threads 3 --API-key YES
 ```
 
+### 4. Deterministic Replay of a Recorded Bug Trace
+```powershell
+python scripts/run_auto_demo.py --game fur-balls --replay evidence/network/auto-runs/fur-balls/<RUN_ID>/action_trace.json
+```
+
+### 5. Generate Showcase Dashboard & Dispatch Slack Report
+```powershell
+python scripts/generate_report.py
+python scripts/notify_qa_alerts.py --always
+```
+Outputs the interactive multi-game dashboard at `evidence/reports/showcase_report.html` and per-game persona comparison matrices at `evidence/reports/persona_run_report_<game>.html`.
+
 ---
 
-## 3. Run the Full QA Suite (`run_full_suite.py`)
-End-to-end pipeline: Unit Tests -> Live All-Features QA -> Hermes Learn & Improve -> Showcase Report Generation.
+## Full Suite & CI Commands (`run_full_suite.py`)
 
-- **Standard mode (no AI, `--API-key NO`):**
+Pipeline: **Unit Tests -> Live All-Features QA -> Hermes Learn & Improve -> Showcase Report -> Slack Alert**.
+
+- **All registered games concurrently (`--all-games`, `--threads 3`):**
   ```powershell
-  python scripts/run_full_suite.py --game fur-balls
+  python scripts/run_full_suite.py --all-games --persona all --threads 3 --API-key YES
   ```
-- **AI-assisted mode (zero-touch onboarding for new games, AI Vision fallback on unfamiliar modals/bonuses, and Hermes auto-updating profiles & `SLOT_GAME_FLOW_RULES.md`):**
+- **Filter by provider (`--game-provider`):**
+  ```powershell
+  python scripts/run_full_suite.py --game-provider rival-powered --persona all --threads 3 --API-key YES
+  ```
+- **Deterministic mode without AI (`--API-key NO`):**
+  ```powershell
+  python scripts/run_full_suite.py --game fur-balls --API-key NO
+  ```
+- **Specify OpenAI or Anthropic model:**
   ```powershell
   python scripts/run_full_suite.py --game karak-forge --API-key YES --ai-provider anthropic
-  ```
-  Or with OpenAI:
-  ```powershell
   python scripts/run_full_suite.py --game karak-forge --API-key YES --ai-provider openai --ai-model gpt-6.1-terra
   ```
-- **Multi-run loop for continuous Hermes learning (`--runs` / `--run`):**
-  ```powershell
-  python scripts/run_full_suite.py --game karak-forge --API-key YES --ai-provider anthropic --run=10
-  ```
-- **Offline mode (unit tests + Hermes analysis on the latest run + report generation, no browser):**
+- **Offline Hermes analysis + report regeneration (no browser):**
   ```powershell
   python scripts/run_full_suite.py --game karak-forge --skip-live --API-key YES --ai-provider anthropic
   ```
@@ -47,44 +88,44 @@ End-to-end pipeline: Unit Tests -> Live All-Features QA -> Hermes Learn & Improv
   ```powershell
   python scripts/run_full_suite.py --game fur-balls --headless
   ```
-  > Note: Some host sites (such as `gambl.com`) block default headless Chromium and do not render `Play for free`; omit `--headless` for live runs on those hosts.
-- **Multi-Persona QA Agent (`--persona`):**
-  Run a specific QA persona (`perfectionist`, `diligent`, `chaotic`) or all three sequentially with cross-persona synthesis (`persona_summary.json`) and reproducible `action_trace.json`:
-  ```powershell
-  python scripts/run_full_suite.py --game gushers-gold --persona chaotic --API-key YES
-  python scripts/run_full_suite.py --game gushers-gold --persona all --API-key YES
-  ```
-- **Concurrent provider/batch execution (`--threads`):**
-  ```powershell
-  python scripts/run_full_suite.py --game-provider rival-powered --threads 3 --API-key YES
-  ```
+  > Note: Some demo host sites block default headless Chromium; omit `--headless` for live runs on those hosts.
 
 ---
 
-## 4. Advanced `run_auto_demo.py` Commands
-- **Run against any new demo URL (auto-creates a generic profile if not registered):**
+## Advanced `run_auto_demo.py` Commands
+
+- **Zero-touch run against any new demo URL:**
   ```powershell
-  python scripts/run_auto_demo.py --url "https://www.gambl.com/games/gaming1/karak-forge" --suite all --API-key YES --ai-provider anthropic
+  python scripts/run_auto_demo.py --url "<GAME_DEMO_URL>" --suite all --API-key YES
   ```
-- **Run a specific test suite (`smoke`, `core`, `bet`, `autospin`, `viewports`, `negative`, `full`, `all`):**
+- **Run a specific suite (`smoke`, `core`, `bet`, `autospin`, `viewports`, `negative`, `full`, `all`):**
   ```powershell
   python scripts/run_auto_demo.py --game fur-balls --suite smoke
   python scripts/run_auto_demo.py --game fur-balls --suite full --API-key NO
   ```
-- **Manual coordinate calibration (when running without AI):**
+- **Update visual regression baselines (`--update-baselines`):**
+  ```powershell
+  python scripts/run_auto_demo.py --game karak-forge --persona perfectionist --update-baselines
+  ```
+- **Manual coordinate calibration (non-AI mode):**
   ```powershell
   python scripts/run_auto_demo.py --game fur-balls --calibrate
-  ```
-- **Re-analyze an existing run directory offline:**
-  ```powershell
-  python scripts/run_auto_demo.py --game karak-forge --offline-analyze evidence/network/auto-runs/karak-forge/<RUN_ID> --API-key YES --ai-provider anthropic
   ```
 
 ---
 
-## 5. Regenerate Showcase Report
-```powershell
-python scripts/generate_report.py
+## Configuration (`.env`)
+
+Copy `.env.example` to `.env` (gitignored) to configure optional AI and Slack integrations:
+
+```ini
+ANTHROPIC_API_KEY=sk-ant-...
+# OPENAI_API_KEY=sk-...
+AI_MAX_CALLS_PER_RUN=25
+
+SLACK_BOT_TOKEN=xoxb-...
+SLACK_CHANNEL_ID=C...
+# QA_ALERT_WEBHOOK_URL=https://hooks.slack.com/services/...
 ```
 
 ---
