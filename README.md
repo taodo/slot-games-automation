@@ -132,5 +132,6 @@ SLACK_CHANNEL_ID=C...
 
 ## Related Documentation
 - [SLOT_GAME_FLOW_RULES.md](SLOT_GAME_FLOW_RULES.md) — HTML5 slot UI, bonus mode, network protocol rules, and Hermes auto-learned rules.
-- [QA_REPORT.md](QA_REPORT.md) — Consolidated QA report.
+- [docs/case-study/QA_REPORT.md](docs/case-study/QA_REPORT.md) — Initial exploratory QA case study (Sakura Neko) that seeded the framework.
+- [docs/case-study/API_NETWORK_REPORT.md](docs/case-study/API_NETWORK_REPORT.md) — Initial passive API & payout reconciliation case study.
 - [evidence/README.md](evidence/README.md) — Evidence directory index and interpretation guide.
