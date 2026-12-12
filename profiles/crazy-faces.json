@@ -102,7 +102,7 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 270
+    "settle_frames": 180
   },
   "provider": "espresso-games"
 }

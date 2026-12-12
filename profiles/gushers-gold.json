@@ -19,14 +19,14 @@
       "ry": 0.8284
     },
     "spin": {
-      "rx": 0.9344,
+      "rx": 0.9345,
       "ry": 0.5472
     },
     "bet_plus": null,
     "bet_minus": null,
     "bet_button": {
-      "rx": 0.697,
-      "ry": 0.92
+      "rx": 0.6971,
+      "ry": 0.9198
     },
     "autoplay": {
       "rx": 0.9339,
@@ -56,8 +56,8 @@
       "ry": 0.91
     },
     "bet_modal_close": {
-      "rx": 0.915,
-      "ry": 0.225
+      "rx": 0.6867,
+      "ry": 0.0711
     },
     "menu_tabs": {
       "settings": {
