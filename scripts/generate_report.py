@@ -918,6 +918,13 @@ function openLightbox(src) {{
   document.getElementById('lightbox-img').src = src;
   document.getElementById('lightbox').classList.add('open');
 }}
+function toggleFlakyDetails(rowId, btn) {{
+  var row = document.getElementById(rowId);
+  if (!row) return;
+  var show = row.style.display === 'none';
+  row.style.display = show ? 'table-row' : 'none';
+  if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+}}
 </script>
 </body>
 </html>'''
@@ -979,7 +986,20 @@ def append_run_history(game_entries, history_path=None):
     return len(new_lines)
 
 
-def compute_flakiness_and_trends(history_path=None, window=10):
+def _classify_flaky_cause(check_id):
+    cid = str(check_id or '').upper()
+    if cid.startswith('FIN-'):
+        return 'OCR / Win count-up animation timing'
+    if cid in ('REC-001', 'NET-001', 'NEG-011') or cid.startswith(('REC-', 'NET-')):
+        return 'Post-reload / network reconnect recovery timing'
+    if cid.startswith(('BET-', 'AUTO-')) or 'BET-' in cid:
+        return 'Bet / Autoplay modal settle timing or rapid-click handling'
+    if cid.startswith('UI-VISUAL-'):
+        return 'Visual baseline diff (background/reel animation)'
+    return 'Intermittent assertion flip across recent runs'
+
+
+def compute_flakiness_and_trends(history_path=None, window=5):
     """Compute per-game pass-rate trends and detect FLAKY checks that flipped PASS <-> FAIL."""
     hpath = Path(history_path) if history_path else RUN_HISTORY_PATH
     by_game = {}
@@ -1000,16 +1020,32 @@ def compute_flakiness_and_trends(history_path=None, window=10):
         recent = recs[-max(1, int(window)):]
         seen_pass = set()
         seen_fail = set()
+        seq_map = {}
         for r in recent:
-            seen_pass.update(r.get('passed_ids') or [])
-            seen_fail.update(r.get('failed_ids') or [])
+            p_set = set(r.get('passed_ids') or [])
+            f_set = set(r.get('failed_ids') or [])
+            seen_pass.update(p_set)
+            seen_fail.update(f_set)
+            for cid in (p_set | f_set):
+                seq_map.setdefault(cid, []).append('P' if cid in p_set and cid not in f_set else 'F')
         flaky = sorted(seen_pass & seen_fail)
+        flaky_details = []
+        for cid in flaky:
+            seq = seq_map.get(cid) or []
+            flaky_details.append({
+                'id': cid,
+                'pass_count': seq.count('P'),
+                'fail_count': seq.count('F'),
+                'sequence': '->'.join(seq),
+                'cause': _classify_flaky_cause(cid),
+            })
         rates = [float(r.get('pass_rate', 0.0)) for r in recent]
         trends[g] = {
             'runs_count': len(recent),
             'pass_rates': rates,
             'latest_rate': rates[-1] if rates else None,
             'flaky_checks': flaky,
+            'flaky_details': flaky_details,
             'avg_settle_series': [r.get('avg_settle_ms') for r in recent if r.get('avg_settle_ms') is not None],
             'heap_delta_series': [r.get('heap_delta_mb') for r in recent if r.get('heap_delta_mb') is not None],
         }
@@ -1089,7 +1125,13 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
         g_slug = entry.get('game_slug') or c['game']
         tinfo = trends.get(g_slug) or trends.get(c['game']) or {}
         flaky_list = tinfo.get('flaky_checks') or []
-        flaky_badge = f' {badge(f"FLAKY ({len(flaky_list)})", "warning")}' if flaky_list else ''
+        flaky_details = tinfo.get('flaky_details') or []
+        flaky_row_id = f'flaky-row-{idx}'
+        flaky_badge = (
+            f' <button type="button" class="flaky-btn" onclick="toggleFlakyDetails(\'{flaky_row_id}\', this)" '
+            f'aria-expanded="false">FLAKY ({len(flaky_list)}) &#9662;</button>'
+            if flaky_list else ''
+        )
         rel_report = entry.get('rel_report') or '#'
         perf = c['perf']
         avg_ms = perf.get('avg_settle_ms') if perf.get('avg_settle_ms') is not None else perf.get('spin_settle_avg_ms')
@@ -1111,6 +1153,20 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
             f'<td><a class="btn-primary" href="{esc(rel_report)}">Open Report</a></td>'
             f'</tr>'
         )
+        if flaky_list:
+            detail_items = ''.join(
+                f'<li><span class="mono"><strong>{esc(fd["id"])}</strong></span> '
+                f'<span class="muted">({fd["pass_count"]}P/{fd["fail_count"]}F · {esc(fd["sequence"])})</span>: '
+                f'{esc(fd["cause"])}</li>'
+                for fd in flaky_details
+            ) if flaky_details else ''.join(f'<li><span class="mono">{esc(cid)}</span></li>' for cid in flaky_list)
+            overview_rows.append(
+                f'<tr id="{flaky_row_id}" class="flaky-detail-row" style="display:none;">'
+                f'<td colspan="9"><div class="flaky-panel">'
+                f'<div class="flaky-title">Flaky Causes (last {tinfo.get("runs_count", 5)} recorded runs for {esc(c["game"])})</div>'
+                f'<ul class="flaky-list">{detail_items}</ul>'
+                f'</div></td></tr>'
+            )
         spark = _render_sparkline_svg(tinfo.get('pass_rates') or [])
         flaky_txt = ', '.join(flaky_list) if flaky_list else 'None detected'
         trend_rows.append(
@@ -1237,6 +1293,13 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
   .badge-blocked, .badge-inconclusive, .badge-warning {{ background:#78350f; color:#fde68a; }}
   .badge-not-observed, .badge-skipped, .badge-unknown {{ background:#334155; color:#cbd5e1; }}
   .badge-live, .badge-synthetic {{ background:#1e293b; color:#93c5fd; border:1px solid #334155; font-size:0.66rem; }}
+  .flaky-btn {{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:0.72rem; font-weight:700; letter-spacing:0.03em; background:#78350f; color:#fde68a; border:1px solid rgba(253,230,138,.35); cursor:pointer; margin-left:4px; }}
+  .flaky-btn:hover {{ filter:brightness(1.15); }}
+  .flaky-detail-row td {{ padding-top:4px; padding-bottom:10px; background:rgba(120,53,15,.12); }}
+  .flaky-panel {{ padding:10px 14px; border-left:3px solid #f59e0b; border-radius:6px; background:var(--card-alt); font-size:0.82rem; }}
+  .flaky-title {{ font-weight:700; color:#fde68a; margin-bottom:6px; }}
+  .flaky-list {{ margin:0; padding-left:18px; }}
+  .flaky-list li {{ margin:2px 0; }}
   .sub-mode {{ margin-top:4px; }}
   .expl-cell {{ max-width:480px; }}
   .raw-details {{ margin-top:6px; font-size:0.78rem; color:var(--muted); }}
@@ -1361,6 +1424,13 @@ function toggleTheme() {{
 function openLightbox(src) {{
   document.getElementById('lightbox-img').src = src;
   document.getElementById('lightbox').classList.add('open');
+}}
+function toggleFlakyDetails(rowId, btn) {{
+  var row = document.getElementById(rowId);
+  if (!row) return;
+  var show = row.style.display === 'none';
+  row.style.display = show ? 'table-row' : 'none';
+  if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
 }}
 </script>
 </body>

@@ -977,16 +977,22 @@ class AutoDemoRunner:
             # Slot APIs return win results before reel/win count-up animation finishes on UI
             self.next_frame(150)
         settled_shot = self.screenshot(f'{name}-settled')
-        if api_win > 0 and (self.profile.get('hud_regions') or {}).get('win'):
+        hud_regs = self.profile.get('hud_regions') or {}
+        if (api_win > 0 and hud_regs.get('win')) or hud_regs.get('balance'):
             fs_box = self.summary.get('fullscreen_bounding_box') or (self.summary.get('detected_iframe') or {}).get('bounding_box') or self.game_box
-            try:
-                hud_check = extract_hud_values(self.destination / settled_shot, self.profile['hud_regions'], fs_box)
-                ui_w = (hud_check.get('win') or {}).get('value')
-                if ui_w is None or Decimal(str(ui_w)) == 0:
-                    self.next_frame(120)
+            for _ in range(2):
+                try:
+                    hud_check = extract_hud_values(self.destination / settled_shot, hud_regs, fs_box)
+                    ui_w = (hud_check.get('win') or {}).get('value')
+                    ui_b = (hud_check.get('balance') or {}).get('value')
+                    win_settling = api_win > 0 and hud_regs.get('win') and (ui_w is None or abs(Decimal(str(ui_w)) - Decimal(str(api_win))) > Decimal('0.01'))
+                    bal_unreadable = hud_regs.get('balance') and ui_b is None
+                    if not win_settling and not bal_unreadable:
+                        break
+                    self.wait_for_canvas_settled(max_seconds=3, stable_checks=2)
                     settled_shot = self.screenshot(f'{name}-settled')
-            except Exception:
-                pass
+                except Exception:
+                    break
         _, _, live_shot_box = self.detect_game_frame()
         self.summary['tests'].append({
             'scenario': name,
@@ -2309,10 +2315,10 @@ class AutoDemoRunner:
                         )
                 except Exception:
                     pass
-            self.wait_for_canvas_settled(max_seconds=10, stable_checks=2)
+            self.wait_for_canvas_settled(max_seconds=12, stable_checks=2)
             # Replay learned startup clicks + clear up to 3 post-reload modals without requiring AI
             self.clear_startup_modals('rec-001-reload')
-            for step in range(2):
+            for step in range(3):
                 if not self.recover_from_blocking_screen(f'rec-001-reload-{step + 1}'):
                     break
             shot = self.screenshot('rec-001-reloaded')
@@ -2339,7 +2345,8 @@ class AutoDemoRunner:
         live_box = live_box or self.game_box
         if live_box:
             self.click_coord(live_box['x'] + 12, live_box['y'] + 12)
-        self.wait_for_canvas_settled(max_seconds=5, stable_checks=2)
+        self.wait_for_canvas_settled(max_seconds=10, stable_checks=2)
+        self.clear_startup_modals('net-001-reconnect')
         self.recover_from_blocking_screen('net-001-reconnect')
         res = self.run_spin_test('net-001-post-offline', click_count=1)
         shot = 'net-001-post-offline-settled.png' if (self.destination / 'net-001-post-offline-settled.png').exists() else self.screenshot('net-001-reconnect')

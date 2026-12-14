@@ -120,10 +120,13 @@ class TestQAPlatformV2(unittest.TestCase):
             trends = compute_flakiness_and_trends(history_path=hpath)
             self.assertEqual(trends['demo-slot']['runs_count'], 2)
             self.assertIn('BET-001', trends['demo-slot']['flaky_checks'])
+            self.assertTrue(any(d['id'] == 'BET-001' and 'Bet / Autoplay' in d['cause'] for d in trends['demo-slot']['flaky_details']))
 
             html = render_showcase_html(e2, '2026-12-09T10:00:00Z', unit_passed=True, trends=trends)
             self.assertIn('Historical Trends &amp; Flakiness Watch', html)
             self.assertIn('FLAKY', html)
+            self.assertIn('class="flaky-btn"', html)
+            self.assertIn('toggleFlakyDetails', html)
             self.assertIn('<svg', html)
 
             alerts = evaluate_alerts(history_path=hpath, heap_threshold_mb=50.0)
