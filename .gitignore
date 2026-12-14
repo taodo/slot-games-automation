@@ -7,6 +7,7 @@ __pycache__/
 *.tmp
 *.log
 *.lock
+memory/*.db
 
 # Large live run artifacts (~5 GB)
 evidence/network/auto-runs/
