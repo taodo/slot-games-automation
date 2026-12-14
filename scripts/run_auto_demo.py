@@ -310,7 +310,10 @@ class AutoDemoRunner:
         self.persona = str(persona or 'standard').lower()
         self.update_baselines = bool(update_baselines)
         self.action_trace = None
-        self.flow_rules_context = load_flow_rules_context(max_chars=2200) if ai_client else ''
+        self.flow_rules_context = (
+            load_flow_rules_context(max_chars=2400, provider=profile.get('provider'))
+            if ai_client else ''
+        )
         self.rounds_executed = 0
         self.perf_samples = []
         self.spin_settle_times_ms = []

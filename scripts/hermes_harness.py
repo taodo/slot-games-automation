@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import json
 import os
 import re
+import sqlite3
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,9 +13,12 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES_DIR = ROOT / 'profiles'
+PLAYBOOKS_DIR = PROFILES_DIR / 'playbooks'
 MEMORY_DIR = ROOT / 'memory'
 KNOWLEDGE_PATH = MEMORY_DIR / 'hermes_knowledge.json'
+EPISODIC_DB_PATH = MEMORY_DIR / 'hermes_episodic.db'
 FLOW_RULES_PATH = ROOT / 'SLOT_GAME_FLOW_RULES.md'
+QUARANTINE_SECTION = '## 7. Pending Review Rules (Quarantine)'
 
 
 @contextmanager
@@ -50,13 +54,31 @@ def _cross_process_lock(lock_path, timeout_s=15.0):
                 pass
 
 
-def load_flow_rules_context(rules_path=None, max_chars=2400):
-    """Load concise slot flow rules from SLOT_GAME_FLOW_RULES.md for AI prompts."""
+def load_flow_rules_context(rules_path=None, max_chars=2400, provider=None, playbooks_dir=None):
+    """Load core slot flow rules (excluding Quarantine) plus progressive provider playbook for AI prompts."""
+    chunks = []
+    pb_dir = Path(playbooks_dir) if playbooks_dir else PLAYBOOKS_DIR
+    if pb_dir.exists():
+        available = sorted(p.stem for p in pb_dir.glob('*.md'))
+        if available:
+            chunks.append(f'Available Provider Playbooks: {", ".join(available)}')
+        if provider:
+            slug = re.sub(r'[^a-z0-9-]+', '-', str(provider).strip().lower()).strip('-')
+            pb_file = pb_dir / f'{slug}.md'
+            if pb_file.exists():
+                pb_lines = [ln.strip() for ln in pb_file.read_text(encoding='utf-8').splitlines() if ln.strip() and not ln.strip().startswith('---')]
+                chunks.extend(pb_lines)
+
     path = Path(rules_path) if rules_path else FLOW_RULES_PATH
-    if not path.exists():
-        return ''
-    lines = [ln.strip() for ln in path.read_text(encoding='utf-8').splitlines() if ln.strip() and not ln.strip().startswith('---')]
-    text = '\n'.join(lines)
+    if path.exists():
+        for raw_ln in path.read_text(encoding='utf-8').splitlines():
+            ln = raw_ln.strip()
+            if ln.startswith(QUARANTINE_SECTION):
+                break
+            if ln and not ln.startswith('---'):
+                chunks.append(ln)
+
+    text = '\n'.join(chunks)
     if len(text) <= max_chars:
         return text
     return text[:max_chars].rsplit('\n', 1)[0]
@@ -74,8 +96,8 @@ def _rule_tokens(text):
     return {t for t in tokens if len(t) > 1 and t not in _FLOW_STOPWORDS}
 
 
-def append_learned_flow_rule(rule_text, game_id=None, rules_path=None, persona=None):
-    """Append a non-duplicate learned flow rule under '## 6. Auto-Learned Rules (Hermes)'."""
+def append_learned_flow_rule(rule_text, game_id=None, rules_path=None, persona=None, pending=False):
+    """Append a non-duplicate learned flow rule to Auto-Learned Rules (or Quarantine when pending=True)."""
     cleaned = ' '.join(str(rule_text or '').split()).strip(' -*')
     if len(cleaned) < 12:
         return False
@@ -94,17 +116,136 @@ def append_learned_flow_rule(rule_text, game_id=None, rules_path=None, persona=N
             if jaccard >= 0.35 or overlap >= 0.55:
                 return False
 
-    section = '## 6. Auto-Learned Rules (Hermes)'
+    section = QUARANTINE_SECTION if pending else '## 6. Auto-Learned Rules (Hermes)'
     tag = f'{game_id or "slot"} | {persona}' if persona else (game_id or 'slot')
-    entry = f'- **[{tag}]** {cleaned}'
+    prefix = '[PENDING] ' if pending else ''
+    entry = f'- **[{tag}]** {prefix}{cleaned}'
     with _cross_process_lock(path.with_suffix('.lock')):
         existing = path.read_text(encoding='utf-8') if path.exists() else '# Slot Game QA Flow Rules\n'
         if section in existing:
-            updated = existing.rstrip() + '\n' + entry + '\n'
+            if not pending and QUARANTINE_SECTION in existing:
+                before_q, after_q = existing.split(QUARANTINE_SECTION, 1)
+                updated = before_q.rstrip() + '\n' + entry + '\n\n' + QUARANTINE_SECTION + after_q
+            else:
+                updated = existing.rstrip() + '\n' + entry + '\n'
         else:
             updated = existing.rstrip() + f'\n\n---\n\n{section}\n{entry}\n'
         path.write_text(updated, encoding='utf-8')
     return True
+
+
+def promote_pending_rules(game_id=None, rules_path=None, rule_substring=None):
+    """Promote verified rules from Quarantine (Section 7) into Auto-Learned Rules (Section 6)."""
+    path = Path(rules_path) if rules_path else FLOW_RULES_PATH
+    if not path.exists():
+        return []
+    promoted = []
+    with _cross_process_lock(path.with_suffix('.lock')):
+        text = path.read_text(encoding='utf-8')
+        if QUARANTINE_SECTION not in text:
+            return []
+        before_q, after_q = text.split(QUARANTINE_SECTION, 1)
+        kept_pending = []
+        for raw_ln in after_q.splitlines():
+            ln = raw_ln.strip()
+            if ln.startswith('- **[') and '[PENDING]' in ln:
+                match_game = (not game_id) or (f'[{game_id}' in ln)
+                match_sub = (not rule_substring) or (rule_substring.lower() in ln.lower())
+                if match_game and match_sub:
+                    clean_ln = ln.replace('[PENDING] ', '', 1).replace('[PENDING]', '', 1)
+                    promoted.append(clean_ln)
+                    continue
+            kept_pending.append(raw_ln)
+        if not promoted:
+            return []
+        if '## 6. Auto-Learned Rules (Hermes)' not in before_q:
+            before_q = before_q.rstrip() + '\n\n---\n\n## 6. Auto-Learned Rules (Hermes)\n'
+        updated = before_q.rstrip() + '\n' + '\n'.join(promoted) + '\n'
+        rest_q = '\n'.join(kept_pending).strip()
+        if rest_q:
+            updated += '\n' + QUARANTINE_SECTION + '\n' + rest_q + '\n'
+        path.write_text(updated, encoding='utf-8')
+    return promoted
+
+
+def _ensure_episodic_db(conn):
+    conn.execute(
+        'CREATE VIRTUAL TABLE IF NOT EXISTS episodic_runs USING fts5('
+        'run_dir UNINDEXED, game_id, provider, persona, failed_ids, learned_fields, diagnostics, timestamp UNINDEXED'
+        ')'
+    )
+
+
+def index_episodic_run(run_dir, game_id, provider='', persona='standard', failed_ids=None, learned_fields=None, diagnostics=None, db_path=None):
+    """Index a QA run outcome and learned fixes into SQLite FTS5 for long-term episodic search."""
+    dpath = Path(db_path) if db_path else EPISODIC_DB_PATH
+    dpath.parent.mkdir(parents=True, exist_ok=True)
+    rdir_str = str(run_dir)
+    ts = datetime.now(timezone.utc).isoformat()
+    f_str = ' '.join(sorted(set(str(x) for x in (failed_ids or []) if x)))
+    l_str = ' | '.join(str(x) for x in (learned_fields or []) if x)
+    d_str = ' | '.join(str(x) for x in (diagnostics or []) if x)
+    with _cross_process_lock(dpath.with_suffix('.lock')):
+        conn = sqlite3.connect(str(dpath), timeout=10.0)
+        try:
+            _ensure_episodic_db(conn)
+            conn.execute('DELETE FROM episodic_runs WHERE run_dir = ?', (rdir_str,))
+            conn.execute(
+                'INSERT INTO episodic_runs(run_dir, game_id, provider, persona, failed_ids, learned_fields, diagnostics, timestamp) '
+                'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                (rdir_str, str(game_id or ''), str(provider or ''), str(persona or 'standard'), f_str, l_str, d_str, ts),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def search_episodic_memory(query_text, game_id=None, provider=None, limit=5, exclude_run_dir=None, db_path=None):
+    """Search past QA episodes via FTS5 for matching failure IDs, providers, or diagnostics."""
+    dpath = Path(db_path) if db_path else EPISODIC_DB_PATH
+    if not dpath.exists():
+        return []
+    tokens = re.findall(r'[A-Za-z0-9_]+', str(query_text or ''))
+    if not tokens:
+        return []
+    fts_query = ' OR '.join(dict.fromkeys(tokens[:12]))
+    conn = sqlite3.connect(str(dpath), timeout=10.0)
+    try:
+        _ensure_episodic_db(conn)
+        sql = (
+            'SELECT run_dir, game_id, provider, persona, failed_ids, learned_fields, diagnostics, timestamp '
+            'FROM episodic_runs WHERE episodic_runs MATCH ?'
+        )
+        params = [fts_query]
+        if game_id:
+            sql += ' AND game_id = ?'
+            params.append(str(game_id))
+        if provider:
+            sql += ' AND provider = ?'
+            params.append(str(provider))
+        if exclude_run_dir:
+            sql += ' AND run_dir != ?'
+            params.append(str(exclude_run_dir))
+        sql += ' ORDER BY rank LIMIT ?'
+        params.append(max(1, int(limit)))
+        rows = conn.execute(sql, params).fetchall()
+        return [
+            {
+                'run_dir': r[0],
+                'game_id': r[1],
+                'provider': r[2],
+                'persona': r[3],
+                'failed_ids': r[4].split() if r[4] else [],
+                'learned_fields': [x.strip() for x in r[5].split('|') if x.strip()] if r[5] else [],
+                'diagnostics': [x.strip() for x in r[6].split('|') if x.strip()] if r[6] else [],
+                'timestamp': r[7],
+            }
+            for r in rows
+        ]
+    except Exception:
+        return []
+    finally:
+        conn.close()
 
 SPIN_KEYWORDS = ('placebet', 'spin', 'play', 'bet', 'round', 'slotsservice')
 LOAD_KEYWORDS = ('loadgame', 'authorize', 'config', 'init', 'sessionservice')
@@ -289,7 +430,7 @@ def _ai_enrich_profile(ai_client, run_path, profile, summary, discovery, traffic
     return ai_findings
 
 
-def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, apply_updates=True, knowledge_path=None, rules_path=None, persona=None):
+def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, apply_updates=True, knowledge_path=None, rules_path=None, persona=None, episodic_db_path=None, playbooks_dir=None):
     """Analyze a completed run, update profile safely, persist Hermes knowledge, and write hermes_report.md."""
     run_path = Path(run_dir)
     discovery = json.loads((run_path / 'discovery.json').read_text(encoding='utf-8')) if (run_path / 'discovery.json').exists() else {}
@@ -432,14 +573,15 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             learned_fields.append('timing.settle_frames=270')
 
         if ai_client and (diagnostics or any(t.get('status') == 'inconclusive' for t in summary.get('tests', []))):
-            existing_rules = load_flow_rules_context(rules_path=rules_path, max_chars=2400)
+            provider_name = profile.get('provider') or summary.get('provider') or analysis.get('provider')
+            existing_rules = load_flow_rules_context(rules_path=rules_path, max_chars=2400, provider=provider_name, playbooks_dir=playbooks_dir)
             blockers = [
                 f"{s.get('id')}:{s.get('status')}:{s.get('detail', '')}"
                 for s in summary.get('scenarios', []) if s.get('status') in ('BLOCKED', 'FAIL')
             ][:8]
             inconc = [t.get('scenario') for t in summary.get('tests', []) if t.get('status') == 'inconclusive'][:6]
             rule_prompt = (
-                f'Game: {game_name}. Diagnostics: {diagnostics}. Blockers: {blockers}. Inconclusive: {inconc}.\n'
+                f'Game: {game_name} (provider: {provider_name or "unknown"}). Diagnostics: {diagnostics}. Blockers: {blockers}. Inconclusive: {inconc}.\n'
                 f'Existing Slot QA Flow Rules:\n{existing_rules}\n\n'
                 'If this run revealed a genuinely NEW reusable slot UI, bonus-mode, or protocol rule NOT already covered above, '
                 'return {"new_rule": "<1 concise actionable sentence>"}. '
@@ -448,8 +590,8 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             try:
                 rule_res = ai_client.text_json(rule_prompt)
                 new_rule = rule_res.get('new_rule') if isinstance(rule_res, dict) else None
-                if new_rule and append_learned_flow_rule(new_rule, game_id=game_name, rules_path=rules_path, persona=persona):
-                    learned_fields.append(f'flow_rule: {new_rule}')
+                if new_rule and append_learned_flow_rule(new_rule, game_id=game_name, rules_path=rules_path, persona=persona, pending=True):
+                    learned_fields.append(f'pending_flow_rule: {new_rule}')
             except Exception as err:
                 ai_findings['flow_rule_error'] = str(err)
 
@@ -490,6 +632,29 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
         game_kb['history'] = game_kb['history'][-20:]
         k_path.write_text(json.dumps(kb, indent=2), encoding='utf-8')
 
+    provider_tag = str(profile.get('provider') or summary.get('provider') or analysis.get('provider') or '')
+    active_persona = persona or summary.get('persona') or 'standard'
+    episodic_matches = []
+    if run_fail_ids or diagnostics:
+        query_str = ' '.join([*sorted(set(run_fail_ids)), *diagnostics[:3]])
+        episodic_matches = search_episodic_memory(
+            query_str,
+            provider=provider_tag or None,
+            limit=3,
+            exclude_run_dir=str(run_path),
+            db_path=episodic_db_path,
+        )
+    index_episodic_run(
+        run_path,
+        game_name,
+        provider=provider_tag,
+        persona=active_persona,
+        failed_ids=run_fail_ids,
+        learned_fields=learned_fields,
+        diagnostics=diagnostics,
+        db_path=episodic_db_path,
+    )
+
     # Write human-readable hermes_report.md inside run_dir
     ai_usage = getattr(ai_client, 'usage', None)
     lines = [
@@ -505,16 +670,23 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
     lines.extend(f'- `{item}`' for item in learned_fields) if learned_fields else lines.append('- No new profile fields inferred (profile already populated or no new endpoints seen).')
     lines += ['', '## 2. Diagnostics & Next-Run Recommendations']
     lines.extend(f'- {d}' for d in diagnostics) if diagnostics else lines.append('- No blockers detected.')
+    if episodic_matches:
+        lines += ['', '## 3. Episodic Memory Matches (Past Similar Runs)']
+        for ep in episodic_matches:
+            lines.append(
+                f"- `{ep['game_id']}` ({ep['persona']}, {ep['timestamp'][:10]}): failed={ep['failed_ids']} | fixes={ep['learned_fields'][:3]}"
+            )
     if ai_findings:
-        lines += ['', '## 3. AI Vision / Protocol Notes', f'```json\n{json.dumps(ai_findings, indent=2)[:2000]}\n```']
+        lines += ['', '## 4. AI Vision / Protocol Notes', f'```json\n{json.dumps(ai_findings, indent=2)[:2000]}\n```']
 
     (run_path / 'hermes_report.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     return {
         'game': game_name,
-        'persona': persona or summary.get('persona') or 'standard',
+        'persona': active_persona,
         'ai_mode': ai_client.provider if ai_client else 'NONE',
         'learned_fields': learned_fields,
         'diagnostics': diagnostics,
+        'episodic_matches': episodic_matches,
         'profile_path': str(target_profile_path),
         'hermes_report': str(run_path / 'hermes_report.md'),
     }
