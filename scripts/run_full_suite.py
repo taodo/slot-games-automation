@@ -170,10 +170,11 @@ def main():
                     res = learn_from_run(latest_run, game_id=game_id, ai_client=ai_client)
                     print(f"Hermes learned {len(res['learned_fields'])} fields -> {res['hermes_report']}")
 
-    run_step('3. Showcase Report Generation', [sys.executable, 'scripts/generate_report.py'], env=child_env)
+    games_arg = ','.join(target_games)
+    run_step('3. Showcase Report Generation', [sys.executable, 'scripts/generate_report.py', '--games', games_arg], env=child_env)
     if os.environ.get('QA_ALERT_WEBHOOK_URL') or (os.environ.get('SLACK_BOT_TOKEN') and os.environ.get('SLACK_CHANNEL_ID')):
         print('\n=== 4. Slack / Webhook QA Summary ===')
-        subprocess.run([sys.executable, 'scripts/notify_qa_alerts.py', '--always'], cwd=ROOT, env=child_env)
+        subprocess.run([sys.executable, 'scripts/notify_qa_alerts.py', '--always', '--games', games_arg], cwd=ROOT, env=child_env)
     print('\nAll suite steps completed.')
 
 

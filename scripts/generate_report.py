@@ -1711,7 +1711,7 @@ filterRows(true, document.getElementById('btn-diff'));
 </html>'''
 
 
-def build_report(run_dir=None):
+def build_report(run_dir=None, games=None):
     from run_auto_demo import analyze_run_directory, load_profile
 
     if run_dir:
@@ -1749,13 +1749,16 @@ def build_report(run_dir=None):
         '- `evidence/reports/showcase_report.html` renders the self-contained executive dashboard with interactive filters (`FAIL`, `BLOCKED`, `PERFORMANCE`, `PASS`) and plain-English diagnostics.',
     ]
     # Collect the latest auto-run directory for every active game under evidence/network/auto-runs/
-    active_games = None
-    games_cfg_path = ROOT / 'profiles/games_config.json'
-    if games_cfg_path.exists():
-        try:
-            active_games = set((json.loads(games_cfg_path.read_text(encoding='utf-8')).get('games') or {}).keys())
-        except Exception:
-            active_games = None
+    if games:
+        active_games = {g.strip() for g in (games.split(',') if isinstance(games, str) else games) if g.strip()}
+    else:
+        active_games = None
+        games_cfg_path = ROOT / 'profiles/games_config.json'
+        if games_cfg_path.exists():
+            try:
+                active_games = set((json.loads(games_cfg_path.read_text(encoding='utf-8')).get('games') or {}).keys())
+            except Exception:
+                active_games = None
     game_entries = []
     if auto_runs.exists():
         latest_per_game = []
@@ -1838,6 +1841,7 @@ def build_report(run_dir=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-dir', help='Optional run directory to regenerate report.html using the executive dashboard.')
+    parser.add_argument('--games', default='', help='Optional comma-separated game IDs to include in showcase report.')
     args = parser.parse_args()
-    ok, _ = build_report(run_dir=args.run_dir)
+    ok, _ = build_report(run_dir=args.run_dir, games=args.games or None)
     print(f'Report generated. Unit tests passed: {ok}')

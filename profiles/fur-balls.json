@@ -139,22 +139,22 @@
   "use_space_spin": true,
   "hud_regions": {
     "balance": {
-      "rx": 0.18,
-      "ry": 0.915,
-      "rw": 0.245,
-      "rh": 0.055
+      "rx": 0.3349,
+      "ry": 0.9208,
+      "rw": 0.0567,
+      "rh": 0.0365
     },
     "win": {
-      "rx": 0.435,
-      "ry": 0.915,
-      "rw": 0.125,
-      "rh": 0.055
+      "rx": 0.485,
+      "ry": 0.9208,
+      "rw": 0.0336,
+      "rh": 0.0365
     },
     "bet": {
-      "rx": 0.6,
-      "ry": 0.915,
-      "rw": 0.075,
-      "rh": 0.055
+      "rx": 0.6225,
+      "ry": 0.9208,
+      "rw": 0.0336,
+      "rh": 0.0365
     }
   },
   "reconcile": "pariplay-financial",
@@ -243,7 +243,12 @@
     }
   },
   "timing": {
-    "settle_frames": 180
+    "settle_frames": 120,
+    "post_reload_settle_s": 15,
+    "post_reload_iframe_wait_s": 8
   },
-  "provider": "pariplay"
+  "provider": "pariplay",
+  "flow": {
+    "post_reload_modal_retries": 4
+  }
 }

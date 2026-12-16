@@ -1,64 +1,8 @@
 {
   "games": {
     "fur-balls": {
-      "runs_analyzed": 38,
+      "runs_analyzed": 42,
       "history": [
-        {
-          "timestamp": "2026-12-10T02:13:54.854264+00:00",
-          "run_dir": "20261210T015758036867Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=180"
-          ],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": []
-        },
-        {
-          "timestamp": "2026-12-10T02:26:04.192613+00:00",
-          "run_dir": "20261210T021354858269Z-chaotic",
-          "persona": "chaotic",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "flow_rule: Autoplay is often a modal preset picker (choose a spin count, then confirm with an explicit Start button); if spins don't begin within the timeout, verify the preset was selected and Start was clicked before marking the autoplay check blocked."
-          ],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": []
-        },
-        {
-          "timestamp": "2026-12-10T08:13:44.326874+00:00",
-          "run_dir": "20261210T080723518465Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "NONE",
-          "learned_fields": [
-            "timing.settle_frames=270"
-          ],
-          "diagnostics": [
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "UI-VISUAL-POST-SPIN-2"
-          ]
-        },
-        {
-          "timestamp": "2026-12-10T08:18:55.360744+00:00",
-          "run_dir": "20261210T081344331875Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "NONE",
-          "learned_fields": [],
-          "diagnostics": [
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "FIN-004"
-          ]
-        },
         {
           "timestamp": "2026-12-10T08:24:22.842247+00:00",
           "run_dir": "20261210T081855363746Z-chaotic",
@@ -302,35 +246,107 @@
             "UI-VISUAL-BASE-GAME-INITIAL",
             "UI-VISUAL-POST-SPIN-2"
           ]
+        },
+        {
+          "timestamp": "2026-12-16T03:20:04.978873+00:00",
+          "run_dir": "20261216T031310963820Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "timing.settle_frames=270",
+            "self_heal: timing.post_reload_settle_s=15",
+            "self_heal: flow.post_reload_modal_retries=4",
+            "ai_rca: timing.post_reload_iframe_wait_s=8",
+            "ai_rca: flow.post_reload_modal_retries=3",
+            "pending_flow_rule: After a reload, re-acquire the game page and iframe handles. If the reload raises TargetClosedError, reopen the game URL in a fresh page before marking recovery as failed, and re-run the startup modal dismissal sequence."
+          ],
+          "diagnostics": [
+            "Zero spin requests captured; likely blocked by an intro/splash screen (e.g. icon-only skip) or wrong spin coordinates.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          ],
+          "failed_ids": [
+            "REC-001"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T03:38:27.210857+00:00",
+          "run_dir": "20261216T032036753729Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "timing.settle_frames=210",
+            "auto_promoted_rule: - **[fur-balls | diligent]** [target:REC-001] After a reload, re-acquire the game page and",
+            "ai_rca: timing.settle_frames=270",
+            "ai_rca: flow.post_reload_modal_retries=4",
+            "pending_flow_rule: Before evaluating UI-VISUAL-POST-SPIN-* visual diffs, confirm that a spin was registered (bet/balance/round counter changed or a spin response was observed). If no spin registered, classify the failure as an automation-state issue (stale iframe or unresolved overlay), re-run the startup modal dismissal, and do not count it as a game visual regression."
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "UI-VISUAL-POST-SPIN-2"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T03:44:13.673762+00:00",
+          "run_dir": "20261216T032036753729Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "timing.settle_frames=210"
+          ],
+          "diagnostics": [],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T03:44:44.954409+00:00",
+          "run_dir": "20261216T032036754731Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "self_heal_ai: hud_regions.balance",
+            "self_heal_ai: hud_regions.bet",
+            "self_heal_ai: hud_regions.win",
+            "timing.settle_frames=180",
+            "ai_rca: timing.settle_frames=120"
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "FIN-004"
+          ]
         }
       ],
-      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\fur-balls\\20261215T035054244302Z-perfectionist",
-      "last_updated": "2026-12-15T04:08:09.516588+00:00",
+      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\fur-balls\\20261216T032036754731Z-chaotic",
+      "last_updated": "2026-12-16T03:44:44.954409+00:00",
       "persona_synthesis": {
-        "generated_at": "2026-12-11T05:25:05.103617+00:00",
+        "generated_at": "2026-12-16T03:44:44.987391+00:00",
         "totals": {
           "personas_run": 3,
-          "pass": 91,
+          "pass": 109,
           "fail": 2,
-          "blocked": 32,
+          "blocked": 6,
           "unique_bugs_total": 2
         },
         "highlights": [
-          "Exclusive to perfectionist: UI-VISUAL-POST-SPIN-2, FIN-004"
-        ]
+          "Exclusive to perfectionist: UI-VISUAL-POST-SPIN-2",
+          "Exclusive to chaotic: FIN-004"
+        ],
+        "ai_summary": {
+          "summary": "No bug was shared across personas: the diligent persona passed everything, while the perfectionist and chaotic failures are distinct. UI-VISUAL-POST-SPIN-2 (HUD similarity 0.5762 vs. 0.85 threshold) and FIN-004 (UI balance 2028.63 vs. API 2029.19, a 0.56 gap) are persona-exclusive, so they likely stem from separate causes such as post-spin render timing and balance state desynchronization under rapid interaction.",
+          "priority_action": "Fix FIN-004 first by making the displayed balance reconcile to the server's authoritative balance after every spin response, and add a regression test that asserts UI balance equals API balance to the cent after rapid consecutive spins."
+        }
       },
       "failure_counts": {
         "FIN-009": 4,
-        "FIN-004": 18,
+        "FIN-004": 19,
         "BET-002": 1,
         "BET-003": 1,
         "FIN-005": 2,
         "NEG-011": 2,
         "NET-001": 2,
         "CHAOS-MID-SPIN-BET": 1,
-        "REC-001": 2,
+        "REC-001": 3,
         "UI-VISUAL-BASE-GAME-INITIAL": 5,
-        "UI-VISUAL-POST-SPIN-2": 9
+        "UI-VISUAL-POST-SPIN-2": 10
       }
     },
     "crazy-faces": {

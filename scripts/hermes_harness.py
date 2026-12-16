@@ -19,6 +19,149 @@ KNOWLEDGE_PATH = MEMORY_DIR / 'hermes_knowledge.json'
 EPISODIC_DB_PATH = MEMORY_DIR / 'hermes_episodic.db'
 FLOW_RULES_PATH = ROOT / 'SLOT_GAME_FLOW_RULES.md'
 QUARANTINE_SECTION = '## 7. Pending Review Rules (Quarantine)'
+OVERRIDES_FENCE_RE = re.compile(r'```json\s+hermes-overrides\s*\r?\n([\s\S]*?)\r?\n```', re.IGNORECASE)
+FAIL_ID_RE = re.compile(r'\b(?:FIN|REC|NET|NEG|AUTO|BET|UX|UI|BOUNDARY|CHAOS)-[A-Z0-9-]+\b')
+
+ALLOWED_RUNTIME_OVERRIDES = {
+    'timing': {
+        'settle_frames': (int, 120, 360),
+        'post_reload_settle_s': (int, 6, 25),
+        'post_offline_settle_s': (int, 5, 25),
+        'post_bg_settle_s': (int, 3, 15),
+        'post_reload_iframe_wait_s': (int, 8, 25),
+    },
+    'flow': {
+        'post_reload_modal_retries': (int, 1, 6),
+        'post_offline_modal_retries': (int, 1, 5),
+        'post_bg_extra_wait_ms': (int, 0, 4000),
+        'post_offline_extra_wait_ms': (int, 0, 5000),
+        'refocus_iframe_after_bg': (bool, None, None),
+    },
+}
+
+
+def _sanitize_runtime_overrides(raw):
+    """Filter and clamp runtime overrides to safe allowlisted timing/flow keys."""
+    if not isinstance(raw, dict):
+        return {}
+    cleaned = {}
+    for section, schema in ALLOWED_RUNTIME_OVERRIDES.items():
+        sec_in = raw.get(section)
+        if not isinstance(sec_in, dict):
+            continue
+        sec_out = {}
+        for key, (typ, lo, hi) in schema.items():
+            if key not in sec_in or sec_in[key] is None:
+                continue
+            val = sec_in[key]
+            if typ is bool:
+                if isinstance(val, bool):
+                    sec_out[key] = val
+                elif isinstance(val, str) and val.strip().lower() in ('true', 'false'):
+                    sec_out[key] = val.strip().lower() == 'true'
+            elif typ is int:
+                try:
+                    ival = int(round(float(val)))
+                except (TypeError, ValueError):
+                    continue
+                sec_out[key] = max(lo, min(hi, ival))
+        if sec_out:
+            cleaned[section] = sec_out
+    return cleaned
+
+
+def _provider_slug(provider):
+    return re.sub(r'[^a-z0-9-]+', '-', str(provider or '').strip().lower()).strip('-')
+
+
+def load_provider_playbook_overrides(provider, playbooks_dir=None):
+    """Parse structured `json hermes-overrides` runtime defaults from profiles/playbooks/<provider>.md."""
+    if not provider:
+        return {}
+    pb_dir = Path(playbooks_dir) if playbooks_dir else PLAYBOOKS_DIR
+    pb_file = pb_dir / f'{_provider_slug(provider)}.md'
+    if not pb_file.exists():
+        return {}
+    text = pb_file.read_text(encoding='utf-8')
+    match = OVERRIDES_FENCE_RE.search(text)
+    if not match:
+        return {}
+    try:
+        parsed = json.loads(match.group(1))
+    except json.JSONDecodeError:
+        return {}
+    return _sanitize_runtime_overrides(parsed)
+
+
+def update_provider_playbook(provider, overrides=None, pitfall_note=None, playbooks_dir=None):
+    """Safely merge runtime overrides and/or a deduplicated pitfall note into profiles/playbooks/<provider>.md."""
+    if not provider:
+        return False
+    slug = _provider_slug(provider)
+    if not slug:
+        return False
+    pb_dir = Path(playbooks_dir) if playbooks_dir else PLAYBOOKS_DIR
+    pb_dir.mkdir(parents=True, exist_ok=True)
+    pb_file = pb_dir / f'{slug}.md'
+    clean_ov = _sanitize_runtime_overrides(overrides)
+    clean_note = ' '.join(str(pitfall_note or '').split()).strip(' -*')
+    if not clean_ov and len(clean_note) < 12:
+        return False
+
+    changed = False
+    with _cross_process_lock(pb_file.with_suffix('.lock')):
+        text = pb_file.read_text(encoding='utf-8') if pb_file.exists() else f'# Provider Playbook: {slug}\n'
+        existing_ov = {}
+        match = OVERRIDES_FENCE_RE.search(text)
+        if match:
+            try:
+                existing_ov = _sanitize_runtime_overrides(json.loads(match.group(1)))
+            except json.JSONDecodeError:
+                existing_ov = {}
+
+        if clean_note and len(clean_note) >= 12:
+            tok_new = _rule_tokens(clean_note)
+            is_dup = False
+            for line in text.splitlines():
+                if clean_note.lower() in line.lower():
+                    is_dup = True
+                    break
+                tok_line = _rule_tokens(line)
+                if tok_new and tok_line:
+                    jaccard = len(tok_new & tok_line) / len(tok_new | tok_line)
+                    overlap = len(tok_new & tok_line) / min(len(tok_new), len(tok_line))
+                    if jaccard >= 0.40 or overlap >= 0.60:
+                        is_dup = True
+                        break
+            if not is_dup:
+                note_line = f'- **Hermes Learned:** {clean_note}'
+                if match:
+                    text = text[:match.start()].rstrip() + '\n' + note_line + '\n\n' + text[match.start():]
+                else:
+                    text = text.rstrip() + '\n' + note_line + '\n'
+                changed = True
+
+        if clean_ov:
+            merged_ov = {sec: dict(vals) for sec, vals in existing_ov.items()}
+            ov_changed = False
+            for sec, vals in clean_ov.items():
+                dst = merged_ov.setdefault(sec, {})
+                for k, v in vals.items():
+                    if dst.get(k) != v:
+                        dst[k] = v
+                        ov_changed = True
+            if ov_changed:
+                fence_block = f'```json hermes-overrides\n{json.dumps(merged_ov, indent=2)}\n```'
+                match = OVERRIDES_FENCE_RE.search(text)
+                if match:
+                    text = text[:match.start()] + fence_block + text[match.end():]
+                else:
+                    text = text.rstrip() + '\n\n' + fence_block + '\n'
+                changed = True
+
+        if changed:
+            pb_file.write_text(text.rstrip() + '\n', encoding='utf-8')
+    return changed
 
 
 @contextmanager
@@ -63,10 +206,11 @@ def load_flow_rules_context(rules_path=None, max_chars=2400, provider=None, play
         if available:
             chunks.append(f'Available Provider Playbooks: {", ".join(available)}')
         if provider:
-            slug = re.sub(r'[^a-z0-9-]+', '-', str(provider).strip().lower()).strip('-')
+            slug = _provider_slug(provider)
             pb_file = pb_dir / f'{slug}.md'
             if pb_file.exists():
-                pb_lines = [ln.strip() for ln in pb_file.read_text(encoding='utf-8').splitlines() if ln.strip() and not ln.strip().startswith('---')]
+                raw_pb = OVERRIDES_FENCE_RE.sub('', pb_file.read_text(encoding='utf-8'))
+                pb_lines = [ln.strip() for ln in raw_pb.splitlines() if ln.strip() and not ln.strip().startswith('---')]
                 chunks.extend(pb_lines)
 
     path = Path(rules_path) if rules_path else FLOW_RULES_PATH
@@ -96,7 +240,7 @@ def _rule_tokens(text):
     return {t for t in tokens if len(t) > 1 and t not in _FLOW_STOPWORDS}
 
 
-def append_learned_flow_rule(rule_text, game_id=None, rules_path=None, persona=None, pending=False):
+def append_learned_flow_rule(rule_text, game_id=None, rules_path=None, persona=None, pending=False, target_fail_id=None):
     """Append a non-duplicate learned flow rule to Auto-Learned Rules (or Quarantine when pending=True)."""
     cleaned = ' '.join(str(rule_text or '').split()).strip(' -*')
     if len(cleaned) < 12:
@@ -119,6 +263,8 @@ def append_learned_flow_rule(rule_text, game_id=None, rules_path=None, persona=N
     section = QUARANTINE_SECTION if pending else '## 6. Auto-Learned Rules (Hermes)'
     tag = f'{game_id or "slot"} | {persona}' if persona else (game_id or 'slot')
     prefix = '[PENDING] ' if pending else ''
+    if pending and target_fail_id:
+        prefix += f'[target:{str(target_fail_id).strip().upper()}] '
     entry = f'- **[{tag}]** {prefix}{cleaned}'
     with _cross_process_lock(path.with_suffix('.lock')):
         existing = path.read_text(encoding='utf-8') if path.exists() else '# Slot Game QA Flow Rules\n'
@@ -166,6 +312,42 @@ def promote_pending_rules(game_id=None, rules_path=None, rule_substring=None):
             updated += '\n' + QUARANTINE_SECTION + '\n' + rest_q + '\n'
         path.write_text(updated, encoding='utf-8')
     return promoted
+
+
+def auto_promote_verified_rules(game_id, passed_ids, rules_path=None, provider=None, playbooks_dir=None):
+    """Auto-promote quarantined [PENDING] rules for game_id whose target failure ID now PASSes."""
+    passed_set = {str(x).strip().upper() for x in (passed_ids or []) if x}
+    if not game_id or not passed_set:
+        return []
+    path = Path(rules_path) if rules_path else FLOW_RULES_PATH
+    if not path.exists():
+        return []
+    text = path.read_text(encoding='utf-8')
+    if QUARANTINE_SECTION not in text:
+        return []
+    _, after_q = text.split(QUARANTINE_SECTION, 1)
+    to_promote_subs = []
+    for raw_ln in after_q.splitlines():
+        ln = raw_ln.strip()
+        if not (ln.startswith('- **[') and '[PENDING]' in ln and f'[{game_id}' in ln):
+            continue
+        m_target = re.search(r'\[target:([A-Z0-9-]+)\]', ln, re.IGNORECASE)
+        candidate_ids = [m_target.group(1).upper()] if m_target else [m.upper() for m in FAIL_ID_RE.findall(ln)]
+        if candidate_ids and any(cid in passed_set for cid in candidate_ids):
+            # Use a unique substring from the rule body to promote only this verified line
+            body = re.sub(r'^-\s*\*\*\[[^\]]+\]\*\*\s*\[PENDING\]\s*(?:\[target:[^\]]+\]\s*)?', '', ln).strip()
+            if body:
+                to_promote_subs.append(body[:60])
+
+    promoted_all = []
+    for sub in to_promote_subs:
+        promoted = promote_pending_rules(game_id=game_id, rules_path=path, rule_substring=sub)
+        for line in promoted:
+            promoted_all.append(line)
+            if provider:
+                clean_body = re.sub(r'^-\s*\*\*\[[^\]]+\]\*\*\s*(?:\[target:[^\]]+\]\s*)?', '', line).strip()
+                update_provider_playbook(provider, pitfall_note=clean_body, playbooks_dir=playbooks_dir)
+    return promoted_all
 
 
 def _ensure_episodic_db(conn):
@@ -430,6 +612,108 @@ def _ai_enrich_profile(ai_client, run_path, profile, summary, discovery, traffic
     return ai_findings
 
 
+def _is_valid_hud_box(box):
+    if not isinstance(box, dict):
+        return False
+    try:
+        rx = float(box['rx'])
+        ry = float(box['ry'])
+        rw = float(box['rw'])
+        rh = float(box['rh'])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return (0.0 <= rx < 1.0) and (0.0 <= ry < 1.0) and (0.02 <= rw <= 0.55) and (0.01 <= rh <= 0.25)
+
+
+def _ai_recalibrate_hud_regions(ai_client, run_path, summary, analysis, profile):
+    """Use AI Vision with known API balance/bet/win anchors to re-calibrate mismatched hud_regions."""
+    cand_img = None
+    for name in (
+        'normal-spin-2-settled.png',
+        'normal-spin-1-settled.png',
+        'normal-spin-2-before.png',
+        'base-game-ready.png',
+        'viewport-desktop.png',
+    ):
+        p = run_path / name
+        if p.exists():
+            cand_img = p
+            break
+    if not cand_img:
+        return None
+
+    box = summary.get('fullscreen_bounding_box') or summary.get('detected_iframe', {}).get('bounding_box')
+    box_note = f'The game iframe bounding box inside the screenshot is {box}.' if box else ''
+    fin_map = analysis.get('financial_assertions') or summary.get('financial_assertions') or {}
+    fin04_detail = str((fin_map.get('FIN-004') or {}).get('detail') or '')
+    cur_hud = profile.get('hud_regions') or {}
+    prompt = (
+        'HUD OCR failed or mismatched the API values on this slot game screenshot. '
+        f'{box_note} '
+        f'Observed FIN-004 detail: {fin04_detail or "HUD mismatch/not observed"}. '
+        f'Previous hud_regions: {json.dumps(cur_hud)}. '
+        'Carefully locate the tight bounding boxes ONLY around the numeric values (include currency/leading digits, '
+        'exclude unrelated labels above/below) for balance, bet, and win in normalized iframe coordinates (rx, ry, rw, rh in 0.0..1.0). '
+        'Return JSON: {"hud_regions": {"balance": {"rx": float, "ry": float, "rw": float, "rh": float}, '
+        '"bet": {...}, "win": {...}}}'
+    )
+    try:
+        res = ai_client.vision_json(cand_img, prompt)
+    except Exception:
+        return None
+    regions = (res or {}).get('hud_regions') if isinstance(res, dict) else None
+    if not isinstance(regions, dict):
+        return None
+    valid = {}
+    for k in ('balance', 'bet', 'win'):
+        v = regions.get(k)
+        if _is_valid_hud_box(v):
+            valid[k] = {
+                'rx': round(float(v['rx']), 4),
+                'ry': round(float(v['ry']), 4),
+                'rw': round(float(v['rw']), 4),
+                'rh': round(float(v['rh']), 4),
+            }
+    return valid or None
+
+
+def _apply_runtime_overrides_to_profile(profile, overrides, learned_fields, prefix='self_heal'):
+    """Apply sanitized timing/flow overrides to profile and log learned_fields."""
+    clean = _sanitize_runtime_overrides(overrides)
+    applied = []
+    for section, vals in clean.items():
+        dst = profile.setdefault(section, {})
+        for k, v in vals.items():
+            if dst.get(k) != v:
+                dst[k] = v
+                entry = f'{prefix}: {section}.{k}={v}'
+                learned_fields.append(entry)
+                applied.append(entry)
+    return applied
+
+
+def _collect_run_outcomes(summary, analysis):
+    """Extract sorted unique FAIL and PASS scenario/financial IDs from summary & analysis."""
+    fail_ids = set()
+    pass_ids = set()
+    for s in (summary.get('scenarios') or []):
+        sid = str(s.get('id') or '').strip()
+        st = str(s.get('status') or '').upper()
+        if not sid:
+            continue
+        if st == 'FAIL':
+            fail_ids.add(sid)
+        elif st == 'PASS':
+            pass_ids.add(sid)
+    for fid, info in (analysis.get('financial_assertions') or summary.get('financial_assertions') or {}).items():
+        st = str((info or {}).get('status') or '').upper()
+        if st == 'FAIL':
+            fail_ids.add(str(fid))
+        elif st == 'PASS':
+            pass_ids.add(str(fid))
+    return sorted(fail_ids), sorted(pass_ids)
+
+
 def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, apply_updates=True, knowledge_path=None, rules_path=None, persona=None, episodic_db_path=None, playbooks_dir=None):
     """Analyze a completed run, update profile safely, persist Hermes knowledge, and write hermes_report.md."""
     run_path = Path(run_dir)
@@ -460,11 +744,38 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             'reconcile': None,
         }
 
+    k_path = Path(knowledge_path) if knowledge_path else KNOWLEDGE_PATH
+    prev_failure_counts = {}
+    if k_path.exists():
+        try:
+            prev_kb = json.loads(k_path.read_text(encoding='utf-8'))
+            prev_failure_counts = dict(((prev_kb.get('games') or {}).get(game_name) or {}).get('failure_counts') or {})
+        except Exception:
+            prev_failure_counts = {}
+
+    provider_tag = str(profile.get('provider') or summary.get('provider') or analysis.get('provider') or '')
+    active_persona = persona or summary.get('persona') or 'standard'
+    run_fail_ids, run_pass_ids = _collect_run_outcomes(summary, analysis)
+
     inferred = _infer_protocol_from_artifacts(discovery, traffic_rows)
     diagnostics = _diagnose_run(summary, analysis, inferred)
+
+    # Query episodic memory BEFORE AI learning so AI RCA can use historical context
+    episodic_matches = []
+    if run_fail_ids or diagnostics:
+        query_str = ' '.join([*run_fail_ids, *diagnostics[:3]])
+        episodic_matches = search_episodic_memory(
+            query_str,
+            provider=provider_tag or None,
+            limit=4,
+            exclude_run_dir=str(run_path),
+            db_path=episodic_db_path,
+        )
+
     ai_findings = _ai_enrich_profile(ai_client, run_path, profile, summary, discovery, traffic_rows) if ai_client else {}
 
     learned_fields = []
+    auto_promoted = []
     if apply_updates:
         if not profile.get('iframe_host') and inferred.get('iframe_host'):
             profile['iframe_host'] = inferred['iframe_host']
@@ -496,6 +807,27 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
                 proto['transport'] = 'websocket'
                 learned_fields.append('protocol.transport=websocket')
 
+        # Merge AI-inferred protocol endpoints & field_map (previously discarded)
+        ai_proto = ai_findings.get('protocol') if isinstance(ai_findings.get('protocol'), dict) else {}
+        if ai_proto:
+            ai_eps = ai_proto.get('endpoints') if isinstance(ai_proto.get('endpoints'), dict) else {}
+            spin_ep = ai_eps.get('spin') or ai_proto.get('spin_endpoint') or ai_proto.get('spin')
+            load_ep = ai_eps.get('load') or ai_proto.get('load_endpoint') or ai_proto.get('load')
+            if isinstance(spin_ep, str) and spin_ep.strip() and not endpoints.get('spin'):
+                endpoints['spin'] = spin_ep.strip()
+                learned_fields.append(f'ai.endpoints.spin={spin_ep.strip()}')
+            if isinstance(load_ep, str) and load_ep.strip() and not endpoints.get('load'):
+                endpoints['load'] = load_ep.strip()
+                learned_fields.append(f'ai.endpoints.load={load_ep.strip()}')
+            ai_fmap = ai_proto.get('field_map') if isinstance(ai_proto.get('field_map'), dict) else {}
+            if ai_fmap:
+                proto = profile.setdefault('protocol', {})
+                fmap = proto.setdefault('field_map', {})
+                for k, v in ai_fmap.items():
+                    if isinstance(v, str) and v.strip() and not fmap.get(k):
+                        fmap[k] = v.strip()
+                        learned_fields.append(f'ai.protocol.field_map.{k}={v.strip()}')
+
         # Merge AI Vision coordinates & HUD regions (prefer gameplay screenshot over intro_splash)
         for ui_key in ('vision_ui', 'vision_gameplay_ui'):
             v_ui = ai_findings.get(ui_key) or {}
@@ -509,7 +841,7 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             if v_ui.get('screen_type') == 'base_game' and isinstance(v_ui.get('hud_regions'), dict) and not profile.get('hud_regions'):
                 valid_hud = {
                     k: v for k, v in v_ui['hud_regions'].items()
-                    if isinstance(v, dict) and all(f in v for f in ('rx', 'ry', 'rw', 'rh'))
+                    if _is_valid_hud_box(v)
                 }
                 if valid_hud:
                     profile['hud_regions'] = valid_hud
@@ -530,8 +862,9 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
                 proto['demo_constant_ids_allowed'] = True
                 learned_fields.append('self_heal: protocol.demo_constant_ids_allowed=True')
 
-        # 2. Self-heal hud_regions.balance if leading digits are clipped (e.g. ui_balance=99.00 vs api_balance=1999)
+        # 2. Self-heal hud_regions.balance if leading digits are clipped, or use AI Vision re-calibration on persistent FIN-004 failure
         fin04 = fin_map.get('FIN-004') or {}
+        fin04_healed_det = False
         if str(fin04.get('status', '')).upper() == 'FAIL':
             m_bal = re.search(r'ui_balance=([\d.]+),\s*api_balance=([\d.]+)', str(fin04.get('detail') or ''))
             bal_reg = (profile.get('hud_regions') or {}).get('balance')
@@ -547,6 +880,16 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
                         bal_reg['rx'] = new_rx
                         bal_reg['rw'] = new_rw
                         learned_fields.append(f'self_heal: hud_regions.balance rx={new_rx}, rw={new_rw}')
+                        fin04_healed_det = True
+            if ai_client and not fin04_healed_det:
+                recal = _ai_recalibrate_hud_regions(ai_client, run_path, summary, analysis, profile)
+                if recal:
+                    hud = profile.setdefault('hud_regions', {})
+                    for k, box_val in recal.items():
+                        if hud.get(k) != box_val:
+                            hud[k] = box_val
+                            learned_fields.append(f'self_heal_ai: hud_regions.{k}')
+                    ai_findings['hud_recalibration'] = recal
 
         # 3. Auto-learn capabilities so unsupported suites skip immediately on future runs
         caps = profile.setdefault('capabilities', {})
@@ -572,26 +915,92 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             timing['settle_frames'] = 270
             learned_fields.append('timing.settle_frames=270')
 
-        if ai_client and (diagnostics or any(t.get('status') == 'inconclusive' for t in summary.get('tests', []))):
-            provider_name = profile.get('provider') or summary.get('provider') or analysis.get('provider')
-            existing_rules = load_flow_rules_context(rules_path=rules_path, max_chars=2400, provider=provider_name, playbooks_dir=playbooks_dir)
+        # 5. Deterministic self-healing for recurring recovery failures (REC-001, NET-001, NEG-011)
+        det_overrides = {'timing': {}, 'flow': {}}
+        if 'REC-001' in run_fail_ids and int(prev_failure_counts.get('REC-001', 0)) >= 1:
+            cur_rs = int(timing.get('post_reload_settle_s') or 12)
+            cur_mr = int((profile.get('flow') or {}).get('post_reload_modal_retries') or 3)
+            if cur_rs < 18:
+                det_overrides['timing']['post_reload_settle_s'] = min(18, cur_rs + 3)
+            if cur_mr < 5:
+                det_overrides['flow']['post_reload_modal_retries'] = min(5, cur_mr + 1)
+        if 'NET-001' in run_fail_ids and int(prev_failure_counts.get('NET-001', 0)) >= 1:
+            cur_ns = int(timing.get('post_offline_settle_s') or 10)
+            cur_nw = int((profile.get('flow') or {}).get('post_offline_extra_wait_ms') or 0)
+            if cur_ns < 16:
+                det_overrides['timing']['post_offline_settle_s'] = min(16, cur_ns + 3)
+            if cur_nw < 2000:
+                det_overrides['flow']['post_offline_extra_wait_ms'] = min(2000, cur_nw + 1000)
+        if 'NEG-011' in run_fail_ids and int(prev_failure_counts.get('NEG-011', 0)) >= 1:
+            cur_bs = int(timing.get('post_bg_settle_s') or 5)
+            cur_bw = int((profile.get('flow') or {}).get('post_bg_extra_wait_ms') or 0)
+            if cur_bs < 10:
+                det_overrides['timing']['post_bg_settle_s'] = min(10, cur_bs + 2)
+            if cur_bw < 1500:
+                det_overrides['flow']['post_bg_extra_wait_ms'] = min(1500, cur_bw + 750)
+            det_overrides['flow']['refocus_iframe_after_bg'] = True
+        _apply_runtime_overrides_to_profile(profile, det_overrides, learned_fields, prefix='self_heal')
+
+        # 6. Auto-verify & auto-promote quarantined rules when their target fail ID now PASSes
+        if run_pass_ids:
+            auto_promoted = auto_promote_verified_rules(
+                game_id=game_name,
+                passed_ids=run_pass_ids,
+                rules_path=rules_path,
+                provider=provider_tag or None,
+                playbooks_dir=playbooks_dir,
+            )
+            for pline in auto_promoted:
+                learned_fields.append(f'auto_promoted_rule: {pline[:90]}')
+
+        # 7. Episodic AI Root-Cause Analysis -> runtime_overrides + targeted Quarantine rule + optional Playbook update
+        if ai_client and (run_fail_ids or diagnostics or any(t.get('status') == 'inconclusive' for t in summary.get('tests', []))):
+            existing_rules = load_flow_rules_context(rules_path=rules_path, max_chars=2400, provider=provider_tag or None, playbooks_dir=playbooks_dir)
             blockers = [
                 f"{s.get('id')}:{s.get('status')}:{s.get('detail', '')}"
                 for s in summary.get('scenarios', []) if s.get('status') in ('BLOCKED', 'FAIL')
             ][:8]
             inconc = [t.get('scenario') for t in summary.get('tests', []) if t.get('status') == 'inconclusive'][:6]
-            rule_prompt = (
-                f'Game: {game_name} (provider: {provider_name or "unknown"}). Diagnostics: {diagnostics}. Blockers: {blockers}. Inconclusive: {inconc}.\n'
-                f'Existing Slot QA Flow Rules:\n{existing_rules}\n\n'
-                'If this run revealed a genuinely NEW reusable slot UI, bonus-mode, or protocol rule NOT already covered above, '
-                'return {"new_rule": "<1 concise actionable sentence>"}. '
-                'Do NOT rephrase or repeat any existing rule (such as parsing websocket_frame payloads). Return {"new_rule": null} if already covered.'
+            ep_summary = [
+                {'game': e['game_id'], 'failed': e['failed_ids'], 'fixes': e['learned_fields'][:3]}
+                for e in episodic_matches[:3]
+            ]
+            rca_prompt = (
+                f'Game: {game_name} (provider: {provider_tag or "unknown"}, persona: {active_persona}).\n'
+                f'Current failures: {run_fail_ids}. Historical failure counts: {prev_failure_counts}.\n'
+                f'Diagnostics: {diagnostics}. Blockers: {blockers}. Inconclusive: {inconc}.\n'
+                f'Past similar episodes (FTS5): {json.dumps(ep_summary)}.\n'
+                f'Existing Slot QA Flow Rules & Playbook:\n{existing_rules}\n\n'
+                'Analyze root cause and distinguish game_bug vs automation_gap. '
+                'You may propose safe runtime_overrides using ONLY keys from: '
+                'timing.{settle_frames,post_reload_settle_s,post_offline_settle_s,post_bg_settle_s,post_reload_iframe_wait_s} '
+                'and flow.{post_reload_modal_retries,post_offline_modal_retries,post_bg_extra_wait_ms,post_offline_extra_wait_ms,refocus_iframe_after_bg}. '
+                'If this run revealed a genuinely NEW reusable rule NOT already covered above, provide new_rule and target_fail_id. '
+                'Return strict JSON: {"classification": "game_bug|automation_gap|mixed|none", "root_cause": str, '
+                '"runtime_overrides": {"timing": {}, "flow": {}}, "target_fail_id": str|null, '
+                '"new_rule": str|null, "promote_to_playbook": bool}'
             )
             try:
-                rule_res = ai_client.text_json(rule_prompt)
-                new_rule = rule_res.get('new_rule') if isinstance(rule_res, dict) else None
-                if new_rule and append_learned_flow_rule(new_rule, game_id=game_name, rules_path=rules_path, persona=persona, pending=True):
-                    learned_fields.append(f'pending_flow_rule: {new_rule}')
+                rca_res = ai_client.text_json(rca_prompt)
+                if isinstance(rca_res, dict):
+                    ai_findings['episodic_rca'] = rca_res
+                    ov = rca_res.get('runtime_overrides')
+                    if isinstance(ov, dict) and rca_res.get('classification') in ('automation_gap', 'mixed', None):
+                        applied_ai_ov = _apply_runtime_overrides_to_profile(profile, ov, learned_fields, prefix='ai_rca')
+                        if applied_ai_ov and rca_res.get('promote_to_playbook') and provider_tag:
+                            if update_provider_playbook(provider_tag, overrides=ov, playbooks_dir=playbooks_dir):
+                                learned_fields.append(f'playbook_updated: {provider_tag}')
+                    new_rule = rca_res.get('new_rule')
+                    target_fid = rca_res.get('target_fail_id') or (run_fail_ids[0] if run_fail_ids else None)
+                    if new_rule and append_learned_flow_rule(
+                        new_rule,
+                        game_id=game_name,
+                        rules_path=rules_path,
+                        persona=persona,
+                        pending=True,
+                        target_fail_id=target_fid,
+                    ):
+                        learned_fields.append(f'pending_flow_rule: {new_rule}')
             except Exception as err:
                 ai_findings['flow_rule_error'] = str(err)
 
@@ -600,7 +1009,6 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             target_profile_path.write_text(json.dumps(profile, indent=2), encoding='utf-8')
 
     # Update persistent Hermes knowledge base (locked across concurrent worker processes)
-    k_path = Path(knowledge_path) if knowledge_path else KNOWLEDGE_PATH
     k_path.parent.mkdir(parents=True, exist_ok=True)
     with _cross_process_lock(k_path.with_suffix('.lock')):
         kb = json.loads(k_path.read_text(encoding='utf-8')) if k_path.exists() else {'games': {}}
@@ -608,14 +1016,6 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
         game_kb['runs_analyzed'] += 1
         game_kb['last_run_dir'] = str(run_path)
         game_kb['last_updated'] = datetime.now(timezone.utc).isoformat()
-        # Accumulate recurring failure counts for Adaptive Persona Priority
-        run_fail_ids = []
-        for s in (summary.get('scenarios') or []):
-            if str(s.get('status', '')).upper() == 'FAIL' and s.get('id'):
-                run_fail_ids.append(str(s['id']))
-        for fid, info in (analysis.get('financial_assertions') or summary.get('financial_assertions') or {}).items():
-            if str((info or {}).get('status', '')).upper() == 'FAIL':
-                run_fail_ids.append(str(fid))
         fc = game_kb.setdefault('failure_counts', {})
         for fid in set(run_fail_ids):
             fc[fid] = int(fc.get(fid, 0)) + 1
@@ -623,27 +1023,15 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
         game_kb['history'].append({
             'timestamp': game_kb['last_updated'],
             'run_dir': run_path.name,
-            'persona': persona or summary.get('persona') or 'standard',
+            'persona': active_persona,
             'ai_mode': ai_client.provider if ai_client else 'NONE',
             'learned_fields': learned_fields,
             'diagnostics': diagnostics,
-            'failed_ids': sorted(set(run_fail_ids)),
+            'failed_ids': run_fail_ids,
         })
         game_kb['history'] = game_kb['history'][-20:]
         k_path.write_text(json.dumps(kb, indent=2), encoding='utf-8')
 
-    provider_tag = str(profile.get('provider') or summary.get('provider') or analysis.get('provider') or '')
-    active_persona = persona or summary.get('persona') or 'standard'
-    episodic_matches = []
-    if run_fail_ids or diagnostics:
-        query_str = ' '.join([*sorted(set(run_fail_ids)), *diagnostics[:3]])
-        episodic_matches = search_episodic_memory(
-            query_str,
-            provider=provider_tag or None,
-            limit=3,
-            exclude_run_dir=str(run_path),
-            db_path=episodic_db_path,
-        )
     index_episodic_run(
         run_path,
         game_name,
@@ -685,6 +1073,7 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
         'persona': active_persona,
         'ai_mode': ai_client.provider if ai_client else 'NONE',
         'learned_fields': learned_fields,
+        'auto_promoted_rules': auto_promoted,
         'diagnostics': diagnostics,
         'episodic_matches': episodic_matches,
         'profile_path': str(target_profile_path),
@@ -692,7 +1081,7 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
     }
 
 
-def synthesize_cross_persona(persona_run_dirs, game_id=None, knowledge_path=None, rules_path=None):
+def synthesize_cross_persona(persona_run_dirs, game_id=None, knowledge_path=None, rules_path=None, ai_client=None):
     """Compare findings across persona runs, flag persona-exclusive bugs, and persist synthesis to Hermes KB."""
     per_persona = {}
     fail_ids_by_persona = {}
@@ -768,6 +1157,29 @@ def synthesize_cross_persona(persona_run_dirs, game_id=None, knowledge_path=None
         'cross_persona_highlights': cross_persona_highlights,
     }
 
+    if ai_client and synthesis['totals']['fail'] > 0:
+        compact = {
+            pid: {
+                'pass': p['pass_count'],
+                'fail': p['fail_count'],
+                'failures': p['failures'][:6],
+                'unique_bugs': p['unique_bugs'][:4],
+            }
+            for pid, p in per_persona.items()
+        }
+        syn_prompt = (
+            f'Cross-persona QA synthesis for slot game "{inferred_game or "unknown"}". '
+            f'Highlights: {cross_persona_highlights}. Persona results: {json.dumps(compact)}. '
+            'Return strict JSON: {"summary": "<2 concise sentences explaining shared root causes vs persona-exclusive bugs>", '
+            '"priority_action": "<1 concrete engineering or QA config fix>"}'
+        )
+        try:
+            ai_syn = ai_client.text_json(syn_prompt)
+            if isinstance(ai_syn, dict) and ai_syn.get('summary'):
+                synthesis['ai_summary'] = ai_syn
+        except Exception:
+            pass
+
     k_path = Path(knowledge_path) if knowledge_path else KNOWLEDGE_PATH
     k_path.parent.mkdir(parents=True, exist_ok=True)
     with _cross_process_lock(k_path.with_suffix('.lock')):
@@ -777,6 +1189,7 @@ def synthesize_cross_persona(persona_run_dirs, game_id=None, knowledge_path=None
             'generated_at': synthesis['generated_at'],
             'totals': synthesis['totals'],
             'highlights': cross_persona_highlights,
+            **({'ai_summary': synthesis['ai_summary']} if synthesis.get('ai_summary') else {}),
         }
         k_path.write_text(json.dumps(kb, indent=2), encoding='utf-8')
 

@@ -281,6 +281,30 @@ class TestQAPlatformV2(unittest.TestCase):
         self.assertIn('budget exhausted', str(ctx.exception))
         self.assertTrue(client.usage['budget_exhausted'])
 
+    def test_slack_summary_filters_strictly_by_games(self):
+        from notify_qa_alerts import build_summary_payload, evaluate_alerts
+        with tempfile.TemporaryDirectory() as tmp:
+            hist = Path(tmp) / 'run_history.jsonl'
+            rows = [
+                {'game': 'fur-balls', 'provider': 'pariplay', 'pass': 38, 'fail': 1, 'blocked': 2, 'failed_ids': ['FIN-004']},
+                {'game': 'karak-forge', 'provider': 'gaming1', 'pass': 41, 'fail': 2, 'blocked': 15, 'failed_ids': ['AUTO-003']},
+                {'game': 'crazy-faces', 'provider': 'espresso-games', 'pass': 31, 'fail': 0, 'blocked': 6, 'failed_ids': []},
+            ]
+            hist.write_text('\n'.join(json.dumps(r) for r in rows) + '\n', encoding='utf-8')
+
+            p1 = build_summary_payload(hist, games=['fur-balls'])
+            self.assertIn('1 game(s)', p1['text'])
+            self.assertIn('fur-balls', p1['text'])
+            self.assertNotIn('karak-forge', p1['text'])
+            self.assertNotIn('crazy-faces', p1['text'])
+            self.assertEqual(len(evaluate_alerts(hist, games=['fur-balls'])), 1)
+
+            p2 = build_summary_payload(hist, games='fur-balls,crazy-faces')
+            self.assertIn('2 game(s)', p2['text'])
+            self.assertIn('fur-balls', p2['text'])
+            self.assertIn('crazy-faces', p2['text'])
+            self.assertNotIn('karak-forge', p2['text'])
+
 
 if __name__ == '__main__':
     unittest.main()

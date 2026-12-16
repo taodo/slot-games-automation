@@ -51,8 +51,12 @@ def log(kind, **data):
     return row
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=False)
-    context = browser.new_context(viewport={'width':1920, 'height':1080})
+    launch_args = ['--force-device-scale-factor=1', '--window-size=1920,1080']
+    try:
+        browser = p.chromium.launch(headless=False, args=launch_args)
+    except Exception:
+        browser = p.chromium.launch(headless=False, channel='chrome', args=launch_args)
+    context = browser.new_context(viewport={'width': 1920, 'height': 1080}, device_scale_factor=1)
     context.add_init_script("""window.__qa={longTasks:[],frames:[]};
       try {new PerformanceObserver(l=>{for(const e of l.getEntries())
       window.__qa.longTasks.push({start:e.startTime,duration:e.duration})}).observe({type:'longtask',buffered:true})}catch(e){}

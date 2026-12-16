@@ -19,12 +19,22 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_HISTORY = ROOT / 'memory/run_history.jsonl'
 
 
-def _load_latest_and_prev(history_path=None):
+def _normalize_games_filter(games):
+    if not games:
+        return None
+    if isinstance(games, str):
+        items = [g.strip() for g in games.split(',') if g.strip()]
+    else:
+        items = [str(g).strip() for g in games if str(g).strip()]
+    return set(items) if items else None
+
+
+def _load_latest_and_prev(history_path=None, games=None):
     hpath = Path(history_path) if history_path else DEFAULT_HISTORY
     if not hpath.exists():
         return {}, {}
-    active_games = None
-    if hpath.resolve() == DEFAULT_HISTORY.resolve():
+    active_games = _normalize_games_filter(games)
+    if active_games is None and hpath.resolve() == DEFAULT_HISTORY.resolve():
         cfg_path = ROOT / 'profiles/games_config.json'
         if cfg_path.exists():
             try:
@@ -101,9 +111,9 @@ def _load_persona_summary_table(latest_by_game, auto_runs_dir=None):
     return '```\n' + '\n'.join([header, sep, *rows]) + '\n```'
 
 
-def evaluate_alerts(history_path=None, heap_threshold_mb=50.0):
+def evaluate_alerts(history_path=None, heap_threshold_mb=50.0, games=None):
     """Scan latest run per game in run_history.jsonl and return alert objects for failures or heap spikes."""
-    latest_by_game, prev_by_game = _load_latest_and_prev(history_path)
+    latest_by_game, prev_by_game = _load_latest_and_prev(history_path, games=games)
 
     alerts = []
     for game, rec in sorted(latest_by_game.items()):
@@ -144,9 +154,9 @@ def build_webhook_payload(alerts, report_url=None):
     return {'text': '\n'.join(lines), 'alerts': alerts}
 
 
-def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=None):
+def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=None, games=None):
     """Format a clean Slack table + Key Takeaways multi-game QA summary."""
-    latest_by_game, prev_by_game = _load_latest_and_prev(history_path)
+    latest_by_game, prev_by_game = _load_latest_and_prev(history_path, games=games)
     ts_local = datetime.now().strftime('%Y-%m-%d %H:%M')
     if not latest_by_game:
         return {
@@ -314,10 +324,11 @@ def _slim_har_for_slack(har_path, max_bytes=8 * 1024 * 1024):
     return None
 
 
-def collect_failure_attachments(auto_runs_dir=None, reports_dir=None, max_images=6, max_videos=4, max_hars=3):
+def collect_failure_attachments(auto_runs_dir=None, reports_dir=None, max_images=6, max_videos=4, max_hars=3, games=None):
     """Collect failure screenshots, trimmed fail_*.webm clips, failure_network.har, and showcase_report.html."""
     ar_dir = Path(auto_runs_dir) if auto_runs_dir else (ROOT / 'evidence/network/auto-runs')
     rep_dir = Path(reports_dir) if reports_dir else (ROOT / 'evidence/reports')
+    allowed_games = _normalize_games_filter(games)
     images = []
     videos = []
     hars = []
@@ -337,6 +348,8 @@ def collect_failure_attachments(auto_runs_dir=None, reports_dir=None, max_images
 
     if ar_dir.exists():
         for gdir in sorted(p for p in ar_dir.iterdir() if p.is_dir()):
+            if allowed_games is not None and gdir.name not in allowed_games:
+                continue
             runs = [r for r in gdir.iterdir() if r.is_dir() and (r / 'summary.json').exists()]
             if not runs:
                 continue
@@ -576,13 +589,15 @@ def main():
     parser.add_argument('--channel-id', default=os.environ.get('SLACK_CHANNEL_ID', ''), help='Optional Slack Channel ID when using --bot-token')
     parser.add_argument('--report-url', default='', help='Optional link to uploaded showcase_report.html')
     parser.add_argument('--always', action='store_true', help='Send full multi-game summary even when 0 alerts exist')
+    parser.add_argument('--games', default='', help='Optional comma-separated game IDs to include in report/alerts (defaults to all active games)')
     parser.add_argument('--dry-run', action='store_true', help='Print payload JSON without sending HTTP request')
     parser.add_argument('--fail-on-alert', action='store_true', help='Exit with code 1 when alerts are present')
     args = parser.parse_args()
 
-    alerts = evaluate_alerts(args.history, heap_threshold_mb=args.heap_threshold_mb)
+    games_filter = _normalize_games_filter(args.games)
+    alerts = evaluate_alerts(args.history, heap_threshold_mb=args.heap_threshold_mb, games=games_filter)
     if args.always:
-        payload = build_summary_payload(args.history, heap_threshold_mb=args.heap_threshold_mb, report_url=args.report_url or None)
+        payload = build_summary_payload(args.history, heap_threshold_mb=args.heap_threshold_mb, report_url=args.report_url or None, games=games_filter)
     else:
         if not alerts:
             print('QA Alert Check: 0 alerts (all monitored games healthy).')
@@ -591,13 +606,13 @@ def main():
 
     if args.dry_run or (not args.webhook_url and not (args.bot_token and args.channel_id)):
         if args.dry_run:
-            atts = collect_failure_attachments()
+            atts = collect_failure_attachments(games=games_filter)
             payload['thread_attachments_preview'] = [{'file': str(p), 'title': t} for p, t in atts['thread_files']]
             payload['main_attachments_preview'] = [{'file': str(p), 'title': t} for p, t in atts['main_files']]
         print(json.dumps(payload, indent=2))
     elif args.bot_token and args.channel_id:
         status, parent_ts = send_slack_bot_message(args.bot_token, args.channel_id, payload['text'], blocks=payload.get('blocks'))
-        atts = collect_failure_attachments()
+        atts = collect_failure_attachments(games=games_filter)
         uploaded_thread = 0
         for fpath, title in atts['thread_files']:
             try:

@@ -119,6 +119,7 @@ When a spin does not return a normal round or triggers a feature/free-spin mode,
 - **[crazy-faces | perfectionist]** When the TOTAL COINS or Balance readout shows the text 'FUN' instead of a number, the session is in play-for-fun mode, so skip balance and bet reconciliation checks or switch to a real-money session before running them.
 
 ---
+- **[fur-balls | diligent]** [target:REC-001] After a reload, re-acquire the game page and iframe handles. If the reload raises TargetClosedError, reopen the game URL in a fresh page before marking recovery as failed, and re-run the startup modal dismissal sequence.
 
 ## 7. Pending Review Rules (Quarantine)
 - **[karak-forge | perfectionist]** [PENDING] Before asserting bet or balance changes, confirm the HUD numeric fields are readable (via OCR or WebSocket payloads); if they are not observed, configure per-game hud_regions in the game profile, since unreadable baseline bets block bet-increase and autoplay checks.
@@ -126,3 +127,4 @@ When a spin does not return a normal round or triggers a feature/free-spin mode,
 - **[crazy-faces | chaotic]** [PENDING] When HUD OCR reports FIN-001/004/005 as NOT_OBSERVED, treat unreadable balance/bet fields as a missing per-game hud_regions configuration gap to fix before running balance-dependent checks (AUTO-002, BET-003), not as a game-side blocker.
 - **[karak-forge | perfectionist]** [PENDING] During bonus hunts, close any open autospin or paytable modal (autospin_close/paytable_close) before counting spins as unresponsive, and configure per-game hud_regions so WIN/BALANCE values are read by OCR when the DOM or canvas HUD is empty.
 - **[gnome-sweet-home | diligent]** [PENDING] After a tab is backgrounded (visibility change), re-focus the game iframe and wait for the canvas to settle and balance to refresh before spinning, since the backgrounded game loop can leave spin state or balance out of sync.
+- **[fur-balls | perfectionist]** [PENDING] [target:UI-VISUAL-POST-SPIN-2] Before evaluating UI-VISUAL-POST-SPIN-* visual diffs, confirm that a spin was registered (bet/balance/round counter changed or a spin response was observed). If no spin registered, classify the failure as an automation-state issue (stale iframe or unresolved overlay), re-run the startup modal dismissal, and do not count it as a game visual regression.

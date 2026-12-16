@@ -11,12 +11,17 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 
 from hermes_harness import (  # noqa: E402
     append_learned_flow_rule,
+    auto_promote_verified_rules,
     index_episodic_run,
     learn_from_run,
     load_flow_rules_context,
+    load_provider_playbook_overrides,
     promote_pending_rules,
     search_episodic_memory,
+    synthesize_cross_persona,
+    update_provider_playbook,
 )
+from run_auto_demo import apply_provider_template  # noqa: E402
 
 
 class TestHermesV2(unittest.TestCase):
@@ -118,6 +123,197 @@ class TestHermesV2(unittest.TestCase):
             )
             self.assertTrue(len(res['episodic_matches']) >= 1)
             self.assertIn('Episodic Memory Matches', (run3 / 'hermes_report.md').read_text(encoding='utf-8'))
+
+    def test_ai_protocol_merge_and_hud_recalibration(self):
+        class FakeAIClient:
+            provider = 'anthropic'
+            usage = {'calls': 2}
+
+            def vision_json(self, img_path, prompt):
+                if 'HUD OCR failed' in prompt:
+                    return {
+                        'hud_regions': {
+                            'balance': {'rx': 0.12, 'ry': 0.91, 'rw': 0.16, 'rh': 0.06},
+                            'bet': {'rx': 0.55, 'ry': 0.91, 'rw': 0.10, 'rh': 0.06},
+                        }
+                    }
+                return {'screen_type': 'base_game', 'coords': {}, 'hud_regions': {}}
+
+            def text_json(self, prompt):
+                if 'identify the spin endpoint path' in prompt:
+                    return {
+                        'spin_endpoint': '/api/v2/play',
+                        'load_endpoint': '/api/v2/init',
+                        'field_map': {'balance_after': 'wallet.after', 'total_win': 'round.win'},
+                    }
+                return {'classification': 'none', 'root_cause': 'ok', 'runtime_overrides': {}, 'new_rule': None}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            run_dir = tdir / 'run1'
+            run_dir.mkdir()
+            (run_dir / 'normal-spin-2-settled.png').write_bytes(b'\x89PNG\r\n\x1a\n')
+            (run_dir / 'traffic.jsonl').write_text(
+                json.dumps({'kind': 'http', 'method': 'POST', 'url': 'https://api.demo.test/api/v2/play', 'status': 200, 'request': {'bet': 1}, 'response': {'wallet': {'after': 999}}}) + '\n',
+                encoding='utf-8',
+            )
+            (run_dir / 'summary.json').write_text(json.dumps({
+                'game': 'hud-game',
+                'provider': 'demo-prov',
+                'scenarios': [],
+                'tests': [],
+                'financial_assertions': {
+                    'FIN-004': {'status': 'FAIL', 'detail': 'ui_balance=None, api_balance=1999.00'},
+                },
+            }), encoding='utf-8')
+            prof_path = tdir / 'hud-game.json'
+            prof_path.write_text(json.dumps({
+                'name': 'hud-game',
+                'provider': 'demo-prov',
+                'endpoints': {},
+                'hud_regions': {'balance': {'rx': 0.25, 'ry': 0.90, 'rw': 0.10, 'rh': 0.05}},
+            }), encoding='utf-8')
+
+            res = learn_from_run(
+                run_dir,
+                game_id='hud-game',
+                profile_path=prof_path,
+                ai_client=FakeAIClient(),
+                knowledge_path=tdir / 'kb.json',
+                rules_path=tdir / 'FLOW.md',
+                episodic_db_path=tdir / 'ep.db',
+                playbooks_dir=tdir / 'playbooks',
+            )
+            updated = json.loads(prof_path.read_text(encoding='utf-8'))
+            self.assertEqual(updated['endpoints']['spin'], '/api/v2/play')
+            self.assertEqual(updated['endpoints']['load'], '/api/v2/init')
+            self.assertEqual(updated['protocol']['field_map']['balance_after'], 'wallet.after')
+            self.assertEqual(updated['hud_regions']['balance']['rx'], 0.12)
+            self.assertTrue(any('self_heal_ai: hud_regions.balance' in f for f in res['learned_fields']))
+
+    def test_episodic_ai_rca_playbook_overrides_and_auto_promotion(self):
+        class FakeRcaAI:
+            provider = 'openai'
+            usage = {'calls': 1}
+            seen_prompts = []
+
+            def vision_json(self, img_path, prompt):
+                return {}
+
+            def text_json(self, prompt):
+                self.seen_prompts.append(prompt)
+                return {
+                    'classification': 'automation_gap',
+                    'root_cause': 'Reload modal needs extra settle time and retry.',
+                    'runtime_overrides': {
+                        'timing': {'post_reload_settle_s': 99, 'unknown_key': 123},
+                        'flow': {'post_reload_modal_retries': 5, 'evil_flag': True},
+                    },
+                    'target_fail_id': 'REC-001',
+                    'new_rule': 'Allow extra reload settle time and modal retries after F5 on demo-prov.',
+                    'promote_to_playbook': True,
+                }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            pb_dir = tdir / 'playbooks'
+            pb_dir.mkdir()
+            (pb_dir / 'demo-prov.md').write_text('# Provider Playbook: demo-prov\n- Base rule\n', encoding='utf-8')
+            rules = tdir / 'FLOW.md'
+            rules.write_text('# Core Rules\n', encoding='utf-8')
+            db = tdir / 'ep.db'
+            kb = tdir / 'kb.json'
+            prof = tdir / 'slot-x.json'
+            prof.write_text(json.dumps({'name': 'slot-x', 'provider': 'demo-prov', 'endpoints': {'spin': '/spin'}}), encoding='utf-8')
+
+            index_episodic_run(tdir / 'old_run', 'slot-prev', provider='demo-prov', failed_ids=['REC-001'], learned_fields=['timing.post_reload_settle_s=18'], db_path=db)
+
+            run1 = tdir / 'run1'
+            run1.mkdir()
+            (run1 / 'summary.json').write_text(json.dumps({
+                'game': 'slot-x',
+                'provider': 'demo-prov',
+                'scenarios': [{'id': 'REC-001', 'status': 'FAIL', 'detail': 'Post-reload spin failed'}],
+                'tests': [],
+            }), encoding='utf-8')
+
+            ai = FakeRcaAI()
+            res1 = learn_from_run(
+                run1, game_id='slot-x', profile_path=prof, ai_client=ai,
+                knowledge_path=kb, rules_path=rules, episodic_db_path=db, playbooks_dir=pb_dir,
+            )
+            # Episodic memory was injected into AI RCA prompt
+            self.assertTrue(any('slot-prev' in p for p in ai.seen_prompts))
+            # Runtime overrides sanitized (99 clamped to 25, unknown keys stripped) and written to profile & playbook
+            updated_prof = json.loads(prof.read_text(encoding='utf-8'))
+            self.assertEqual(updated_prof['timing']['post_reload_settle_s'], 25)
+            self.assertNotIn('unknown_key', updated_prof['timing'])
+            self.assertEqual(updated_prof['flow']['post_reload_modal_retries'], 5)
+            self.assertNotIn('evil_flag', updated_prof['flow'])
+
+            pb_ov = load_provider_playbook_overrides('demo-prov', playbooks_dir=pb_dir)
+            self.assertEqual(pb_ov['timing']['post_reload_settle_s'], 25)
+            # Prompt context strips raw JSON fence
+            ctx = load_flow_rules_context(rules_path=rules, provider='demo-prov', playbooks_dir=pb_dir)
+            self.assertNotIn('hermes-overrides', ctx)
+            self.assertIn('[target:REC-001]', rules.read_text(encoding='utf-8'))
+            self.assertIn('playbook_updated: demo-prov', res1['learned_fields'])
+
+            # Run 2: REC-001 now PASSes -> quarantined rule auto-promotes to Section 6 & playbook!
+            run2 = tdir / 'run2'
+            run2.mkdir()
+            (run2 / 'summary.json').write_text(json.dumps({
+                'game': 'slot-x',
+                'provider': 'demo-prov',
+                'scenarios': [{'id': 'REC-001', 'status': 'PASS', 'detail': 'Reloaded cleanly'}],
+                'tests': [],
+            }), encoding='utf-8')
+            res2 = learn_from_run(
+                run2, game_id='slot-x', profile_path=prof, ai_client=None,
+                knowledge_path=kb, rules_path=rules, episodic_db_path=db, playbooks_dir=pb_dir,
+            )
+            self.assertEqual(len(res2['auto_promoted_rules']), 1)
+            self.assertNotIn('[PENDING]', rules.read_text(encoding='utf-8'))
+            self.assertIn('Hermes Learned:', (pb_dir / 'demo-prov.md').read_text(encoding='utf-8'))
+
+    def test_deterministic_recurring_recovery_self_heal_and_playbook_inheritance(self):
+        # Verify real provider playbooks load structured hermes-overrides and preserve explicit game overrides
+        sample = {'name': 'test-g1', 'provider': 'gaming1', 'timing': {'post_reload_settle_s': 20}}
+        apply_provider_template(sample)
+        self.assertEqual(sample['timing']['post_reload_settle_s'], 20)  # game explicit value preserved
+        self.assertEqual(sample['flow']['post_reload_modal_retries'], 4)  # inherited from gaming1.md
+
+        # Verify deterministic recurring failure self-healing (--API-key NO) + cross-persona AI synthesis
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            kb = tdir / 'kb.json'
+            kb.write_text(json.dumps({'games': {'g-rec': {'runs_analyzed': 2, 'failure_counts': {'NET-001': 2, 'NEG-011': 1}, 'history': []}}}), encoding='utf-8')
+            prof = tdir / 'g-rec.json'
+            prof.write_text(json.dumps({'name': 'g-rec', 'endpoints': {'spin': '/spin'}}), encoding='utf-8')
+            run_dir = tdir / 'run_det'
+            run_dir.mkdir()
+            (run_dir / 'summary.json').write_text(json.dumps({
+                'game': 'g-rec',
+                'scenarios': [
+                    {'id': 'NET-001', 'status': 'FAIL', 'detail': 'offline timeout'},
+                    {'id': 'NEG-011', 'status': 'FAIL', 'detail': 'bg spin failed'},
+                ],
+                'tests': [],
+            }), encoding='utf-8')
+            learn_from_run(run_dir, game_id='g-rec', profile_path=prof, knowledge_path=kb, rules_path=tdir / 'F.md', episodic_db_path=tdir / 'e.db')
+            updated = json.loads(prof.read_text(encoding='utf-8'))
+            self.assertEqual(updated['timing']['post_offline_settle_s'], 13)
+            self.assertEqual(updated['flow']['post_offline_extra_wait_ms'], 1000)
+            self.assertEqual(updated['timing']['post_bg_settle_s'], 7)
+            self.assertTrue(updated['flow']['refocus_iframe_after_bg'])
+
+            class FakeSynAI:
+                def text_json(self, prompt):
+                    return {'summary': 'Offline recovery timed out across chaotic persona.', 'priority_action': 'Increase post_offline_settle_s.'}
+
+            syn = synthesize_cross_persona({'chaotic': run_dir}, game_id='g-rec', knowledge_path=kb, ai_client=FakeSynAI())
+            self.assertIn('ai_summary', syn)
+            self.assertIn('Offline recovery', syn['ai_summary']['summary'])
 
 
 if __name__ == '__main__':

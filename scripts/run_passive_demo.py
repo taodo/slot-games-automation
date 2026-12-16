@@ -220,9 +220,13 @@ def main():
     destination = ROOT / 'evidence/network/reusable-runs' / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     destination.mkdir(parents=True, exist_ok=False)
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=False)
+        launch_args = ['--force-device-scale-factor=1', '--window-size=1920,1080']
         try:
-            context = browser.new_context(viewport={'width': 1920, 'height': 1080})
+            browser = playwright.chromium.launch(headless=False, args=launch_args)
+        except Exception:
+            browser = playwright.chromium.launch(headless=False, channel='chrome', args=launch_args)
+        try:
+            context = browser.new_context(viewport={'width': 1920, 'height': 1080}, device_scale_factor=1)
             run = DemoRun(context.new_page(), destination)
             try:
                 if run.run(options.recovery):

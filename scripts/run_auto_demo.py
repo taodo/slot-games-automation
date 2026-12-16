@@ -20,7 +20,12 @@ from playwright.sync_api import sync_playwright
 from passive_network import PassiveNetwork
 from ai_provider import AIProviderClient, resolve_ai_client
 from generate_report import render_persona_comparison_html
-from hermes_harness import learn_from_run, load_flow_rules_context, synthesize_cross_persona
+from hermes_harness import (
+    learn_from_run,
+    load_flow_rules_context,
+    load_provider_playbook_overrides,
+    synthesize_cross_persona,
+)
 from hud_ocr import extract_hud_values, find_ocr_button, ocr_all_lines
 from persona_planner import ActionTraceRecorder, build_persona_plan, build_plan_from_action_trace, list_persona_ids
 from slot_validation import (
@@ -59,7 +64,7 @@ def _merge_template_defaults(target, defaults):
 
 
 def apply_provider_template(profile, provider_name=None):
-    """Inherit default endpoints/protocol/capabilities from profiles/providers/<provider>.json."""
+    """Inherit default endpoints/protocol/capabilities from provider template + procedural playbook overrides."""
     prov = (
         provider_name
         or profile.get('provider')
@@ -74,6 +79,9 @@ def apply_provider_template(profile, provider_name=None):
             _merge_template_defaults(profile, tpl)
         except Exception:
             pass
+    pb_overrides = load_provider_playbook_overrides(prov)
+    if pb_overrides:
+        _merge_template_defaults(profile, pb_overrides)
     return profile
 
 
@@ -2145,6 +2153,8 @@ class AutoDemoRunner:
 
     def run_tab_background_check(self):
         """NEG-011: Verify game remains playable after brief tab backgrounding."""
+        timing = self.profile.get('timing') or {}
+        flow = self.profile.get('flow') or {}
         other = self.page.context.new_page()
         other.goto('about:blank')
         other.bring_to_front()
@@ -2153,12 +2163,16 @@ class AutoDemoRunner:
             other.evaluate('() => new Promise(r => requestAnimationFrame(r))')
         self.page.bring_to_front()
         other.close()
+        extra_wait_ms = int(flow.get('post_bg_extra_wait_ms') or 0)
+        if extra_wait_ms > 0:
+            self.page.wait_for_timeout(extra_wait_ms)
         _, _, live_box = self.detect_game_frame()
         live_box = live_box or self.game_box
-        if live_box:
+        if live_box and flow.get('refocus_iframe_after_bg', True):
             # Re-focus the game iframe after returning from a background tab
             self.click_coord(live_box['x'] + 12, live_box['y'] + 12)
-        self.wait_for_canvas_settled(max_seconds=5, stable_checks=2)
+        bg_settle_s = int(timing.get('post_bg_settle_s') or 5)
+        self.wait_for_canvas_settled(max_seconds=bg_settle_s, stable_checks=2)
         res = self.run_spin_test('tab-background-recovery', click_count=1)
         self.record_scenario('NEG-011', 'LIVE', 'PASS' if res else 'FAIL', 'Tab backgrounded for 2s then spun')
 
@@ -2304,6 +2318,11 @@ class AutoDemoRunner:
 
     def run_reload_recovery_test(self):
         """REC-001: Reload page mid-session, verify iframe recovery, and confirm spin still works."""
+        timing = self.profile.get('timing') or {}
+        flow = self.profile.get('flow') or {}
+        iframe_wait_s = int(timing.get('post_reload_iframe_wait_s') or 12)
+        reload_settle_s = int(timing.get('post_reload_settle_s') or 12)
+        modal_retries = int(flow.get('post_reload_modal_retries') or 3)
         try:
             self.page.reload(wait_until='domcontentloaded', timeout=30000)
             host_btn = self.profile.get('host_button', 'Play for free')
@@ -2315,7 +2334,7 @@ class AutoDemoRunner:
                 pass
             _, host, box = self.detect_game_frame()
             if not box:
-                self.wait_for(lambda: self.detect_game_frame()[2] is not None, seconds=12)
+                self.wait_for(lambda: self.detect_game_frame()[2] is not None, seconds=iframe_wait_s)
                 _, host, box = self.detect_game_frame()
             if not box:
                 shot = self.screenshot('rec-001-reloaded')
@@ -2333,10 +2352,10 @@ class AutoDemoRunner:
                         )
                 except Exception:
                     pass
-            self.wait_for_canvas_settled(max_seconds=12, stable_checks=2)
-            # Replay learned startup clicks + clear up to 3 post-reload modals without requiring AI
+            self.wait_for_canvas_settled(max_seconds=reload_settle_s, stable_checks=2)
+            # Replay learned startup clicks + clear up to N post-reload modals without requiring AI
             self.clear_startup_modals('rec-001-reload')
-            for step in range(3):
+            for step in range(modal_retries):
                 if not self.recover_from_blocking_screen(f'rec-001-reload-{step + 1}'):
                     break
             shot = self.screenshot('rec-001-reloaded')
@@ -2353,19 +2372,28 @@ class AutoDemoRunner:
 
     def run_offline_reconnect_test(self):
         """NET-001: Simulate 3s offline outage via context.set_offline, restore network, and verify spin."""
+        timing = self.profile.get('timing') or {}
+        flow = self.profile.get('flow') or {}
+        offline_settle_s = int(timing.get('post_offline_settle_s') or 10)
+        offline_retries = int(flow.get('post_offline_modal_retries') or 1)
+        extra_wait_ms = int(flow.get('post_offline_extra_wait_ms') or 0)
         try:
             self.page.context.set_offline(True)
             self.page.wait_for_timeout(3000)
         finally:
             self.page.context.set_offline(False)
 
+        if extra_wait_ms > 0:
+            self.page.wait_for_timeout(extra_wait_ms)
         _, _, live_box = self.detect_game_frame()
         live_box = live_box or self.game_box
         if live_box:
             self.click_coord(live_box['x'] + 12, live_box['y'] + 12)
-        self.wait_for_canvas_settled(max_seconds=10, stable_checks=2)
+        self.wait_for_canvas_settled(max_seconds=offline_settle_s, stable_checks=2)
         self.clear_startup_modals('net-001-reconnect')
-        self.recover_from_blocking_screen('net-001-reconnect')
+        for step in range(offline_retries):
+            if not self.recover_from_blocking_screen(f'net-001-reconnect-{step + 1}'):
+                break
         res = self.run_spin_test('net-001-post-offline', click_count=1)
         shot = 'net-001-post-offline-settled.png' if (self.destination / 'net-001-post-offline-settled.png').exists() else self.screenshot('net-001-reconnect')
         self.record_scenario(
@@ -3149,10 +3177,19 @@ def main():
 
         effective_max_rounds = max(args.max_rounds, 40) if args.suite == 'all' else args.max_rounds
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=args.headless)
+            launch_args = ['--force-device-scale-factor=1', '--window-size=1920,1080']
+            custom_exe = os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE')
+            if custom_exe:
+                browser = playwright.chromium.launch(headless=args.headless, executable_path=custom_exe, args=launch_args)
+            else:
+                try:
+                    browser = playwright.chromium.launch(headless=args.headless, args=launch_args)
+                except Exception as launch_err:
+                    print(f'[WARN] Default Chromium launch failed ({type(launch_err).__name__}); falling back to system Chrome...')
+                    browser = playwright.chromium.launch(headless=args.headless, channel='chrome', args=launch_args)
             video_dir = destination / '_video_tmp'
             har_tmp = destination / '_har_tmp.har'
-            ctx_kwargs = {'viewport': {'width': 1920, 'height': 1080}}
+            ctx_kwargs = {'viewport': {'width': 1920, 'height': 1080}, 'device_scale_factor': 1}
             if args.record_video != 'off':
                 video_dir.mkdir(parents=True, exist_ok=True)
                 ctx_kwargs['record_video_dir'] = str(video_dir)
@@ -3241,7 +3278,7 @@ def main():
             persona_run_dirs[active_persona] = _execute_one_persona(active_persona)
 
     if len(persona_run_dirs) > 1:
-        synth = synthesize_cross_persona(persona_run_dirs, game_id=profile.get('name'))
+        synth = synthesize_cross_persona(persona_run_dirs, game_id=profile.get('name'), ai_client=ai_client)
         game_auto_dir = ROOT / 'evidence/network/auto-runs' / game_slug
         summary_out = game_auto_dir / 'persona_summary.json'
         summary_out.write_text(json.dumps(synth, indent=2), encoding='utf-8')
