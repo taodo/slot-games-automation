@@ -20,6 +20,7 @@ from hermes_harness import (  # noqa: E402
     search_episodic_memory,
     synthesize_cross_persona,
     update_provider_playbook,
+    verify_patch_with_replay,
 )
 from run_auto_demo import apply_provider_template  # noqa: E402
 
@@ -314,6 +315,144 @@ class TestHermesV2(unittest.TestCase):
             syn = synthesize_cross_persona({'chaotic': run_dir}, game_id='g-rec', knowledge_path=kb, ai_client=FakeSynAI())
             self.assertIn('ai_summary', syn)
             self.assertIn('Offline recovery', syn['ai_summary']['summary'])
+
+    def test_phase3_bounded_rca_agent_tools_and_budget_guard(self):
+        class MultiStepAgentAI:
+            provider = 'anthropic'
+            usage = {'calls': 0, 'budget_exhausted': False}
+            vision_calls = []
+
+            def __init__(self):
+                self.step = 0
+
+            def vision_json(self, img_path, prompt):
+                self.vision_calls.append(Path(img_path).name)
+                return {
+                    'screen_state': 'modal_blocking',
+                    'blocking_ui': 'Continue overlay after F5',
+                    'hud_issue': None,
+                    'notes': 'Modal blocks spin button',
+                }
+
+            def text_json(self, prompt):
+                self.step += 1
+                self.usage['calls'] += 1
+                if self.step == 1:
+                    return {'action': 'tool', 'tool': 'inspect_failure_screenshot', 'args': {'filename': 'rec-001-reloaded.png'}}
+                if self.step == 2:
+                    return {'action': 'tool', 'tool': 'search_traffic', 'args': {'keyword': 'PlaceBet', 'limit': 5}}
+                if self.step == 3:
+                    return {'action': 'tool', 'tool': 'inspect_action_trace', 'args': {'tail': 5}}
+                return {
+                    'action': 'finish',
+                    'classification': 'automation_gap',
+                    'root_cause': 'Post-reload Continue modal blocks spin; needs extra modal retry.',
+                    'runtime_overrides': {'flow': {'post_reload_modal_retries': 5}},
+                    'target_fail_id': 'REC-001',
+                    'new_rule': 'Retry Continue overlay dismissal after F5 reload before spinning.',
+                    'promote_to_playbook': False,
+                }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            run_dir = tdir / 'run_agent'
+            run_dir.mkdir()
+            (run_dir / 'rec-001-reloaded.png').write_bytes(b'\x89PNG\r\n\x1a\n')
+            (run_dir / 'traffic.jsonl').write_text(
+                json.dumps({'scenario': 'rec-001', 'kind': 'http', 'method': 'POST', 'url': 'https://api.test/PlaceBet', 'status': 500, 'failure': 'timeout'}) + '\n',
+                encoding='utf-8',
+            )
+            (run_dir / 'action_trace.json').write_text(json.dumps({
+                'steps': [{'step': 1, 'action': 'reload_recovery', 'status': 'FAIL', 'detail': 'spin blocked'}]
+            }), encoding='utf-8')
+            (run_dir / 'summary.json').write_text(json.dumps({
+                'game': 'agent-slot',
+                'provider': 'demo-prov',
+                'scenarios': [{'id': 'REC-001', 'status': 'FAIL', 'detail': 'Post-reload spin failed'}],
+                'tests': [],
+                'errors': [{'message': 'TypeError: modal'}],
+            }), encoding='utf-8')
+            prof = tdir / 'agent-slot.json'
+            prof.write_text(json.dumps({'name': 'agent-slot', 'provider': 'demo-prov', 'endpoints': {'spin': '/PlaceBet'}}), encoding='utf-8')
+            kb = tdir / 'kb.json'
+
+            ai = MultiStepAgentAI()
+            res = learn_from_run(
+                run_dir, game_id='agent-slot', profile_path=prof, ai_client=ai,
+                knowledge_path=kb, rules_path=tdir / 'FLOW.md', episodic_db_path=tdir / 'ep.db', playbooks_dir=tdir / 'pb',
+            )
+            self.assertIn('rec-001-reloaded.png', ai.vision_calls)
+            self.assertEqual(res['rca']['classification'], 'automation_gap')
+            self.assertEqual(len(res['rca']['agent_steps']), 3)
+            self.assertIn('rec-001-reloaded.png', res['rca']['evidence_cited'])
+            self.assertEqual(json.loads(prof.read_text(encoding='utf-8'))['flow']['post_reload_modal_retries'], 5)
+            report_txt = (run_dir / 'hermes_report.md').read_text(encoding='utf-8')
+            self.assertIn('## 3. Hermes Agent Root-Cause Analysis', report_txt)
+            self.assertIn('## 4. Safety Gate (Profile Curator)', report_txt)
+
+            # Verify Slack summary surfaces Hermes AI RCA note
+            from notify_qa_alerts import build_summary_payload
+            hist = tdir / 'hist.jsonl'
+            hist.write_text(json.dumps({'game': 'agent-slot', 'provider': 'demo-prov', 'pass': 10, 'fail': 1, 'blocked': 0, 'failed_ids': ['REC-001']}) + '\n', encoding='utf-8')
+            payload = build_summary_payload(hist, games=['agent-slot'], knowledge_path=kb)
+            blocks_txt = json.dumps(payload['blocks'])
+            self.assertIn('Hermes AI RCA', blocks_txt)
+            self.assertIn('AUTOMATION_GAP', blocks_txt)
+
+    def test_phase3_profile_curator_safety_gate_auto_rollback_and_replay_verify(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            kb = tdir / 'kb.json'
+            kb.write_text(json.dumps({'games': {'gate-slot': {'runs_analyzed': 1, 'failure_counts': {'REC-001': 1}, 'history': []}}}), encoding='utf-8')
+            prof = tdir / 'gate-slot.json'
+            prof.write_text(json.dumps({'name': 'gate-slot', 'endpoints': {'spin': '/spin'}, 'timing': {'post_reload_settle_s': 12}}), encoding='utf-8')
+
+            # Run 1: REC-001 fails again -> Hermes patches post_reload_settle_s=15 & arms snapshot
+            run1 = tdir / 'run1'
+            run1.mkdir()
+            (run1 / 'action_trace.json').write_text(json.dumps({'steps': []}), encoding='utf-8')
+            (run1 / 'summary.json').write_text(json.dumps({
+                'game': 'gate-slot',
+                'scenarios': [{'id': 'REC-001', 'status': 'FAIL', 'detail': 'reload fail'}],
+                'tests': [],
+            }), encoding='utf-8')
+            learn_from_run(run1, game_id='gate-slot', profile_path=prof, knowledge_path=kb, rules_path=tdir / 'F.md', episodic_db_path=tdir / 'ep.db')
+            self.assertEqual(json.loads(prof.read_text(encoding='utf-8'))['timing']['post_reload_settle_s'], 15)
+
+            # Run 2 regresses (2 failures, REC-001 still FAIL) -> Safety Gate rolls back to 12!
+            run2 = tdir / 'run2'
+            run2.mkdir()
+            (run2 / 'summary.json').write_text(json.dumps({
+                'game': 'gate-slot',
+                'scenarios': [
+                    {'id': 'REC-001', 'status': 'FAIL', 'detail': 'still failing'},
+                    {'id': 'NET-001', 'status': 'FAIL', 'detail': 'new regression'},
+                ],
+                'tests': [],
+            }), encoding='utf-8')
+            res2 = learn_from_run(run2, game_id='gate-slot', profile_path=prof, knowledge_path=kb, rules_path=tdir / 'F.md', episodic_db_path=tdir / 'ep.db')
+            self.assertEqual(res2['patch_verification']['status'], 'rolled_back')
+            self.assertEqual(json.loads(prof.read_text(encoding='utf-8'))['timing']['post_reload_settle_s'], 12)
+
+            # Re-arm via Run 3 and verify immediate replay safety gate (PASS -> verified)
+            run3 = tdir / 'run3'
+            run3.mkdir()
+            (run3 / 'action_trace.json').write_text(json.dumps({'steps': []}), encoding='utf-8')
+            (run3 / 'summary.json').write_text(json.dumps({
+                'game': 'gate-slot',
+                'scenarios': [{'id': 'REC-001', 'status': 'FAIL', 'detail': 'reload fail'}],
+                'tests': [],
+            }), encoding='utf-8')
+            learn_from_run(run3, game_id='gate-slot', profile_path=prof, knowledge_path=kb, rules_path=tdir / 'F.md', episodic_db_path=tdir / 'ep.db')
+            replay_verdict = verify_patch_with_replay(
+                run3,
+                game_id='gate-slot',
+                profile_path=prof,
+                knowledge_path=kb,
+                runner_fn=lambda gid, tp: {'scenarios': [{'id': 'REC-001', 'status': 'PASS'}]},
+            )
+            self.assertEqual(replay_verdict['status'], 'verified')
+            self.assertIn('REC-001', replay_verdict['fixed_targets'])
 
 
 if __name__ == '__main__':

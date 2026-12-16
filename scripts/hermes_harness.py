@@ -1,10 +1,13 @@
 """Hermes Learn & Improve harness: post-run deterministic + optional AI-assisted self-improvement."""
 
 from contextlib import contextmanager
+import copy
 import json
 import os
 import re
 import sqlite3
+import subprocess
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -714,6 +717,321 @@ def _collect_run_outcomes(summary, analysis):
     return sorted(fail_ids), sorted(pass_ids)
 
 
+def _list_run_screenshots(run_path, limit=15):
+    """List relevant PNG/JPG artifacts in run_path, prioritizing failure and recovery shots."""
+    if not run_path.exists():
+        return []
+    imgs = [p.name for p in run_path.iterdir() if p.is_file() and p.suffix.lower() in ('.png', '.jpg', '.jpeg')]
+
+    def _priority(name):
+        low = name.lower()
+        if low.startswith('fail') or 'visual-diff' in low:
+            return (0, name)
+        if any(k in low for k in ('rec-001', 'net-001', 'ocr-fallback', 'ai-observe')):
+            return (1, name)
+        if any(k in low for k in ('settled', 'base-game-ready', 'before')):
+            return (2, name)
+        return (3, name)
+
+    imgs.sort(key=_priority)
+    return imgs[:limit]
+
+
+def _tool_search_traffic(traffic_rows, keyword='', limit=8):
+    """Filter traffic.jsonl rows by keyword or return failing/tail rows."""
+    kw = str(keyword or '').strip().lower()
+    matched = []
+    for row in traffic_rows:
+        if not isinstance(row, dict):
+            continue
+        blob = f"{row.get('scenario', '')} {row.get('url', '')} {row.get('status', '')} {row.get('failure', '')} {row.get('capture_error', '')}".lower()
+        if kw:
+            if kw not in blob:
+                continue
+        else:
+            st = row.get('status')
+            if not (row.get('failure') or row.get('capture_error') or (isinstance(st, int) and st >= 400)):
+                continue
+        matched.append({
+            'scenario': row.get('scenario'),
+            'kind': row.get('kind'),
+            'method': row.get('method'),
+            'url': str(row.get('url') or '')[:140],
+            'status': row.get('status'),
+            'failure': row.get('failure'),
+            'capture_error': row.get('capture_error'),
+            'resp_keys': list((row.get('response') or {}).keys())[:10] if isinstance(row.get('response'), dict) else [],
+        })
+    if not matched and traffic_rows:
+        for row in traffic_rows[-min(limit, len(traffic_rows)):]:
+            if isinstance(row, dict):
+                matched.append({
+                    'scenario': row.get('scenario'),
+                    'kind': row.get('kind'),
+                    'method': row.get('method'),
+                    'url': str(row.get('url') or '')[:140],
+                    'status': row.get('status'),
+                    'failure': row.get('failure'),
+                })
+    return matched[-max(1, min(int(limit or 8), 12)):]
+
+
+def _tool_inspect_action_trace(run_path, summary, tail=12):
+    """Return failing steps and recent steps from action_trace.json plus console/page errors."""
+    trace_path = run_path / 'action_trace.json'
+    steps = []
+    if trace_path.exists():
+        try:
+            tdata = json.loads(trace_path.read_text(encoding='utf-8'))
+            raw_steps = tdata.get('steps') if isinstance(tdata, dict) else (tdata if isinstance(tdata, list) else [])
+            for st in raw_steps:
+                if isinstance(st, dict):
+                    steps.append({
+                        'step': st.get('step') or st.get('index'),
+                        'action': st.get('action') or st.get('action_type'),
+                        'status': st.get('status'),
+                        'detail': str(st.get('detail') or st.get('reason') or '')[:140],
+                    })
+        except Exception:
+            pass
+    failed_steps = [s for s in steps if str(s.get('status') or '').upper() in ('FAIL', 'BLOCKED', 'ERROR')]
+    recent_steps = steps[-max(1, min(int(tail or 12), 20)):]
+    errors = list(summary.get('errors') or [])[:6]
+    return {
+        'total_steps': len(steps),
+        'failed_steps': failed_steps[:8],
+        'recent_steps': recent_steps,
+        'page_errors': errors,
+    }
+
+
+def _run_hermes_rca_agent(
+    ai_client,
+    run_path,
+    game_name,
+    provider_tag,
+    active_persona,
+    run_fail_ids,
+    prev_failure_counts,
+    diagnostics,
+    summary,
+    traffic_rows,
+    episodic_matches,
+    existing_rules,
+    episodic_db_path=None,
+    max_steps=4,
+):
+    """Bounded multi-step Hermes RCA agent with diagnostic tool calls (screenshots, traffic, trace, FTS5)."""
+    blockers = [
+        f"{s.get('id')}:{s.get('status')}:{s.get('detail', '')}"
+        for s in summary.get('scenarios', []) if s.get('status') in ('BLOCKED', 'FAIL')
+    ][:8]
+    inconc = [t.get('scenario') for t in summary.get('tests', []) if t.get('status') == 'inconclusive'][:6]
+    ep_summary = [
+        {'game': e['game_id'], 'failed': e['failed_ids'], 'fixes': e['learned_fields'][:3]}
+        for e in episodic_matches[:3]
+    ]
+    avail_shots = _list_run_screenshots(run_path)
+    agent_trace = []
+    evidence_cited = []
+
+    base_context = (
+        f'Game: {game_name} (provider: {provider_tag or "unknown"}, persona: {active_persona}).\n'
+        f'Current failures: {run_fail_ids}. Historical failure counts: {prev_failure_counts}.\n'
+        f'Diagnostics: {diagnostics}. Blockers: {blockers}. Inconclusive: {inconc}.\n'
+        f'Available screenshots in run_dir: {avail_shots}.\n'
+        f'Past similar episodes (FTS5): {json.dumps(ep_summary)}.\n'
+        f'Existing Slot QA Flow Rules & Playbook:\n{existing_rules}\n\n'
+    )
+
+    tools_doc = (
+        'You are the Hermes Root-Cause Analysis Agent. You may either call ONE diagnostic tool to inspect more evidence, '
+        'or finish immediately with your structured verdict.\n'
+        'Available tools:\n'
+        '1. {"action": "tool", "tool": "inspect_failure_screenshot", "args": {"filename": "<png from list>"}} — inspect a screenshot via Vision\n'
+        '2. {"action": "tool", "tool": "search_traffic", "args": {"keyword": "<endpoint/scenario/status>", "limit": 8}} — inspect HTTP/WS traffic\n'
+        '3. {"action": "tool", "tool": "inspect_action_trace", "args": {"tail": 12}} — inspect executed steps & page errors\n'
+        '4. {"action": "tool", "tool": "query_episodic_memory", "args": {"query": "<fail id or symptom>", "limit": 4}} — search past runs in FTS5\n\n'
+        'To conclude, return JSON with action="finish" (or the verdict object directly):\n'
+        '{"action": "finish", "classification": "game_bug|automation_gap|mixed|none", "root_cause": str, '
+        '"runtime_overrides": {"timing": {}, "flow": {}}, "target_fail_id": str|null, '
+        '"new_rule": str|null, "promote_to_playbook": bool}\n'
+        'Allowed runtime_overrides keys ONLY: '
+        'timing.{settle_frames,post_reload_settle_s,post_offline_settle_s,post_bg_settle_s,post_reload_iframe_wait_s} '
+        'and flow.{post_reload_modal_retries,post_offline_modal_retries,post_bg_extra_wait_ms,post_offline_extra_wait_ms,refocus_iframe_after_bg}.'
+    )
+
+    last_verdict = None
+    for step_idx in range(1, max(1, int(max_steps)) + 1):
+        usage = getattr(ai_client, 'usage', None)
+        if isinstance(usage, dict) and usage.get('budget_exhausted'):
+            break
+        is_last = step_idx == max_steps
+        scratchpad = f'\nTool observations so far:\n{json.dumps(agent_trace, indent=2)[:3000]}\n' if agent_trace else ''
+        step_note = (
+            '\nThis is your FINAL step. You MUST return the final verdict JSON (action="finish").'
+            if is_last else f'\nStep {step_idx}/{max_steps}: call a tool only if needed, otherwise return action="finish".'
+        )
+        prompt = base_context + tools_doc + scratchpad + step_note
+        resp = ai_client.text_json(prompt)
+        if not isinstance(resp, dict):
+            break
+
+        action = str(resp.get('action') or '').strip().lower()
+        tool_name = str(resp.get('tool') or '').strip()
+        if (action == 'tool' or (tool_name and 'classification' not in resp)) and not is_last:
+            t_args = resp.get('args') if isinstance(resp.get('args'), dict) else {}
+            obs = None
+            if tool_name == 'inspect_failure_screenshot':
+                fname = Path(str(t_args.get('filename') or '')).name
+                img_path = run_path / fname if fname else None
+                if img_path and img_path.exists() and img_path.is_file() and img_path.suffix.lower() in ('.png', '.jpg', '.jpeg'):
+                    try:
+                        obs = ai_client.vision_json(
+                            img_path,
+                            'Inspect this slot QA failure screenshot. Identify any blocking modal/overlay, error dialog, '
+                            'frozen reel/loading spinner, or unreadable/clipped HUD balance/bet/win. '
+                            'Return JSON: {"screen_state": str, "blocking_ui": str|null, "hud_issue": str|null, "notes": str}',
+                        )
+                        evidence_cited.append(fname)
+                    except Exception as err:
+                        obs = {'error': str(err)}
+                else:
+                    obs = {'error': f'Screenshot not found: {fname}', 'available': avail_shots[:8]}
+            elif tool_name == 'search_traffic':
+                obs = _tool_search_traffic(traffic_rows, keyword=t_args.get('keyword', ''), limit=t_args.get('limit', 8))
+                evidence_cited.append('traffic.jsonl')
+            elif tool_name == 'inspect_action_trace':
+                obs = _tool_inspect_action_trace(run_path, summary, tail=t_args.get('tail', 12))
+                evidence_cited.append('action_trace.json')
+            elif tool_name == 'query_episodic_memory':
+                obs = search_episodic_memory(
+                    t_args.get('query', ''),
+                    provider=provider_tag or None,
+                    limit=t_args.get('limit', 4),
+                    exclude_run_dir=str(run_path),
+                    db_path=episodic_db_path,
+                )
+                evidence_cited.append('hermes_episodic.db')
+            else:
+                obs = {'error': f'Unknown tool: {tool_name}'}
+
+            agent_trace.append({
+                'step': step_idx,
+                'tool': tool_name,
+                'args': t_args,
+                'observation': obs,
+            })
+            continue
+
+        # Accept either {"action": "finish", "result": {...}} or flat verdict keys
+        verdict = resp.get('result') if isinstance(resp.get('result'), dict) else resp
+        last_verdict = dict(verdict)
+        break
+
+    if last_verdict is None:
+        last_verdict = {
+            'classification': 'none',
+            'root_cause': 'Agent reached step/budget cap without final verdict.',
+            'runtime_overrides': {},
+            'target_fail_id': None,
+            'new_rule': None,
+            'promote_to_playbook': False,
+        }
+    if agent_trace:
+        last_verdict['agent_steps'] = [
+            {'step': s['step'], 'tool': s['tool'], 'args': s['args']} for s in agent_trace
+        ]
+    if evidence_cited:
+        last_verdict['evidence_cited'] = list(dict.fromkeys(evidence_cited))
+    return last_verdict
+
+
+def verify_or_rollback_profile(pending_patch, run_fail_ids, run_pass_ids, target_profile_path):
+    """Safety gate: verify a pending profile patch against current run outcomes, or roll back on regression."""
+    if not isinstance(pending_patch, dict) or not isinstance(pending_patch.get('snapshot'), dict):
+        return None
+    target_ids = [str(x).upper() for x in (pending_patch.get('target_fail_ids') or []) if x]
+    pass_set = {str(x).upper() for x in (run_pass_ids or []) if x}
+    fail_set = {str(x).upper() for x in (run_fail_ids or []) if x}
+    baseline_fail_count = int(pending_patch.get('baseline_fail_count') or len(target_ids))
+
+    fixed_targets = [tid for tid in target_ids if tid in pass_set]
+    regressed = (len(fail_set) > baseline_fail_count) and (not fixed_targets)
+    if regressed:
+        snap = pending_patch['snapshot']
+        target_profile_path = Path(target_profile_path)
+        target_profile_path.parent.mkdir(parents=True, exist_ok=True)
+        target_profile_path.write_text(json.dumps(snap, indent=2), encoding='utf-8')
+        return {
+            'status': 'rolled_back',
+            'reason': f'Failures regressed from {baseline_fail_count} to {len(fail_set)} with 0 target fixes',
+            'restored_snapshot': snap,
+            'patched_fields': pending_patch.get('patched_fields') or [],
+            'fixed_targets': [],
+        }
+    return {
+        'status': 'verified',
+        'reason': (
+            f'Fixed target(s): {", ".join(fixed_targets)}'
+            if fixed_targets else f'No regression ({len(fail_set)} <= {baseline_fail_count} failures)'
+        ),
+        'patched_fields': pending_patch.get('patched_fields') or [],
+        'fixed_targets': fixed_targets,
+    }
+
+
+def verify_patch_with_replay(run_dir, game_id, profile_path=None, knowledge_path=None, runner_fn=None, timeout_s=300):
+    """Optional immediate safety gate: replay action_trace.json after a profile patch and roll back if regressed."""
+    run_path = Path(run_dir)
+    trace_path = run_path / 'action_trace.json'
+    if not trace_path.exists():
+        return {'status': 'skipped', 'reason': 'No action_trace.json present for replay verification'}
+    k_path = Path(knowledge_path) if knowledge_path else KNOWLEDGE_PATH
+    if not k_path.exists():
+        return {'status': 'skipped', 'reason': 'No Hermes knowledge file found'}
+    kb = json.loads(k_path.read_text(encoding='utf-8'))
+    pending = ((kb.get('games') or {}).get(game_id) or {}).get('pending_patch_verification')
+    if not pending:
+        return {'status': 'skipped', 'reason': 'No pending profile patch to verify'}
+
+    target_profile = Path(profile_path) if profile_path else (PROFILES_DIR / f'{game_id}.json')
+    if runner_fn is not None:
+        replay_summary = runner_fn(game_id, trace_path)
+    else:
+        cmd = [
+            sys.executable,
+            str(ROOT / 'scripts/run_auto_demo.py'),
+            '--game', str(game_id),
+            '--replay', str(trace_path),
+            '--API-key', 'NO',
+            '--headless',
+        ]
+        proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout_s)
+        game_runs = ROOT / 'evidence/network/auto-runs' / str(game_id)
+        latest_runs = sorted((p for p in game_runs.iterdir() if p.is_dir() and (p / 'summary.json').exists()), key=lambda p: p.stat().st_mtime) if game_runs.exists() else []
+        if proc.returncode != 0 or not latest_runs:
+            return {'status': 'error', 'reason': f'Replay exited with code {proc.returncode}'}
+        replay_summary = json.loads((latest_runs[-1] / 'summary.json').read_text(encoding='utf-8'))
+
+    fail_ids, pass_ids = _collect_run_outcomes(replay_summary or {}, {})
+    verdict = verify_or_rollback_profile(pending, fail_ids, pass_ids, target_profile)
+    if verdict:
+        with _cross_process_lock(k_path.with_suffix('.lock')):
+            kb = json.loads(k_path.read_text(encoding='utf-8'))
+            gkb = kb['games'].setdefault(game_id, {'runs_analyzed': 0, 'history': []})
+            gkb.pop('pending_patch_verification', None)
+            gkb['last_patch_verification'] = {
+                'status': verdict['status'],
+                'reason': verdict['reason'],
+                'fixed_targets': verdict['fixed_targets'],
+                'verified_at': datetime.now(timezone.utc).isoformat(),
+                'via': 'replay',
+            }
+            k_path.write_text(json.dumps(kb, indent=2), encoding='utf-8')
+    return verdict or {'status': 'skipped', 'reason': 'Nothing to verify'}
+
+
 def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, apply_updates=True, knowledge_path=None, rules_path=None, persona=None, episodic_db_path=None, playbooks_dir=None):
     """Analyze a completed run, update profile safely, persist Hermes knowledge, and write hermes_report.md."""
     run_path = Path(run_dir)
@@ -746,12 +1064,16 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
 
     k_path = Path(knowledge_path) if knowledge_path else KNOWLEDGE_PATH
     prev_failure_counts = {}
+    prev_pending_patch = None
     if k_path.exists():
         try:
             prev_kb = json.loads(k_path.read_text(encoding='utf-8'))
-            prev_failure_counts = dict(((prev_kb.get('games') or {}).get(game_name) or {}).get('failure_counts') or {})
+            prev_gkb = (prev_kb.get('games') or {}).get(game_name) or {}
+            prev_failure_counts = dict(prev_gkb.get('failure_counts') or {})
+            prev_pending_patch = prev_gkb.get('pending_patch_verification')
         except Exception:
             prev_failure_counts = {}
+            prev_pending_patch = None
 
     provider_tag = str(profile.get('provider') or summary.get('provider') or analysis.get('provider') or '')
     active_persona = persona or summary.get('persona') or 'standard'
@@ -759,6 +1081,17 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
 
     inferred = _infer_protocol_from_artifacts(discovery, traffic_rows)
     diagnostics = _diagnose_run(summary, analysis, inferred)
+
+    # Safety Gate (Profile Curator): verify previous Hermes patch or roll back on regression
+    patch_verification = None
+    if apply_updates and prev_pending_patch:
+        patch_verification = verify_or_rollback_profile(
+            prev_pending_patch, run_fail_ids, run_pass_ids, target_profile_path
+        )
+        if patch_verification and patch_verification.get('status') == 'rolled_back':
+            profile = copy.deepcopy(patch_verification['restored_snapshot'])
+
+    pre_patch_profile = copy.deepcopy(profile)
 
     # Query episodic memory BEFORE AI learning so AI RCA can use historical context
     episodic_matches = []
@@ -776,7 +1109,10 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
 
     learned_fields = []
     auto_promoted = []
-    if apply_updates:
+    rolled_back = bool(patch_verification and patch_verification.get('status') == 'rolled_back')
+    if rolled_back:
+        learned_fields.append(f"safety_gate_rollback: {patch_verification['reason']}")
+    if apply_updates and not rolled_back:
         if not profile.get('iframe_host') and inferred.get('iframe_host'):
             profile['iframe_host'] = inferred['iframe_host']
             learned_fields.append(f"iframe_host={inferred['iframe_host']}")
@@ -953,35 +1289,26 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             for pline in auto_promoted:
                 learned_fields.append(f'auto_promoted_rule: {pline[:90]}')
 
-        # 7. Episodic AI Root-Cause Analysis -> runtime_overrides + targeted Quarantine rule + optional Playbook update
+        # 7. Bounded Hermes RCA Agent -> inspect screenshots/traffic/trace/FTS5 -> runtime_overrides + Quarantine rule + Playbook
         if ai_client and (run_fail_ids or diagnostics or any(t.get('status') == 'inconclusive' for t in summary.get('tests', []))):
             existing_rules = load_flow_rules_context(rules_path=rules_path, max_chars=2400, provider=provider_tag or None, playbooks_dir=playbooks_dir)
-            blockers = [
-                f"{s.get('id')}:{s.get('status')}:{s.get('detail', '')}"
-                for s in summary.get('scenarios', []) if s.get('status') in ('BLOCKED', 'FAIL')
-            ][:8]
-            inconc = [t.get('scenario') for t in summary.get('tests', []) if t.get('status') == 'inconclusive'][:6]
-            ep_summary = [
-                {'game': e['game_id'], 'failed': e['failed_ids'], 'fixes': e['learned_fields'][:3]}
-                for e in episodic_matches[:3]
-            ]
-            rca_prompt = (
-                f'Game: {game_name} (provider: {provider_tag or "unknown"}, persona: {active_persona}).\n'
-                f'Current failures: {run_fail_ids}. Historical failure counts: {prev_failure_counts}.\n'
-                f'Diagnostics: {diagnostics}. Blockers: {blockers}. Inconclusive: {inconc}.\n'
-                f'Past similar episodes (FTS5): {json.dumps(ep_summary)}.\n'
-                f'Existing Slot QA Flow Rules & Playbook:\n{existing_rules}\n\n'
-                'Analyze root cause and distinguish game_bug vs automation_gap. '
-                'You may propose safe runtime_overrides using ONLY keys from: '
-                'timing.{settle_frames,post_reload_settle_s,post_offline_settle_s,post_bg_settle_s,post_reload_iframe_wait_s} '
-                'and flow.{post_reload_modal_retries,post_offline_modal_retries,post_bg_extra_wait_ms,post_offline_extra_wait_ms,refocus_iframe_after_bg}. '
-                'If this run revealed a genuinely NEW reusable rule NOT already covered above, provide new_rule and target_fail_id. '
-                'Return strict JSON: {"classification": "game_bug|automation_gap|mixed|none", "root_cause": str, '
-                '"runtime_overrides": {"timing": {}, "flow": {}}, "target_fail_id": str|null, '
-                '"new_rule": str|null, "promote_to_playbook": bool}'
-            )
             try:
-                rca_res = ai_client.text_json(rca_prompt)
+                rca_res = _run_hermes_rca_agent(
+                    ai_client=ai_client,
+                    run_path=run_path,
+                    game_name=game_name,
+                    provider_tag=provider_tag,
+                    active_persona=active_persona,
+                    run_fail_ids=run_fail_ids,
+                    prev_failure_counts=prev_failure_counts,
+                    diagnostics=diagnostics,
+                    summary=summary,
+                    traffic_rows=traffic_rows,
+                    episodic_matches=episodic_matches,
+                    existing_rules=existing_rules,
+                    episodic_db_path=episodic_db_path,
+                    max_steps=4,
+                )
                 if isinstance(rca_res, dict):
                     ai_findings['episodic_rca'] = rca_res
                     ov = rca_res.get('runtime_overrides')
@@ -1004,9 +1331,12 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             except Exception as err:
                 ai_findings['flow_rule_error'] = str(err)
 
-        if learned_fields:
+        profile_changed = profile != pre_patch_profile
+        if learned_fields and profile_changed:
             target_profile_path.parent.mkdir(parents=True, exist_ok=True)
             target_profile_path.write_text(json.dumps(profile, indent=2), encoding='utf-8')
+    else:
+        profile_changed = False
 
     # Update persistent Hermes knowledge base (locked across concurrent worker processes)
     k_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1019,6 +1349,34 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
         fc = game_kb.setdefault('failure_counts', {})
         for fid in set(run_fail_ids):
             fc[fid] = int(fc.get(fid, 0)) + 1
+
+        if patch_verification:
+            game_kb.pop('pending_patch_verification', None)
+            game_kb['last_patch_verification'] = {
+                'status': patch_verification['status'],
+                'reason': patch_verification['reason'],
+                'fixed_targets': patch_verification.get('fixed_targets') or [],
+                'verified_at': game_kb['last_updated'],
+            }
+        if apply_updates and profile_changed and (not patch_verification or patch_verification.get('status') != 'rolled_back'):
+            game_kb['pending_patch_verification'] = {
+                'snapshot': pre_patch_profile,
+                'patched_fields': list(learned_fields),
+                'target_fail_ids': list(run_fail_ids),
+                'baseline_fail_count': len(run_fail_ids),
+                'run_dir': run_path.name,
+                'timestamp': game_kb['last_updated'],
+            }
+
+        rca_obj = ai_findings.get('episodic_rca') if isinstance(ai_findings.get('episodic_rca'), dict) else None
+        if rca_obj and rca_obj.get('classification') not in (None, 'none'):
+            game_kb['last_rca'] = {
+                'classification': rca_obj.get('classification'),
+                'root_cause': str(rca_obj.get('root_cause') or '')[:240],
+                'target_fail_id': rca_obj.get('target_fail_id'),
+                'tools_used': [s.get('tool') for s in (rca_obj.get('agent_steps') or [])],
+                'updated_at': game_kb['last_updated'],
+            }
 
         game_kb['history'].append({
             'timestamp': game_kb['last_updated'],
@@ -1058,14 +1416,33 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
     lines.extend(f'- `{item}`' for item in learned_fields) if learned_fields else lines.append('- No new profile fields inferred (profile already populated or no new endpoints seen).')
     lines += ['', '## 2. Diagnostics & Next-Run Recommendations']
     lines.extend(f'- {d}' for d in diagnostics) if diagnostics else lines.append('- No blockers detected.')
+    if isinstance(ai_findings.get('episodic_rca'), dict):
+        rca = ai_findings['episodic_rca']
+        lines += [
+            '',
+            '## 3. Hermes Agent Root-Cause Analysis',
+            f"- **Classification:** `{rca.get('classification', 'unknown')}`",
+            f"- **Root Cause:** {rca.get('root_cause') or 'N/A'}",
+        ]
+        if rca.get('agent_steps'):
+            tools_str = ' -> '.join(f"{s['tool']}({json.dumps(s.get('args') or {})})" for s in rca['agent_steps'])
+            lines.append(f'- **Agent Tool Trace:** `{tools_str}`')
+        if rca.get('evidence_cited'):
+            lines.append(f"- **Evidence Inspected:** `{', '.join(rca['evidence_cited'])}`")
+    if patch_verification or (apply_updates and profile_changed):
+        lines += ['', '## 4. Safety Gate (Profile Curator)']
+        if patch_verification:
+            lines.append(f"- **Previous Patch Gate:** `{patch_verification['status'].upper()}` — {patch_verification['reason']}")
+        if apply_updates and profile_changed and (not patch_verification or patch_verification.get('status') != 'rolled_back'):
+            lines.append('- **New Patch Snapshot Armed:** Pre-patch snapshot saved; next run will verify or auto-rollback on regression.')
     if episodic_matches:
-        lines += ['', '## 3. Episodic Memory Matches (Past Similar Runs)']
+        lines += ['', '## 5. Episodic Memory Matches (Past Similar Runs)']
         for ep in episodic_matches:
             lines.append(
                 f"- `{ep['game_id']}` ({ep['persona']}, {ep['timestamp'][:10]}): failed={ep['failed_ids']} | fixes={ep['learned_fields'][:3]}"
             )
     if ai_findings:
-        lines += ['', '## 4. AI Vision / Protocol Notes', f'```json\n{json.dumps(ai_findings, indent=2)[:2000]}\n```']
+        lines += ['', '## 6. AI Vision / Protocol Notes', f'```json\n{json.dumps(ai_findings, indent=2)[:2000]}\n```']
 
     (run_path / 'hermes_report.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     return {
@@ -1074,6 +1451,8 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
         'ai_mode': ai_client.provider if ai_client else 'NONE',
         'learned_fields': learned_fields,
         'auto_promoted_rules': auto_promoted,
+        'patch_verification': patch_verification,
+        'rca': ai_findings.get('episodic_rca'),
         'diagnostics': diagnostics,
         'episodic_matches': episodic_matches,
         'profile_path': str(target_profile_path),

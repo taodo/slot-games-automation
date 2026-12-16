@@ -154,7 +154,28 @@ def build_webhook_payload(alerts, report_url=None):
     return {'text': '\n'.join(lines), 'alerts': alerts}
 
 
-def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=None, games=None):
+def _load_hermes_rca_notes(game_names, knowledge_path=None):
+    """Read latest Hermes AI RCA classifications for the reported games from hermes_knowledge.json."""
+    kpath = Path(knowledge_path) if knowledge_path else (ROOT / 'memory/hermes_knowledge.json')
+    if not kpath.exists():
+        return []
+    try:
+        kb = json.loads(kpath.read_text(encoding='utf-8'))
+    except Exception:
+        return []
+    games_map = kb.get('games') or {}
+    notes = []
+    for g in sorted(game_names):
+        gkb = games_map.get(g) or {}
+        rca = gkb.get('last_rca')
+        if isinstance(rca, dict) and rca.get('classification') not in (None, 'none'):
+            cls = str(rca['classification']).upper()
+            rc = str(rca.get('root_cause') or '').strip()
+            notes.append(f'`{g}` [{cls}]: {rc[:110]}' if rc else f'`{g}` [{cls}]')
+    return notes[:4]
+
+
+def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=None, games=None, knowledge_path=None):
     """Format a clean Slack table + Key Takeaways multi-game QA summary."""
     latest_by_game, prev_by_game = _load_latest_and_prev(history_path, games=games)
     ts_local = datetime.now().strftime('%Y-%m-%d %H:%M')
@@ -263,6 +284,9 @@ def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=
         takeaways.append(f'• *New Regressions:* {", ".join(new_fail_games)} — inspect screenshots/videos/HAR in thread.')
     if total_b > 0:
         takeaways.append(f'• *Coverage Gap:* {total_b} checks `BLOCKED` (mostly missing WS field maps or uncalibrated controls).')
+    rca_notes = _load_hermes_rca_notes(latest_by_game.keys(), knowledge_path=knowledge_path)
+    if rca_notes:
+        takeaways.append('• *Hermes AI RCA:* ' + ' | '.join(rca_notes))
     takeaways.append(f'• *Performance & Memory:* {heap_status}.')
 
     blocks.append({'type': 'divider'})
