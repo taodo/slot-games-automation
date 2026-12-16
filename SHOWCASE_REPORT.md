@@ -1,6 +1,6 @@
 # Multi-Game Slot Automation & Financial Validation — Showcase Report
 
-Generated: `2026-12-16T03:44:49.881465+00:00`
+Generated: `2026-12-16T08:22:37.554967+00:00`
 
 ## 1. Execution Summary
 
@@ -16,4 +16,4 @@ Generated: `2026-12-16T03:44:49.881465+00:00`
 
 | Game | Provider | Latest Run | Readiness | Pass / Fail / Blocked | Perf Health |
 |---|---|---|---|---|---|
-| fur-balls | `pariplay` | `20261216T032036754731Z-chaotic` | `BLOCKED — DO NOT RELEASE` | 38 / 1 / 2 | `WARNING / LEAK RISK` |
+| gushers-gold | `rival-powered` | `20261216T081139632825Z` | `BLOCKED — DO NOT RELEASE` | 26 / 3 / 6 | `MODERATE` |

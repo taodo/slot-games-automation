@@ -8,12 +8,13 @@
 ```json hermes-overrides
 {
   "timing": {
+    "post_offline_settle_s": 12,
     "post_bg_settle_s": 6,
-    "post_offline_settle_s": 12
+    "settle_frames": 210
   },
   "flow": {
-    "refocus_iframe_after_bg": true,
-    "post_bg_extra_wait_ms": 500
+    "post_bg_extra_wait_ms": 500,
+    "refocus_iframe_after_bg": true
   }
 }
 ```

@@ -139,10 +139,10 @@
   "use_space_spin": true,
   "hud_regions": {
     "balance": {
-      "rx": 0.3349,
-      "ry": 0.9208,
-      "rw": 0.0567,
-      "rh": 0.0365
+      "rx": 0.3496,
+      "ry": 0.6355,
+      "rw": 0.0383,
+      "rh": 0.0152
     },
     "win": {
       "rx": 0.485,
@@ -243,7 +243,7 @@
     }
   },
   "timing": {
-    "settle_frames": 120,
+    "settle_frames": 180,
     "post_reload_settle_s": 15,
     "post_reload_iframe_wait_s": 8
   },

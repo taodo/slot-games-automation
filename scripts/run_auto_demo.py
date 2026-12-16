@@ -2921,6 +2921,7 @@ class AutoDemoRunner:
         if self.ai_client:
             self.summary['ai_usage'] = self.ai_client.usage
         self.collect_perf_snapshot('run-end')
+        self.summary['video_duration_wall_s'] = round(max(1.0, time.monotonic() - self.video_start_monotonic), 2)
         self.summary['performance'] = summarize_performance(self.perf_samples, self.spin_settle_times_ms)
         if self.action_trace is not None:
             trace_path = self.action_trace.save(self.destination / 'action_trace.json')
@@ -2957,8 +2958,26 @@ def _iso_offset_seconds(ts_iso, start_iso):
         return None
 
 
+def _probe_video_duration_s(ffmpeg, video_path):
+    """Return actual encoded duration in seconds of a VFR WebM video via ffmpeg stderr."""
+    try:
+        proc = subprocess.run([ffmpeg, '-i', str(video_path)], capture_output=True, text=True, timeout=10)
+        m = re.search(r'Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)', proc.stderr or '')
+        if m:
+            return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+    except Exception:
+        pass
+    return None
+
+
+def _sanitize_drawtext(text, max_len=110):
+    cleaned = re.sub(r'[^A-Za-z0-9 _.,:/()=+\-#<>!?]', ' ', str(text or ''))
+    cleaned = ' '.join(cleaned.split())[:max_len]
+    return cleaned.replace('\\', '').replace(':', '\\:').replace("'", '')
+
+
 def _finalize_run_video(destination, summary, video_dir, mode='on-fail', har_path=None):
-    """Keep/trim 30s failure clips (frame-accurate VP8 re-encode) and failure HAR; delete when all pass."""
+    """Keep/trim 30s failure clips (VFR-scaled, with burned-in failure caption) and failure HAR; delete when all pass."""
     vdir = Path(video_dir)
     hpath = Path(har_path) if har_path else None
     videos = sorted(vdir.glob('*.webm')) if vdir.exists() else []
@@ -2983,7 +3002,7 @@ def _finalize_run_video(destination, summary, video_dir, mode='on-fail', har_pat
             (destination / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
         return
 
-    raw_video = videos[0]
+    raw_video = max(videos, key=lambda p: p.stat().st_size)
     if mode == 'off' or (mode == 'on-fail' and not has_failure):
         shutil.rmtree(vdir, ignore_errors=True)
         return
@@ -2993,10 +3012,10 @@ def _finalize_run_video(destination, summary, video_dir, mode='on-fail', har_pat
     targets = []
     for sc in fail_scenarios:
         if sc.get('video_offset_s') is not None:
-            targets.append((sc.get('id'), float(sc['video_offset_s']), sc))
+            targets.append((sc.get('id'), float(sc['video_offset_s']), sc, str(sc.get('detail') or '')))
     for t in fail_tests:
         if t.get('video_offset_s') is not None:
-            targets.append((t.get('scenario') or 'spin-fail', float(t['video_offset_s']), None))
+            targets.append((t.get('scenario') or 'spin-fail', float(t['video_offset_s']), None, str(t.get('reason') or 'spin fail')))
 
     if fail_fin:
         start_iso = summary.get('video_start_iso')
@@ -3016,6 +3035,15 @@ def _finalize_run_video(destination, summary, video_dir, mode='on-fail', har_pat
                         traffic_by_sc.setdefault(row['scenario'], row['timestamp'])
                 except Exception:
                     pass
+        analysis_data = {}
+        ana_path = destination / 'normalized_analysis.json'
+        if ana_path.exists():
+            try:
+                analysis_data = json.loads(ana_path.read_text(encoding='utf-8'))
+            except Exception:
+                analysis_data = {}
+        norm_rounds = analysis_data.get('normalized_rounds') or summary.get('normalized_rounds') or []
+        norm_recs = analysis_data.get('reconciliations') or []
 
         def _offset_for_scenario(sc_name):
             if not sc_name:
@@ -3025,8 +3053,9 @@ def _finalize_run_video(destination, summary, video_dir, mode='on-fail', har_pat
                 return float(t_entry['video_offset_s'])
             return _iso_offset_seconds(traffic_by_sc.get(sc_name), start_iso)
 
-        for fid, _ in fail_fin[:3]:
+        for fid, fval in fail_fin[:3]:
             fin_offset = None
+            fdetail = str((fval or {}).get('detail') or '')
             if fid in ('FIN-004', 'FIN-005', 'FIN-001'):
                 for cand in ('normal-spin-2', 'normal-spin-1', 'perfectionist-spin-2', 'diligent-spin-2'):
                     fin_offset = _offset_for_scenario(cand)
@@ -3035,33 +3064,50 @@ def _finalize_run_video(destination, summary, video_dir, mode='on-fail', har_pat
             elif fid == 'FIN-012':
                 fin_offset = _offset_for_scenario('rapid-double-click')
             else:
-                failed_rnd = next(
-                    (r for r in (summary.get('normalized_rounds') or []) if (r.get('reconciliation') or {}).get('status') == 'FAIL'),
-                    None,
-                )
-                if failed_rnd:
-                    fin_offset = _offset_for_scenario(failed_rnd.get('scenario_id'))
+                failed_sc = None
+                for idx_nr, rnd in enumerate(norm_rounds):
+                    rec = (rnd.get('reconciliation') if isinstance(rnd, dict) else None) or (norm_recs[idx_nr] if idx_nr < len(norm_recs) else {})
+                    if str((rec or {}).get('status', '')).upper() == 'FAIL':
+                        failed_sc = rnd.get('scenario') or rnd.get('scenario_id')
+                        break
+                if failed_sc:
+                    fin_offset = _offset_for_scenario(failed_sc)
             if fin_offset is not None:
-                targets.append((fid, fin_offset, None))
+                targets.append((fid, fin_offset, None, fdetail))
 
     if ffmpeg and targets:
+        actual_vid_dur = _probe_video_duration_s(ffmpeg, raw_video)
+        wall_dur = float(summary.get('video_duration_wall_s') or 0.0)
+        vfr_scale = (actual_vid_dur / wall_dur) if (actual_vid_dur and wall_dur > 5.0 and actual_vid_dur < wall_dur * 0.95) else 1.0
         seen_ids = set()
-        for idx, (tid, offset, sc_ref) in enumerate(targets[:6], 1):
+        for idx, (tid, offset, sc_ref, detail_txt) in enumerate(targets[:6], 1):
             safe_id = re.sub(r'[^a-zA-Z0-9_-]+', '-', str(tid or f'fail-{idx}')).strip('-')
             if safe_id in seen_ids:
                 continue
             seen_ids.add(safe_id)
-            start_s = max(0.0, float(offset) - 20.0)
+            mapped_offset = float(offset) * vfr_scale
+            start_s = max(0.0, mapped_offset - 18.0)
             dur_s = 30.0
             clip_name = f'fail_{safe_id}.webm'
             clip_path = destination / clip_name
+            caption = _sanitize_drawtext(f'FAIL {tid}: {detail_txt}' if detail_txt else f'FAIL {tid}')
+            vf_filter = (
+                f"drawbox=x=0:y=0:w=iw:h=36:color=black@0.72:t=fill,"
+                f"drawtext=text='{caption}':fontcolor=yellow:fontsize=18:x=12:y=10"
+            )
             proc = subprocess.run(
                 [ffmpeg, '-y', '-i', str(raw_video), '-ss', f'{start_s:.2f}', '-t', f'{dur_s:.2f}',
-                 '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '4', '-b:v', '1M', '-an', str(clip_path)],
+                 '-vf', vf_filter, '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '4', '-b:v', '1M', '-an', str(clip_path)],
                 capture_output=True,
                 text=True,
             )
-            # If wall-clock offset exceeded Playwright's VFR video duration (producing an empty <10KB header), trim last 30s instead
+            if proc.returncode != 0 or not clip_path.exists() or clip_path.stat().st_size < 10_000:
+                proc = subprocess.run(
+                    [ffmpeg, '-y', '-i', str(raw_video), '-ss', f'{start_s:.2f}', '-t', f'{dur_s:.2f}',
+                     '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '4', '-b:v', '1M', '-an', str(clip_path)],
+                    capture_output=True,
+                    text=True,
+                )
             if proc.returncode != 0 or not clip_path.exists() or clip_path.stat().st_size < 10_000:
                 proc = subprocess.run(
                     [ffmpeg, '-y', '-sseof', '-30', '-i', str(raw_video),
@@ -3070,7 +3116,13 @@ def _finalize_run_video(destination, summary, video_dir, mode='on-fail', har_pat
                     text=True,
                 )
             if proc.returncode == 0 and clip_path.exists() and clip_path.stat().st_size >= 10_000:
-                clips.append({'id': tid, 'file': clip_name, 'offset_s': offset})
+                clips.append({
+                    'id': tid,
+                    'file': clip_name,
+                    'offset_s': offset,
+                    'mapped_start_s': round(start_s, 2),
+                    'caption': f'FAIL {tid}: {detail_txt[:100]}' if detail_txt else f'FAIL {tid}',
+                })
                 if sc_ref is not None:
                     sc_ref['video_clip'] = clip_name
             elif clip_path.exists():

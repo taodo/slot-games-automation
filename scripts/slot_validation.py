@@ -267,12 +267,24 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
     losing = [(r, rec) for r, rec in zip(rounds, reconciliations) if r.get('win_credited') is not None and r['win_credited'] == 0]
     winning = [(r, rec) for r, rec in zip(rounds, reconciliations) if r.get('win_credited') is not None and r['win_credited'] > 0]
 
+    def _fmt_bad_round(r, rec):
+        sc_lbl = r.get('scenario') or r.get('scenario_id') or r.get('round_id') or 'round'
+        prior = r.get('balance_before') if r.get('balance_before') is not None else rec.get('prior_balance')
+        bet = r.get('bet_deducted') if r.get('bet_deducted') is not None else (r.get('bet_requested') if r.get('bet_requested') is not None else rec.get('bet_cost'))
+        win = r.get('win_credited') if r.get('win_credited') is not None else rec.get('win_credited')
+        exp = rec.get('expected_balance_after') if rec.get('expected_balance_after') is not None else rec.get('expected_balance')
+        act = rec.get('actual_balance_after') if rec.get('actual_balance_after') is not None else (r.get('balance_after') if r.get('balance_after') is not None else rec.get('actual_balance'))
+        diff = rec.get('discrepancy')
+        return f'{sc_lbl}: prior {prior} - bet {bet} + win {win} = expected {exp}, actual {act} (diff {diff})'
+
     def _agg(pairs, empty_status='NOT_OBSERVED'):
         if not pairs:
             return {'status': empty_status, 'detail': 'No matching rounds in sample'}
         statuses = [rec['status'] for _, rec in pairs]
         if 'FAIL' in statuses:
-            return {'status': 'FAIL', 'detail': f'{statuses.count("FAIL")}/{len(pairs)} failed reconciliation'}
+            first_bad = next(((r, rec) for r, rec in pairs if rec['status'] == 'FAIL'), None)
+            sample_txt = f' — e.g. {_fmt_bad_round(*first_bad)}' if first_bad else ''
+            return {'status': 'FAIL', 'detail': f'{statuses.count("FAIL")}/{len(pairs)} failed reconciliation{sample_txt}'}
         if 'BLOCKED' in statuses:
             return {'status': 'BLOCKED', 'detail': 'Numeric fields unavailable for reconciliation'}
         return {'status': 'PASS', 'detail': f'{len(pairs)}/{len(pairs)} reconciled with 0.00 discrepancy'}
@@ -283,9 +295,16 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
     # FIN-004 & FIN-005: Settled UI balance & win match API for the exact same round
     ui_bal = to_decimal(ui.get('ui_balance_after'))
     last_api_bal = bet_round.get('balance_after')
+    bet_sc_lbl = bet_round.get('scenario') or bet_round.get('scenario_id') or 'settled spin'
     if ui_bal is not None and last_api_bal is not None:
         ok = round_money(ui_bal) == round_money(last_api_bal)
-        results['FIN-004'] = {'status': 'PASS' if ok else 'FAIL', 'detail': f'ui_balance={ui_bal}, api_balance={last_api_bal}'}
+        diff_bal = round_money(ui_bal - last_api_bal)
+        bal_detail = (
+            f'ui_balance={ui_bal}, api_balance={last_api_bal} ({bet_sc_lbl})'
+            if ok else
+            f'UI balance ({ui_bal}) != API balance ({last_api_bal}) on {bet_sc_lbl} (diff {diff_bal:+})'
+        )
+        results['FIN-004'] = {'status': 'PASS' if ok else 'FAIL', 'detail': bal_detail}
     else:
         results['FIN-004'] = {'status': 'NOT_OBSERVED', 'detail': 'Settled UI balance or API balance not captured'}
 
@@ -293,7 +312,13 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
     last_api_win = bet_round.get('win_credited')
     if ui_win is not None and last_api_win is not None:
         ok = round_money(ui_win) == round_money(last_api_win)
-        results['FIN-005'] = {'status': 'PASS' if ok else 'FAIL', 'detail': f'ui_win={ui_win}, api_win={last_api_win}'}
+        diff_win = round_money(ui_win - last_api_win)
+        win_detail = (
+            f'ui_win={ui_win}, api_win={last_api_win} ({bet_sc_lbl})'
+            if ok else
+            f'UI win ({ui_win}) != API win ({last_api_win}) on {bet_sc_lbl} (diff {diff_win:+})'
+        )
+        results['FIN-005'] = {'status': 'PASS' if ok else 'FAIL', 'detail': win_detail}
     else:
         results['FIN-005'] = {'status': 'NOT_OBSERVED', 'detail': 'Settled UI win or API win not captured'}
 
@@ -380,8 +405,28 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
         results['FIN-011'] = {'status': 'BLOCKED', 'detail': 'Cannot verify payout without round_id or numeric win'}
     else:
         failed_bal = any(rec['status'] == 'FAIL' for rec in reconciliations)
-        results['FIN-010'] = {'status': 'PASS' if not (dup_deduct or dup_ids or failed_bal) else 'FAIL', 'detail': f'dup_ids={dup_ids}, failed_bal={failed_bal}'}
-        results['FIN-011'] = {'status': 'PASS' if not (dup_ids or failed_bal) else 'FAIL', 'detail': f'dup_ids={dup_ids}, failed_bal={failed_bal}'}
+        first_fail_pair = next(((r, rec) for r, rec in zip(rounds, reconciliations) if rec['status'] == 'FAIL'), None)
+        fail_ctx = f' ({_fmt_bad_round(*first_fail_pair)})' if first_fail_pair else ''
+        d10_reasons = []
+        if dup_deduct:
+            d10_reasons.append('duplicate spin deduction request')
+        if dup_ids:
+            d10_reasons.append('duplicate round_id')
+        if failed_bal:
+            d10_reasons.append(f'balance deduction mismatch{fail_ctx}')
+        d11_reasons = []
+        if dup_ids:
+            d11_reasons.append('duplicate round_id')
+        if failed_bal:
+            d11_reasons.append(f'payout balance mismatch{fail_ctx}')
+        results['FIN-010'] = {
+            'status': 'PASS' if not (dup_deduct or dup_ids or failed_bal) else 'FAIL',
+            'detail': '; '.join(d10_reasons) if d10_reasons else 'No duplicate deduction or balance mismatch',
+        }
+        results['FIN-011'] = {
+            'status': 'PASS' if not (dup_ids or failed_bal) else 'FAIL',
+            'detail': '; '.join(d11_reasons) if d11_reasons else 'No duplicate payout or balance mismatch',
+        }
 
     # FIN-012: Rapid double-click
     double_clicks = [r for r in rounds if any(tok in (r.get('scenario') or '').lower() for tok in ('double-click', 'double_click'))]

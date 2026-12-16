@@ -13,16 +13,16 @@
       "ry": 0.6416
     },
     "spin": {
-      "rx": 0.496,
-      "ry": 0.901
+      "rx": 0.497,
+      "ry": 0.903
     },
     "bet_plus": {
-      "rx": 0.364,
-      "ry": 0.898
+      "rx": 0.352,
+      "ry": 0.903
     },
     "bet_minus": {
-      "rx": 0.237,
-      "ry": 0.898
+      "rx": 0.214,
+      "ry": 0.903
     },
     "autoplay": {
       "rx": 0.4236,
@@ -65,8 +65,8 @@
       "ry": 0.9827
     },
     "bet_button": {
-      "rx": 0.301,
-      "ry": 0.9046
+      "rx": 0.284,
+      "ry": 0.903
     }
   },
   "use_space_spin": true,
@@ -137,7 +137,18 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 270
+    "settle_frames": 210,
+    "post_reload_settle_s": 16,
+    "post_offline_settle_s": 16,
+    "post_bg_settle_s": 7,
+    "post_reload_iframe_wait_s": 16
   },
-  "provider": "gaming1"
+  "provider": "gaming1",
+  "flow": {
+    "post_reload_modal_retries": 4,
+    "post_offline_modal_retries": 2,
+    "post_bg_extra_wait_ms": 750,
+    "post_offline_extra_wait_ms": 2000,
+    "refocus_iframe_after_bg": true
+  }
 }

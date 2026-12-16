@@ -406,13 +406,23 @@ def collect_failure_attachments(auto_runs_dir=None, reports_dir=None, max_images
             fin_fails = [k for k, v in (summary.get('financial_assertions') or {}).items() if isinstance(v, dict) and v.get('status') == 'FAIL']
             if fin_fails:
                 has_fail = True
-                for vname in summary.get('video_clips') or []:
-                    _add(videos, max_videos, latest / str(vname), f"{gdir.name} — {vname}")
+                for vc in summary.get('video_clips') or []:
+                    vname = vc.get('file') if isinstance(vc, dict) else vc
+                    vid_lbl = vc.get('id') if isinstance(vc, dict) and vc.get('id') else vname
+                    if vname:
+                        _add(videos, max_videos, latest / str(vname), f"{gdir.name} — {vid_lbl} (video)")
                 settled = sorted(latest.glob('*-settled.png'), key=lambda p: p.stat().st_mtime)
                 if settled:
                     _add(images, max_images, settled[-1], f"{gdir.name} — {', '.join(fin_fails[:2])} (last settled)")
 
             if has_fail:
+                for vc in summary.get('video_clips') or []:
+                    vname = vc.get('file') if isinstance(vc, dict) else vc
+                    vid_lbl = vc.get('id') if isinstance(vc, dict) and vc.get('id') else vname
+                    if vname:
+                        _add(videos, max_videos, latest / str(vname), f"{gdir.name} — {vid_lbl} (video)")
+                for vpath in sorted(latest.glob('fail_*.webm')):
+                    _add(videos, max_videos, vpath, f"{gdir.name} — {vpath.stem} (video)")
                 if summary.get('video_file'):
                     _add(videos, max_videos, latest / str(summary['video_file']), f"{gdir.name} — failure recording", min_bytes=50 * 1024)
                 har_name = summary.get('har_file') or 'failure_network.har'

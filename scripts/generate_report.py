@@ -1179,6 +1179,21 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
 
         for chk in c['fail_checks']:
             raw_pre = f'<pre>{esc(chk["raw"])}</pre>' if chk.get('raw') else ''
+            rca_note = ''
+            run_dir_p = entry.get('run_dir')
+            if run_dir_p and (Path(run_dir_p) / 'hermes_report.md').exists():
+                try:
+                    hr_txt = (Path(run_dir_p) / 'hermes_report.md').read_text(encoding='utf-8')
+                    cls_m = re.search(r'-\s+\*\*Classification:\*\*\s+`([^`]+)`', hr_txt)
+                    rc_m = re.search(r'-\s+\*\*Root Cause:\*\*\s+(.+)', hr_txt)
+                    if rc_m and (not cls_m or cls_m.group(1).lower() != 'none'):
+                        cls_lbl = cls_m.group(1).upper() if cls_m else 'RCA'
+                        rca_note = (
+                            f'<div class="rca-note"><strong>Hermes AI RCA [{esc(cls_lbl)}]:</strong> '
+                            f'{esc(rc_m.group(1).strip()[:240])}</div>'
+                        )
+                except Exception:
+                    rca_note = ''
             case_block = (
                 f'<details class="case-details">'
                 f'<summary class="view-details-btn">View Details</summary>'
@@ -1193,7 +1208,7 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
                 f'<td><strong>{esc(chk["id"])}</strong><div class="sub-mode">{badge(chk["mode"])}</div></td>'
                 f'<td>{esc(chk["category"])}</td>'
                 f'<td>{badge(chk["status"])}</td>'
-                f'<td class="expl-cell"><div>{esc(chk["explanation"])}</div>{case_block}</td>'
+                f'<td class="expl-cell"><div>{esc(chk["explanation"])}</div>{rca_note}{case_block}</td>'
                 f'<td>{render_evidence(chk.get("evidence"))}</td></tr>'
             )
 
@@ -1224,12 +1239,20 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
             for r in c['perf_rows']
         )
         has_fail_attr = 'true' if c['fail_checks'] else 'false'
+        card_video_btns = []
+        rdir_p = Path(entry.get('run_dir') or '') if entry.get('run_dir') else None
+        if rdir_p and rdir_p.exists():
+            rel_dir = Path(rel_report).parent.as_posix()
+            for vpath in (sorted(rdir_p.glob('fail_*.webm')) or sorted(rdir_p.glob('failure_recording.webm'))):
+                lbl = vpath.stem.replace('fail_', 'Video: ') if vpath.name.startswith('fail_') else 'Failure Video'
+                card_video_btns.append(f'<a class="filter-btn" style="text-decoration:none" href="{esc(rel_dir)}/{esc(vpath.name)}" target="_blank">{esc(lbl)}</a>')
         game_detail_cards.append(
             f'<section class="section game-card" id="game-{idx}" data-group="games" data-has-fail="{has_fail_attr}">'
             f'<div class="section-head">'
             f'<div><h2>{esc(c["game"])} <span class="meta">({esc(c["provider"])} &middot; {esc(c["timestamp"])})</span></h2></div>'
             f'<div class="hdr-actions">{badge(c["readiness_label"], c["readiness_cls"])}'
             f'{badge(c["perf_health"], c["perf_health_cls"])}'
+            f'{"".join(card_video_btns)}'
             f'<a class="btn-primary" href="{esc(rel_report)}">Full Game Report</a></div>'
             f'</div>'
             f'<table><thead><tr><th>Metric</th><th>Measured Value</th><th>Status / Threshold</th><th>Details / Explanation</th></tr></thead>'
@@ -1300,6 +1323,7 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
   .flaky-title {{ font-weight:700; color:#fde68a; margin-bottom:6px; }}
   .flaky-list {{ margin:0; padding-left:18px; }}
   .flaky-list li {{ margin:2px 0; }}
+  .rca-note {{ margin-top:6px; padding:6px 10px; border-left:3px solid #38bdf8; border-radius:4px; background:rgba(56,189,248,.10); font-size:0.78rem; color:var(--text); }}
   .sub-mode {{ margin-top:4px; }}
   .expl-cell {{ max-width:480px; }}
   .raw-details {{ margin-top:6px; font-size:0.78rem; color:var(--muted); }}
