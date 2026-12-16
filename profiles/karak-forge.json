@@ -64,7 +64,10 @@
       "rx": 0.9228,
       "ry": 0.9827
     },
-    "bet_button": null
+    "bet_button": {
+      "rx": 0.301,
+      "ry": 0.9046
+    }
   },
   "use_space_spin": true,
   "startup_clicks": [

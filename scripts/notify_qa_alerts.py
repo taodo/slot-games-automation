@@ -49,13 +49,15 @@ def _load_latest_and_prev(history_path=None):
     return latest_by_game, prev_by_game
 
 
-def _load_persona_summary_table(games, auto_runs_dir=None):
-    """Build an aligned monospace Multi-Persona table from persona_summary.json."""
+def _load_persona_summary_table(latest_by_game, auto_runs_dir=None):
+    """Build an aligned monospace Multi-Persona table from persona_summary.json (only when matching latest run)."""
     ar_dir = Path(auto_runs_dir) if auto_runs_dir else (ROOT / 'evidence/network/auto-runs')
     rows = []
     if not ar_dir.exists():
         return ''
-    for game in sorted(games):
+    for game in sorted(latest_by_game.keys()):
+        rec = latest_by_game.get(game) or {}
+        latest_run_name = str(rec.get('run_name') or '')
         ps_path = ar_dir / game / 'persona_summary.json'
         if not ps_path.exists():
             continue
@@ -65,6 +67,12 @@ def _load_persona_summary_table(games, auto_runs_dir=None):
             continue
         personas = ps.get('personas') or {}
         if not personas:
+            continue
+        ps_run_names = {str((pdata or {}).get('run_name') or '') for pdata in personas.values() if isinstance(pdata, dict)}
+        if latest_run_name and ps_run_names and latest_run_name not in ps_run_names:
+            p, f, b = int(rec.get('pass') or 0), int(rec.get('fail') or 0), int(rec.get('blocked') or 0)
+            cols = {pname: (f'{p}/{f}/{b}' if f'-{pname}' in latest_run_name else '-') for pname in ('perfectionist', 'diligent', 'chaotic')}
+            rows.append(f"{game[:18]:<18} {cols['perfectionist']:<11} {cols['diligent']:<11} {cols['chaotic']:<11} (previous multi-persona stale)")
             continue
         cols = {}
         for pname in ('perfectionist', 'diligent', 'chaotic'):
@@ -151,7 +159,7 @@ def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=
     total_f = sum(int(r.get('fail') or 0) for r in latest_by_game.values())
     total_b = sum(int(r.get('blocked') or 0) for r in latest_by_game.values())
     denom = total_p + total_f
-    overall_rate = round((total_p / denom) * 100.0, 1) if denom > 0 else 100.0
+    overall_rate = round((total_p / denom) * 100.0, 1) if denom > 0 else (0.0 if total_b > 0 else 100.0)
 
     heaps = [float(r['heap_delta_mb']) for r in latest_by_game.values() if r.get('heap_delta_mb') is not None]
     max_heap = max(heaps) if heaps else None
@@ -160,7 +168,7 @@ def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=
         else (f'Leak Alert (+{max_heap:.2f} MB)' if max_heap > float(heap_threshold_mb) else f'Healthy (max {max_heap:+.2f} MB)')
     )
 
-    header_emoji = '✅' if total_f == 0 else '⚠️'
+    header_emoji = '✅' if (total_f == 0 and total_p > 0) else '⚠️'
     blocks = [
         {
             'type': 'header',
@@ -199,8 +207,10 @@ def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=
         spin_s = f"{float(avg_ms) / 1000.0:.2f}s" if avg_ms is not None else 'N/A'
         heap_s = f"{float(heap_delta):+.1f}M" if heap_delta is not None else 'N/A'
         prov = str(rec.get('provider') or 'unknown')
-        status_tag = 'FAIL' if (failed_ids or heap_alert) else 'PASS'
+        status_tag = 'FAIL' if (failed_ids or heap_alert) else ('BLOCKED' if (p == 0 and b > 0) else 'PASS')
         pfb = f'{p}/{f}/{b}'
+        if p == 0 and f == 0 and b > 0:
+            rate = 0.0
         table_rows.append(
             f"{game[:18]:<18} {prov[:14]:<14} {pfb:<11} {str(rate)+'%':>6} {spin_s:>6} {heap_s:>7}  {status_tag}"
         )
@@ -214,6 +224,8 @@ def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=
             fail_details.append(f'• *{game}*: {fail_items}' if failed_ids else f'• *{game}*: Memory leak `+{heap_delta} MB`')
             text_lines.append(f'[FAIL] {game} ({prov}): {pfb} ({rate}%) | {", ".join(failed_ids[:6])}')
             alerts.append({'game': game, 'failed_ids': failed_ids, 'new_failed_ids': new_fails, 'heap_alert': heap_alert})
+        elif status_tag == 'BLOCKED':
+            text_lines.append(f'[BLOCKED] {game} ({prov}): {pfb} ({rate}%)')
         else:
             passing_games.append(game)
             text_lines.append(f'[PASS] {game} ({prov}): {pfb} ({rate}%)')
@@ -223,13 +235,15 @@ def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=
     if fail_details:
         blocks.append({'type': 'section', 'text': {'type': 'mrkdwn', 'text': '*Failed Checks*\n' + '\n'.join(fail_details)}})
 
-    persona_table = _load_persona_summary_table(latest_by_game.keys())
+    persona_table = _load_persona_summary_table(latest_by_game)
     if persona_table:
         blocks.append({'type': 'section', 'text': {'type': 'mrkdwn', 'text': '*Multi-Persona Coverage (P/F/B)*\n' + persona_table}})
 
     takeaways = []
-    if total_f == 0:
+    if total_f == 0 and total_p > 0:
         takeaways.append(f'• *Release Readiness:* All {len(latest_by_game)} games passed with 0 failures.')
+    elif total_p == 0 and total_b > 0:
+        takeaways.append(f'• *Release Readiness:* All {len(latest_by_game)} games `BLOCKED` ({total_b} checks) — 0 checks passed.')
     else:
         takeaways.append(
             f'• *Stability:* {len(passing_games)}/{len(latest_by_game)} games clean (`{", ".join(passing_games) or "none"}`); '

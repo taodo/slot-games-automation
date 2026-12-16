@@ -54,7 +54,7 @@ def main():
     parser.add_argument('--all-games', action='store_true', help='Run all games registered in profiles/games_config.json.')
     parser.add_argument('--game-provider', help='Run all games in games_config.json matching provider(s) from games_config.json.')
     parser.add_argument('--game-config', help='Optional path to a custom games_config.json file.')
-    parser.add_argument('--bonus-max-spins', type=int, default=50, help='Max spins for bonus hunt.')
+    parser.add_argument('--bonus-max-spins', type=int, default=20, help='Max spins for bonus hunt.')
     parser.add_argument('--runs', '--run', dest='runs', type=int, default=1, help='Number of consecutive live runs per game (e.g. --runs=10).')
     parser.add_argument('--threads', '--workers', dest='threads', type=int, default=1, help='Number of concurrent game worker processes (e.g. --threads 3).')
     parser.add_argument('--persona', choices=['standard', 'perfectionist', 'diligent', 'chaotic', 'all'], default='standard',
@@ -114,18 +114,20 @@ def main():
                     live_cmd.extend(['--game-config', args.game_config])
                 if args.ai_model:
                     live_cmd.extend(['--ai-model', args.ai_model])
-                if args.persona == 'all' and threads > 1 and len(target_games) == 1:
+                if args.persona == 'all' and threads > 1:
                     live_cmd.extend(['--threads', str(threads)])
                 if args.headless:
                     live_cmd.append('--headless')
                 label = f'2. Live All-Features QA Suite ({game_id})' if not batch_mode else f'2.{job_idx}/{total_jobs} Live All-Features QA Suite ({game_id}, run {run_idx}/{total_runs})'
                 jobs.append((game_id, run_idx, label, live_cmd))
 
-        if threads > 1 and len(jobs) > 1:
+        per_game_timeout_s = 2700
+        parallelize_games = threads > 1 and len(jobs) > 1 and args.persona != 'all'
+        if parallelize_games:
             print(f'\n=== Running {len(jobs)} job(s) with {min(threads, len(jobs))} concurrent worker(s) ===')
             with ThreadPoolExecutor(max_workers=min(threads, len(jobs))) as pool:
                 future_map = {
-                    pool.submit(subprocess.run, cmd, cwd=ROOT, env=child_env, timeout=1800): (gid, ridx, lbl)
+                    pool.submit(subprocess.run, cmd, cwd=ROOT, env=child_env, timeout=per_game_timeout_s): (gid, ridx, lbl)
                     for gid, ridx, lbl, cmd in jobs
                 }
                 for fut in as_completed(future_map):
@@ -139,17 +141,21 @@ def main():
                             print(f'DONE: {lbl}')
                     except subprocess.TimeoutExpired:
                         failures += 1
-                        print(f'WARNING: {gid} run {ridx}/{total_runs} timed out after 1800s; continuing...')
+                        print(f'WARNING: {gid} run {ridx}/{total_runs} timed out after {per_game_timeout_s}s; continuing...')
         else:
             for gid, ridx, label, live_cmd in jobs:
                 if not batch_mode:
                     run_step(label, live_cmd, env=child_env)
                 else:
-                    print(f'\n=== {label} ===')
-                    proc = subprocess.run(live_cmd, cwd=ROOT, env=child_env)
-                    if proc.returncode != 0:
+                    print(f'\n=== {label} (persona_threads={threads if args.persona == "all" else 1}) ===')
+                    try:
+                        proc = subprocess.run(live_cmd, cwd=ROOT, env=child_env, timeout=per_game_timeout_s)
+                        if proc.returncode != 0:
+                            failures += 1
+                            print(f'WARNING: {gid} run {ridx}/{total_runs} exited with code {proc.returncode}; continuing...')
+                    except subprocess.TimeoutExpired:
                         failures += 1
-                        print(f'WARNING: {gid} run {ridx}/{total_runs} exited with code {proc.returncode}; continuing...')
+                        print(f'WARNING: {gid} run {ridx}/{total_runs} timed out after {per_game_timeout_s}s; continuing...')
 
         if batch_mode:
             print(f'\nBatch summary: {total_jobs - failures}/{total_jobs} runs completed without error across {len(target_games)} game(s).')

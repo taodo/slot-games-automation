@@ -1,6 +1,6 @@
 # Multi-Game Slot Automation & Financial Validation — Showcase Report
 
-Generated: `2026-12-11T22:00:33.922161+00:00`
+Generated: `2026-12-15T08:55:29.615488+00:00`
 
 ## 1. Execution Summary
 
@@ -16,9 +16,9 @@ Generated: `2026-12-11T22:00:33.922161+00:00`
 
 | Game | Provider | Latest Run | Readiness | Pass / Fail / Blocked | Perf Health |
 |---|---|---|---|---|---|
-| gnome-sweet-home | `rival-powered` | `20261211T214123774960Z-diligent` | `BLOCKED — DO NOT RELEASE` | 28 / 8 / 6 | `MODERATE` |
-| cream-of-the-crop | `rival-powered` | `20261211T214306092935Z-diligent` | `BLOCKED — DO NOT RELEASE` | 31 / 3 / 4 | `WARNING / LEAK RISK` |
-| karak-forge | `gaming1` | `20261211T213848917731Z-diligent` | `BLOCKED — DO NOT RELEASE` | 35 / 2 / 14 | `WARNING / LEAK RISK` |
-| crazy-faces | `espresso-games` | `20261211T211718342102Z-chaotic` | `CONDITIONAL — REVIEW BLOCKERS` | 33 / 0 / 6 | `MODERATE` |
-| fur-balls | `pariplay` | `20261211T211109047262Z-diligent` | `BLOCKED — DO NOT RELEASE` | 40 / 1 / 4 | `WARNING / LEAK RISK` |
-| gushers-gold | `rival-powered` | `20261211T210032860647Z-perfectionist` | `BLOCKED — DO NOT RELEASE` | 37 / 3 / 19 | `WARNING / LEAK RISK` |
+| cream-of-the-crop | `rival-powered` | `20261215T083641627360Z-chaotic` | `BLOCKED — DO NOT RELEASE` | 39 / 4 / 3 | `WARNING / LEAK RISK` |
+| gnome-sweet-home | `rival-powered` | `20261215T081805741837Z-diligent` | `BLOCKED — DO NOT RELEASE` | 36 / 3 / 19 | `MODERATE` |
+| karak-forge | `gaming1` | `20261215T075122723070Z-diligent` | `BLOCKED — DO NOT RELEASE` | 41 / 2 / 15 | `MODERATE` |
+| crazy-faces | `espresso-games` | `20261215T073348145459Z-diligent` | `CONDITIONAL — REVIEW BLOCKERS` | 31 / 0 / 6 | `MODERATE` |
+| gushers-gold | `rival-powered` | `20261215T073157744765Z-perfectionist` | `INCOMPLETE — NEEDS TRIAGE` | 0 / 0 / 12 | `N/A` |
+| fur-balls | `pariplay` | `20261215T072915447058Z-diligent` | `INCOMPLETE — NEEDS TRIAGE` | 0 / 0 / 12 | `N/A` |

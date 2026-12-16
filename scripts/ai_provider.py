@@ -63,9 +63,9 @@ class AIProviderClient:
             self.model = OPENAI_FALLBACK_MODELS[0]
         if max_calls is None:
             try:
-                max_calls = int(os.environ.get('AI_MAX_CALLS_PER_RUN', '25'))
+                max_calls = int(os.environ.get('AI_MAX_CALLS_PER_RUN', '40'))
             except Exception:
-                max_calls = 25
+                max_calls = 40
         self.max_calls = max(0, int(max_calls))
         self.usage = {
             'provider': self.provider,

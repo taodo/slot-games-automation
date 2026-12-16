@@ -117,3 +117,12 @@ When a spin does not return a normal round or triggers a feature/free-spin mode,
 - **[karak-forge | perfectionist]** For canvas-rendered HUDs, configure per-game hud_regions for OCR and confirm bet/balance readback after the post-win settle window before running bet-change or autoplay checks, because unreadable fields cause BLOCKED results rather than real failures.
 - **[karak-forge | perfectionist]** For canvas-rendered slots, HUD balance and bet values are not in the DOM, so configure per-game hud_regions for OCR and capture a baseline bet reading before any +/- click; if the baseline is unreadable, mark the bet-increase check blocked instead of inferring the starting value.
 - **[crazy-faces | perfectionist]** When the TOTAL COINS or Balance readout shows the text 'FUN' instead of a number, the session is in play-for-fun mode, so skip balance and bet reconciliation checks or switch to a real-money session before running them.
+
+---
+
+## 7. Pending Review Rules (Quarantine)
+- **[karak-forge | perfectionist]** [PENDING] Before asserting bet or balance changes, confirm the HUD numeric fields are readable (via OCR or WebSocket payloads); if they are not observed, configure per-game hud_regions in the game profile, since unreadable baseline bets block bet-increase and autoplay checks.
+- **[gushers-gold | perfectionist]** [PENDING] After a network outage or tab backgrounding, treat any in-flight spin as ambiguous: reconcile its outcome via the prior round's tid/round_id (including any pending endround) and confirm the balance before issuing a new spin.
+- **[crazy-faces | chaotic]** [PENDING] When HUD OCR reports FIN-001/004/005 as NOT_OBSERVED, treat unreadable balance/bet fields as a missing per-game hud_regions configuration gap to fix before running balance-dependent checks (AUTO-002, BET-003), not as a game-side blocker.
+- **[karak-forge | perfectionist]** [PENDING] During bonus hunts, close any open autospin or paytable modal (autospin_close/paytable_close) before counting spins as unresponsive, and configure per-game hud_regions so WIN/BALANCE values are read by OCR when the DOM or canvas HUD is empty.
+- **[gnome-sweet-home | diligent]** [PENDING] After a tab is backgrounded (visibility change), re-focus the game iframe and wait for the canvas to settle and balance to refresh before spinning, since the backgrounded game loop can leave spin state or balance out of sync.

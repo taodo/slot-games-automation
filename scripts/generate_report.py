@@ -960,7 +960,7 @@ def append_run_history(game_entries, history_path=None):
         f_cnt = len(c.get('fail_checks') or [])
         b_cnt = len(c.get('blocked_checks') or [])
         denom = p_cnt + f_cnt
-        pass_rate = round((p_cnt / denom) * 100.0, 1) if denom > 0 else 100.0
+        pass_rate = round((p_cnt / denom) * 100.0, 1) if denom > 0 else (0.0 if b_cnt > 0 else 100.0)
         perf = c.get('perf') or {}
         rec = {
             'timestamp': c.get('timestamp') or datetime.now(timezone.utc).isoformat(),

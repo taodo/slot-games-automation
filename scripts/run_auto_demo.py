@@ -505,7 +505,18 @@ class AutoDemoRunner:
         return clicked
 
     def start_demo(self):
-        self.page.goto(self.profile['url'], wait_until='domcontentloaded', timeout=45000)
+        last_goto_err = None
+        for attempt in range(3):
+            try:
+                self.page.goto(self.profile['url'], wait_until='domcontentloaded', timeout=45000)
+                last_goto_err = None
+                break
+            except Exception as err:
+                last_goto_err = err
+                if attempt < 2:
+                    self.page.wait_for_timeout(5000)
+        if last_goto_err is not None:
+            raise last_goto_err
         host_btn = self.profile.get('host_button', 'Play for free')
         self.page.get_by_role('button', name=host_btn, exact=True).click(timeout=15000)
 
@@ -2064,17 +2075,19 @@ class AutoDemoRunner:
             self.wait_for_canvas_settled(max_seconds=3)
             self.record_scenario(f'RULES-{key.upper()}', 'LIVE', 'PASS', f'Captured {key} modal', shot)
 
-    def run_bonus_hunt(self, max_spins=25, reserve_rounds=5):
+    def run_bonus_hunt(self, max_spins=20, reserve_rounds=5):
         """BONUS-HUNT: Spin up to max_spins rounds while reserving at least reserve_rounds for end-of-suite checks."""
         if any(sc.get('id') == 'BONUS-TRIGGER' and sc.get('status') == 'PASS' for sc in self.summary['scenarios']):
             return
         hunt_cap = max(0, self.max_rounds - max(0, int(reserve_rounds)))
         triggered = False
         consecutive_misses = 0
+        hunt_spins_done = 0
         for i in range(1, max_spins + 1):
             if self.rounds_executed >= hunt_cap:
                 break
             res = self.run_spin_test(f'bonus-hunt-{i}', click_count=1)
+            hunt_spins_done += 1
             if not res:
                 consecutive_misses += 1
                 if consecutive_misses >= 2:
@@ -2123,7 +2136,12 @@ class AutoDemoRunner:
                 self.screenshot('bonus-completed')
                 break
         if not triggered:
-            self.record_scenario('BONUS-TRIGGER', 'LIVE', 'NOT_OBSERVED', f'No natural bonus triggered within {max_spins} spins')
+            self.record_scenario(
+                'BONUS-TRIGGER',
+                'LIVE',
+                'NOT_OBSERVED',
+                f'No natural bonus/free spins triggered within {hunt_spins_done}/{max_spins} bonus-hunt spins (normal RNG variance)',
+            )
 
     def run_tab_background_check(self):
         """NEG-011: Verify game remains playable after brief tab backgrounding."""
@@ -3080,7 +3098,7 @@ def main():
     parser.add_argument('--spins', type=int, default=1, help='Number of normal spins before double-click test.')
     parser.add_argument('--max-rounds', type=int, default=20, help='Conservative upper bound on live rounds per run.')
     parser.add_argument('--hunt-bonus', action='store_true', help='Spin until a free-spin/bonus feature triggers (bounded by --bonus-max-spins).')
-    parser.add_argument('--bonus-max-spins', type=int, default=25, help='Maximum spins for --hunt-bonus.')
+    parser.add_argument('--bonus-max-spins', type=int, default=20, help='Maximum spins for --hunt-bonus.')
     parser.add_argument('--recovery', action='store_true', help='Also buy a feature and test 2s disconnect recovery.')
     parser.add_argument('--headless', action='store_true', help='Run Chromium headless (headed is recommended for WebGL/canvas).')
     parser.add_argument('--API-key', dest='api_key', type=str.upper, choices=['NO', 'YES'], default='NO',

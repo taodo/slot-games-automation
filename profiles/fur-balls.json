@@ -139,9 +139,9 @@
   "use_space_spin": true,
   "hud_regions": {
     "balance": {
-      "rx": 0.22,
+      "rx": 0.18,
       "ry": 0.915,
-      "rw": 0.205,
+      "rw": 0.245,
       "rh": 0.055
     },
     "win": {
@@ -243,7 +243,7 @@
     }
   },
   "timing": {
-    "settle_frames": 270
+    "settle_frames": 180
   },
   "provider": "pariplay"
 }
