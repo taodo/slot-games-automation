@@ -22,8 +22,33 @@ flowchart LR
 - **Deterministic Replay (`action_trace.json`):** Every executed step is traced so any bug discovered by `chaotic` or `diligent` can be replayed deterministically via `--replay`.
 - **Financial & Payout Math Oracles (`FIN-001..012`):** Reconciles UI OCR balance/bet/win against normalized server/WebSocket payloads and evaluates paytable/ways payout matrices. Zero-false-positive separation between true `FAIL` bugs and `BLOCKED` environment/RNG gates.
 - **Provider Protocol Templates (Zero-Hardcode):** Shared provider defaults under `profiles/providers/` (`rival-powered`, `pariplay`, `gaming1`, `espresso-games`) with per-game overrides in `profiles/*.json`.
-- **AI Cost & Hang Guardrails:** Bounded AI Vision fallback & onboarding with a per-persona circuit breaker (`AI_MAX_CALLS_PER_RUN=25`, `~$0.10` per full 6-game multi-persona run on Claude Haiku) and `1800s` per-game CI timeout.
+- **AI Cost & Hang Guardrails:** Bounded AI Vision fallback & onboarding with a per-persona circuit breaker (`AI_MAX_CALLS_PER_RUN=40`, `~$0.10–$0.20` per full 6-game multi-persona run on Claude Haiku) and `2700s` per-game CI timeout.
 - **Fail-Only Diagnostics & Slack Threading:** Automatically trims `fail_*.webm` clips (`±15s` around failures), slims `failure_network.har` for Slack thread upload, tracks historical flakiness trends (`memory/run_history.jsonl`), and publishes `evidence/reports/showcase_report.html`.
+
+---
+
+## Prerequisites & Fresh Machine Setup
+
+1. **Clone or pull `main`:**
+   ```powershell
+   git clone https://github.com/taodo/slot-games-automation.git
+   cd slot-games-automation
+   # or: git pull origin main
+   ```
+2. **Install Python dependencies & Chromium (Python 3.12+ recommended):**
+   ```powershell
+   pip install playwright pillow
+   python -m playwright install chromium
+   # Optional (Windows 11 native WinRT OCR):
+   pip install winsdk
+   ```
+3. **Configure environment variables (`.env`):**
+   Copy `.env.example` to `.env` and fill in your API key / Slack credentials (only needed for `--API-key YES` and Slack notifications).
+4. **Verify installation & run a single-game multi-persona smoke check:**
+   ```powershell
+   python -m unittest discover -s tests -v
+   python scripts/run_full_suite.py --game crazy-faces --persona all --threads 3 --API-key YES
+   ```
 
 ---
 
@@ -121,7 +146,7 @@ Copy `.env.example` to `.env` (gitignored) to configure optional AI and Slack in
 ```ini
 ANTHROPIC_API_KEY=sk-ant-...
 # OPENAI_API_KEY=sk-...
-AI_MAX_CALLS_PER_RUN=25
+AI_MAX_CALLS_PER_RUN=40
 
 SLACK_BOT_TOKEN=xoxb-...
 SLACK_CHANNEL_ID=C...
