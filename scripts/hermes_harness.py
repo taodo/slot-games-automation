@@ -1377,6 +1377,45 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             profile['math_draft'] = ai_findings['math_draft']
             learned_fields.append('ai.math_draft')
 
+        # Persist AI-learned interactive bonus steps (click/drag) & icon-only fallback clicks for deterministic CI (--API-key NO)
+        raw_bonus_actions = summary.get('learned_bonus_actions')
+        if isinstance(raw_bonus_actions, list) and raw_bonus_actions:
+            clean_ba = []
+            for act in raw_bonus_actions[:10]:
+                if not isinstance(act, dict) or act.get('rx') is None or act.get('ry') is None:
+                    continue
+                entry = {
+                    'action_type': 'drag' if str(act.get('action_type', 'click')).lower() == 'drag' else 'click',
+                    'rx': round(max(0.0, min(1.0, float(act['rx']))), 4),
+                    'ry': round(max(0.0, min(1.0, float(act['ry']))), 4),
+                }
+                if entry['action_type'] == 'drag' and act.get('to_rx') is not None and act.get('to_ry') is not None:
+                    entry['to_rx'] = round(max(0.0, min(1.0, float(act['to_rx']))), 4)
+                    entry['to_ry'] = round(max(0.0, min(1.0, float(act['to_ry']))), 4)
+                if act.get('label'):
+                    entry['label'] = str(act['label'])[:40]
+                clean_ba.append(entry)
+            if clean_ba and not (profile.get('coords') or {}).get('bonus_actions'):
+                profile.setdefault('coords', {})['bonus_actions'] = clean_ba
+                learned_fields.append(f'ai.coords.bonus_actions({len(clean_ba)})')
+
+        raw_fc = summary.get('learned_fallback_clicks')
+        if isinstance(raw_fc, list) and raw_fc:
+            coords = profile.setdefault('coords', {})
+            existing_fc = list(coords.get('fallback_clicks') or [])
+            added_fc = 0
+            for fc in raw_fc[:5]:
+                if not isinstance(fc, dict) or fc.get('rx') is None or fc.get('ry') is None:
+                    continue
+                rx_v = round(max(0.0, min(1.0, float(fc['rx']))), 4)
+                ry_v = round(max(0.0, min(1.0, float(fc['ry']))), 4)
+                if not any(abs(e.get('rx', -1) - rx_v) < 0.02 and abs(e.get('ry', -1) - ry_v) < 0.02 for e in existing_fc):
+                    existing_fc.append({'rx': rx_v, 'ry': ry_v, 'label': str(fc.get('label') or 'icon')[:40]})
+                    added_fc += 1
+            if added_fc:
+                coords['fallback_clicks'] = existing_fc[:5]
+                learned_fields.append(f'ai.coords.fallback_clicks(+{added_fc})')
+
         # --- Self-Healing & Efficiency Tuning ---
         fin_map = analysis.get('financial_assertions') or summary.get('financial_assertions') or {}
         # 1. Self-heal demo_constant_ids_allowed when demo server reuses tid but balance math is 100% clean

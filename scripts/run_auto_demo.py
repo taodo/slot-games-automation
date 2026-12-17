@@ -783,14 +783,32 @@ class AutoDemoRunner:
                     'return {"rx": float, "ry": float, "label": str} relative to the iframe (0..1) to click it; else {"rx": null, "ry": null}.',
                 )
                 if isinstance(vis, dict) and vis.get('rx') is not None and vis.get('ry') is not None:
-                    vx = live_box['x'] + live_box['width'] * float(vis['rx'])
-                    vy = live_box['y'] + live_box['height'] * float(vis['ry'])
+                    rx_v = round(float(vis['rx']), 4)
+                    ry_v = round(float(vis['ry']), 4)
+                    vx = live_box['x'] + live_box['width'] * rx_v
+                    vy = live_box['y'] + live_box['height'] * ry_v
                     self.click_coord(vx, vy)
                     self.wait_for_canvas_settled(max_seconds=4)
-                    self.record_scenario('FALLBACK-AI-VISION', 'LIVE', 'PASS', f'AI clicked "{vis.get("label", "icon")}" at ({vx:.1f}, {vy:.1f})', f'{shot_name}.png')
+                    lbl_v = str(vis.get('label', 'icon'))[:40]
+                    fc_list = self.summary.setdefault('learned_fallback_clicks', [])
+                    if not any(abs(x.get('rx', -1) - rx_v) < 0.02 and abs(x.get('ry', -1) - ry_v) < 0.02 for x in fc_list):
+                        fc_list.append({'rx': rx_v, 'ry': ry_v, 'label': lbl_v})
+                    self.record_scenario('FALLBACK-AI-VISION', 'LIVE', 'PASS', f'AI clicked "{lbl_v}" at ({vx:.1f}, {vy:.1f})', f'{shot_name}.png')
                     return True
             except Exception as err:
                 self.record_scenario('FALLBACK-AI-VISION', 'LIVE', 'BLOCKED', f'AI vision fallback error: {err}')
+
+        # Deterministic replay of previously AI-learned icon-only fallback clicks (used when --API-key NO)
+        if not self.ai_client and live_box:
+            for fc in ((self.profile.get('coords') or {}).get('fallback_clicks') or [])[:5]:
+                if not isinstance(fc, dict) or fc.get('rx') is None or fc.get('ry') is None:
+                    continue
+                fx = live_box['x'] + live_box['width'] * float(fc['rx'])
+                fy = live_box['y'] + live_box['height'] * float(fc['ry'])
+                self.click_coord(fx, fy)
+                self.wait_for_canvas_settled(max_seconds=3)
+                self.record_scenario('FALLBACK-REPLAY', 'LIVE', 'PASS', f'Replayed learned icon click "{fc.get("label", "icon")}" at ({fx:.1f}, {fy:.1f})', f'{shot_name}.png')
+                return True
         return False
 
     def play_pick_bonus(self, context_label, live_box=None):
@@ -802,6 +820,7 @@ class AutoDemoRunner:
 
         if self.ai_client:
             rules_hint = f'Slot Flow Rules:\n{self.flow_rules_context}\n\n' if self.flow_rules_context else ''
+            recorded_bonus_steps = []
             for step_idx in range(1, 11):
                 probe = f'bonus-ai-{context_label}-{step_idx}'
                 self.screenshot(probe)
@@ -813,6 +832,8 @@ class AutoDemoRunner:
                 if cont and cont['phrase'] in ('CONTINUE', 'COLLECT', 'BACK TO GAME'):
                     self.click_coord(cont['x'], cont['y'])
                     self.wait_for_canvas_settled(max_seconds=4)
+                    if recorded_bonus_steps:
+                        self.summary['learned_bonus_actions'] = recorded_bonus_steps[:10]
                     self.record_scenario('BONUS-PICK-COMPLETE', 'LIVE', 'PASS', f'Interactive bonus completed and clicked "{cont["text"]}"', f'{probe}.png')
                     return True
                 try:
@@ -829,25 +850,70 @@ class AutoDemoRunner:
                     )
                     if isinstance(vis, dict):
                         if vis.get('status') == 'base_game':
+                            if recorded_bonus_steps:
+                                self.summary['learned_bonus_actions'] = recorded_bonus_steps[:10]
                             self.record_scenario('BONUS-PICK-COMPLETE', 'LIVE', 'PASS', f'Returned to base game after {step_idx - 1} interactive bonus step(s)', f'{probe}.png')
                             return True
                         if vis.get('rx') is not None and vis.get('ry') is not None:
-                            vx = box['x'] + box['width'] * float(vis['rx'])
-                            vy = box['y'] + box['height'] * float(vis['ry'])
+                            rx_v = round(float(vis['rx']), 4)
+                            ry_v = round(float(vis['ry']), 4)
+                            vx = box['x'] + box['width'] * rx_v
+                            vy = box['y'] + box['height'] * ry_v
                             if str(vis.get('action_type', 'click')).lower() == 'drag' and vis.get('to_rx') is not None and vis.get('to_ry') is not None:
-                                tx = box['x'] + box['width'] * float(vis['to_rx'])
-                                ty = box['y'] + box['height'] * float(vis['to_ry'])
+                                trx_v = round(float(vis['to_rx']), 4)
+                                try_v = round(float(vis['to_ry']), 4)
+                                tx = box['x'] + box['width'] * trx_v
+                                ty = box['y'] + box['height'] * try_v
                                 self.page.mouse.move(vx, vy)
                                 self.page.mouse.down()
                                 self.page.mouse.move(tx, ty, steps=12)
                                 self.page.mouse.up()
+                                recorded_bonus_steps.append({
+                                    'action_type': 'drag', 'rx': rx_v, 'ry': ry_v,
+                                    'to_rx': trx_v, 'to_ry': try_v, 'label': str(vis.get('label', 'drag'))[:40],
+                                })
                             else:
                                 self.click_coord(vx, vy)
+                                recorded_bonus_steps.append({
+                                    'action_type': 'click', 'rx': rx_v, 'ry': ry_v,
+                                    'label': str(vis.get('label', 'click'))[:40],
+                                })
                             self.next_frame(90)
                             self.wait_for_canvas_settled(max_seconds=4)
                             continue
                 except Exception:
                     break
+
+        # Deterministic replay of AI-learned bonus action sequence (supports both click and drag levers in --API-key NO)
+        learned_actions = (self.profile.get('coords') or {}).get('bonus_actions') or []
+        for idx, act in enumerate(learned_actions[:10], 1):
+            if not isinstance(act, dict) or act.get('rx') is None or act.get('ry') is None:
+                continue
+            ax = box['x'] + box['width'] * float(act['rx'])
+            ay = box['y'] + box['height'] * float(act['ry'])
+            if str(act.get('action_type', 'click')).lower() == 'drag' and act.get('to_rx') is not None and act.get('to_ry') is not None:
+                tx = box['x'] + box['width'] * float(act['to_rx'])
+                ty = box['y'] + box['height'] * float(act['to_ry'])
+                self.page.mouse.move(ax, ay)
+                self.page.mouse.down()
+                self.page.mouse.move(tx, ty, steps=12)
+                self.page.mouse.up()
+            else:
+                self.click_coord(ax, ay)
+            self.next_frame(60)
+            probe = f'bonus-replay-{context_label}-{idx}'
+            self.screenshot(probe)
+            cont = find_ocr_button(
+                self.destination / f'{probe}.png',
+                target_phrases=['CONTINUE', 'COLLECT', 'BACK TO GAME', 'OK', 'START', 'REVEAL'],
+                iframe_box=box,
+            )
+            if cont:
+                self.click_coord(cont['x'], cont['y'])
+                self.wait_for_canvas_settled(max_seconds=4)
+                if cont['phrase'] != 'REVEAL':
+                    self.record_scenario('BONUS-PICK-COMPLETE', 'LIVE', 'PASS', f'Deterministic replay of learned bonus actions completed ("{cont["text"]}")', f'{probe}.png')
+                    return True
 
         picks = (self.profile.get('coords') or {}).get('bonus_picks') or []
         for idx, pt in enumerate(picks, 1):

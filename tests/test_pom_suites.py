@@ -234,6 +234,65 @@ class TestPOMStructure(unittest.TestCase):
             self.assertEqual(summary['video_clips'][0]['id'], 'FIN-003 + FIN-009 + FIN-010')
             self.assertIn('FIN-003 + FIN-009 + FIN-010', summary['video_clips'][0]['caption'])
 
+    def test_hermes_persists_ai_bonus_actions_for_deterministic_ci_replay(self):
+        import tempfile
+        import run_auto_demo as rad
+        from hermes_harness import learn_from_run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            rdir = tpath / 'run1'
+            rdir.mkdir()
+            prof_p = tpath / 'demo-bonus.json'
+            kb_p = tpath / 'kb.json'
+            prof_p.write_text(json.dumps({'name': 'demo-bonus', 'coords': {}}), encoding='utf-8')
+            (rdir / 'summary.json').write_text(json.dumps({
+                'game': 'demo-bonus',
+                'learned_bonus_actions': [
+                    {'action_type': 'click', 'rx': 0.3, 'ry': 0.5, 'label': 'oil_rig'},
+                    {'action_type': 'drag', 'rx': 0.8, 'ry': 0.3, 'to_rx': 0.8, 'to_ry': 0.7, 'label': 'lever'},
+                ],
+                'learned_fallback_clicks': [{'rx': 0.91, 'ry': 0.12, 'label': 'close_icon'}],
+                'scenarios': [],
+                'tests': [],
+            }), encoding='utf-8')
+
+            res = learn_from_run(rdir, game_id='demo-bonus', profile_path=prof_p, knowledge_path=kb_p, ai_client=None)
+            updated = json.loads(prof_p.read_text(encoding='utf-8'))
+            self.assertEqual(len(updated['coords']['bonus_actions']), 2)
+            self.assertEqual(updated['coords']['bonus_actions'][1]['action_type'], 'drag')
+            self.assertEqual(updated['coords']['fallback_clicks'][0]['label'], 'close_icon')
+
+            # Deterministic runner (ai_client=None) must replay learned drag + click actions
+            runner = rad.AutoDemoRunner.__new__(rad.AutoDemoRunner)
+            runner.profile = updated
+            runner.ai_client = None
+            runner.game_box = {'x': 0, 'y': 0, 'width': 1000, 'height': 500}
+            runner.destination = rdir
+            runner.scenarios = []
+            runner.summary = {'scenarios': []}
+            runner.video_start_monotonic = 0.0
+            moves, clicks = [], []
+
+            class _FakeMouse:
+                def move(self, x, y, **_kw): moves.append(('move', x, y))
+                def down(self): moves.append(('down',))
+                def up(self): moves.append(('up',))
+
+            runner.page = type('P', (), {'mouse': _FakeMouse()})()
+            runner.detect_game_frame = lambda: (None, None, runner.game_box)
+            runner.click_coord = lambda x, y: clicks.append((x, y))
+            runner.next_frame = lambda _n=60: None
+            runner.screenshot = lambda name: (rdir / f'{name}.png').write_bytes(b'x')
+            runner.wait_for_canvas_settled = lambda **_kw: True
+
+            with patch.object(rad, 'find_ocr_button', side_effect=[None, {'x': 500, 'y': 400, 'text': 'CONTINUE', 'phrase': 'CONTINUE'}]):
+                ok = runner.play_pick_bonus('ci-test')
+            self.assertTrue(ok)
+            self.assertEqual(clicks, [(300.0, 250.0), (500, 400)])
+            self.assertIn(('move', 800.0, 150.0), moves)
+            self.assertIn(('move', 800.0, 350.0), moves)
+
 
 if __name__ == '__main__':
     unittest.main()
