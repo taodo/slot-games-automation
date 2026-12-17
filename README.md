@@ -156,6 +156,7 @@ SLACK_CHANNEL_ID=C...
 ---
 
 ## Related Documentation
+- [TEST_CASES.md](TEST_CASES.md) — Complete human-readable catalog of all POM test suites (`suites/`), test case IDs, persona ownership, and financial assertions (`FIN-001..012`).
 - [SLOT_GAME_FLOW_RULES.md](SLOT_GAME_FLOW_RULES.md) — HTML5 slot UI, bonus mode, network protocol rules, and Hermes auto-learned rules.
 - [docs/case-study/QA_REPORT.md](docs/case-study/QA_REPORT.md) — Initial exploratory QA case study (Sakura Neko) that seeded the framework.
 - [docs/case-study/API_NETWORK_REPORT.md](docs/case-study/API_NETWORK_REPORT.md) — Initial passive API & payout reconciliation case study.
