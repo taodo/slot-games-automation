@@ -27,7 +27,7 @@ from hermes_harness import (
     synthesize_cross_persona,
 )
 from hud_ocr import extract_hud_values, find_ocr_button, ocr_all_lines
-from persona_planner import ActionTraceRecorder, build_persona_plan, build_plan_from_action_trace, list_persona_ids
+from persona_planner import ActionTraceRecorder, build_persona_plan, build_plan_from_action_trace, list_persona_ids, load_persona_soul
 from slot_validation import (
     classify_operation,
     compare_payout,
@@ -3218,8 +3218,15 @@ def main():
 
     def _execute_one_persona(active_persona):
         local_profile = copy.deepcopy(profile)
+        persona_soul = load_persona_soul(active_persona) if active_persona != 'standard' else ''
         persona_ai = (
-            AIProviderClient(ai_client.provider, ai_client.api_key, model=ai_client.model, max_calls=ai_client.max_calls)
+            AIProviderClient(
+                ai_client.provider,
+                ai_client.api_key,
+                model=ai_client.model,
+                max_calls=ai_client.max_calls,
+                system_prompt=persona_soul or None,
+            )
             if ai_client is not None else None
         )
         run_stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
@@ -3270,7 +3277,7 @@ def main():
                             plan = build_plan_from_action_trace(args.replay)
                             runner.run_persona_plan(plan)
                         elif active_persona != 'standard':
-                            plan = build_persona_plan(active_persona, profile=local_profile, flow_rules=runner.flow_rules_context, ai_client=ai_client)
+                            plan = build_persona_plan(active_persona, profile=local_profile, flow_rules=runner.flow_rules_context, ai_client=persona_ai)
                             runner.run_persona_plan(plan)
                         else:
                             spin_count = max(args.spins, 2) if args.suite == 'all' else args.spins

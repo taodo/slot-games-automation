@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PERSONAS_CONFIG = ROOT / 'personas/personas_config.json'
+DEFAULT_SOULS_DIR = ROOT / 'personas/souls'
 DEFAULT_KNOWLEDGE_PATH = ROOT / 'memory/hermes_knowledge.json'
 
 _CHECK_TO_ACTION = (
@@ -80,6 +81,23 @@ ALLOWED_ACTION_TYPES = (
     'perf_heap_check',
 )
 
+# Sub-suite actions should execute at most once per persona run to avoid duplicate BLOCKED loops.
+SINGLE_RUN_SUITE_ACTIONS = frozenset({
+    'bet_adjustment',
+    'autoplay',
+    'settings_menu',
+    'dynamic_paytable',
+    'paytable_inspect',
+    'viewport_audit',
+    'bonus_hunt',
+    'tab_background',
+    'offline_reconnect',
+    'slow_network_double_submit',
+    'reload_recovery',
+    'mocked_negative',
+    'buy_feature_recovery',
+})
+
 
 def load_personas_config(config_path=None):
     """Load persona definitions from personas/personas_config.json."""
@@ -95,8 +113,59 @@ def list_persona_ids(config_path=None):
     return list(load_personas_config(config_path).keys())
 
 
-def build_persona_plan(persona_id, profile=None, flow_rules='', ai_client=None, config_path=None, knowledge_path=None):
-    """Generate a bounded JSON execution plan for a persona with Adaptive Priority from Hermes history."""
+def load_persona_soul(persona_id, spec=None, souls_dir=None, config_path=None):
+    """Load Slot #1 SOUL.md identity prompt for a persona (Hermes-style durable persona)."""
+    pid = str(persona_id or '').strip().lower()
+    if not pid or pid == 'standard':
+        return ''
+    candidates = []
+    if isinstance(spec, dict) and spec.get('soul_file'):
+        sf = Path(spec['soul_file'])
+        candidates.append(sf if sf.is_absolute() else (ROOT / sf))
+    elif spec is None:
+        try:
+            cfg = load_personas_config(config_path)
+            sf_val = (cfg.get(pid) or {}).get('soul_file')
+            if sf_val:
+                sf = Path(sf_val)
+                candidates.append(sf if sf.is_absolute() else (ROOT / sf))
+        except Exception:
+            pass
+    base_dir = Path(souls_dir) if souls_dir else DEFAULT_SOULS_DIR
+    candidates.append(base_dir / f'{pid}.md')
+    for path in candidates:
+        if path.exists():
+            try:
+                return path.read_text(encoding='utf-8').strip()
+            except Exception:
+                continue
+    return ''
+
+
+def _map_check_ids_to_actions(check_ids):
+    """Map check IDs (e.g. NET-001, BOUNDARY-001) to unique ordered planner action_types."""
+    out = []
+    for cid in check_ids or []:
+        up = str(cid).upper()
+        for prefix, atype in _CHECK_TO_ACTION:
+            if up.startswith(prefix):
+                if atype not in out:
+                    out.append(atype)
+                break
+    return out
+
+
+def build_persona_plan(
+    persona_id,
+    profile=None,
+    flow_rules='',
+    ai_client=None,
+    config_path=None,
+    knowledge_path=None,
+    episodic_db_path=None,
+    history_path=None,
+):
+    """Generate a bounded JSON execution plan using SOUL.md (Slot #1) + Honcho-lite Game Behavior Snapshot (Slot #2)."""
     personas = load_personas_config(config_path)
     pid = str(persona_id or '').strip().lower()
     if pid not in personas:
@@ -110,15 +179,41 @@ def build_persona_plan(persona_id, profile=None, flow_rules='', ai_client=None, 
 
     profile = profile or {}
     default_steps = [dict(s) for s in (spec.get('default_actions') or [])]
+    soul_text = load_persona_soul(pid, spec=spec, config_path=config_path)
     priority_actions, failure_counts = load_game_failure_priorities(profile.get('name'), knowledge_path=knowledge_path)
+
+    # Honcho-lite dynamic Game Behavior Model (Slot #2)
+    behavior_snapshot = {}
+    if profile.get('name'):
+        try:
+            from hermes_harness import build_game_behavior_snapshot
+            behavior_snapshot = build_game_behavior_snapshot(
+                profile.get('name'),
+                provider=profile.get('provider'),
+                knowledge_path=knowledge_path,
+                episodic_db_path=episodic_db_path,
+                history_path=history_path,
+            )
+        except Exception:
+            behavior_snapshot = {}
+
+    # Merge flaky checks & universal cross-persona bugs into adaptive priorities (after explicit failure counts)
+    flaky_and_uni = list(behavior_snapshot.get('universal_bugs') or []) + list(behavior_snapshot.get('flaky_checks') or [])
+    for atype in _map_check_ids_to_actions(flaky_and_uni):
+        if atype not in priority_actions:
+            priority_actions.append(atype)
+
     planner_mode = 'deterministic'
     steps = default_steps
 
     if ai_client is not None:
         coords_present = sorted(k for k, v in (profile.get('coords') or {}).items() if v is not None)
         caps = profile.get('capabilities') or {}
-        hotspot_hint = f'Historical failure hotspots for this game (prioritize early): {failure_counts} -> actions {priority_actions}.\n' if priority_actions else ''
+        snap_md = str(behavior_snapshot.get('snapshot_md') or '').strip()
+        behavior_block = f'{snap_md}\n\n' if snap_md else ''
+        hotspot_hint = f'Historical failure & flakiness hotspots for this game (prioritize early): {failure_counts} -> actions {priority_actions}.\n' if priority_actions else ''
         prompt = (
+            f'{behavior_block}'
             f'You are planning a bounded QA run for persona "{pid}" ({spec.get("name")} — {spec.get("focus_area")}).\n'
             f'Persona Goal: {spec.get("description")}\n'
             f'Oracles: {spec.get("oracles")}\n'
@@ -131,7 +226,10 @@ def build_persona_plan(persona_id, profile=None, flow_rules='', ai_client=None, 
             f'with at most {max_actions} steps tailored to this persona.'
         )
         try:
-            raw = ai_client.text_json(prompt)
+            try:
+                raw = ai_client.text_json(prompt, system_prompt=soul_text or None)
+            except TypeError:
+                raw = ai_client.text_json(f'{soul_text}\n\n{prompt}' if soul_text else prompt)
             cand = raw.get('steps') if isinstance(raw, dict) else None
             if isinstance(cand, list):
                 valid = []
@@ -151,7 +249,19 @@ def build_persona_plan(persona_id, profile=None, flow_rules='', ai_client=None, 
         except Exception:
             planner_mode = 'deterministic'
 
-    # Adaptive Priority Reordering (keep first baseline spin/audit at index 0, bubble historically failing actions right after)
+    # Deduplicate full sub-suite actions (AI planner can otherwise emit 3-4x bet_adjustment in one run)
+    seen_suites = set()
+    deduped_steps = []
+    for s in steps:
+        atype = s.get('action_type')
+        if atype in SINGLE_RUN_SUITE_ACTIONS:
+            if atype in seen_suites:
+                continue
+            seen_suites.add(atype)
+        deduped_steps.append(s)
+    steps = deduped_steps
+
+    # Adaptive Priority Reordering (keep first baseline spin/audit at index 0, bubble historically failing/flaky actions right after)
     if priority_actions and len(steps) > 2:
         anchor = steps[:1]
         rest = steps[1:]
@@ -161,6 +271,12 @@ def build_persona_plan(persona_id, profile=None, flow_rules='', ai_client=None, 
         normal = [s for s in rest if s.get('action_type') not in pri_rank]
         steps = anchor + boosted + normal
 
+    # Ensure bet_adjustment runs before autoplay (AUTO-004 low-balance mock can leave reels unsettled)
+    bet_idx = next((i for i, s in enumerate(steps) if s.get('action_type') == 'bet_adjustment'), None)
+    auto_idx = next((i for i, s in enumerate(steps) if s.get('action_type') == 'autoplay'), None)
+    if bet_idx is not None and auto_idx is not None and auto_idx < bet_idx:
+        steps[auto_idx], steps[bet_idx] = steps[bet_idx], steps[auto_idx]
+
     # Enforce strict step budget cap
     bounded_steps = steps[:max_actions]
     return {
@@ -168,6 +284,10 @@ def build_persona_plan(persona_id, profile=None, flow_rules='', ai_client=None, 
         'name': spec.get('name', pid),
         'focus_area': spec.get('focus_area', ''),
         'description': spec.get('description', ''),
+        'soul_file': spec.get('soul_file'),
+        'soul_loaded': bool(soul_text),
+        'soul_prompt': soul_text,
+        'behavior_snapshot': behavior_snapshot,
         'oracles': list(spec.get('oracles') or []),
         'planner_mode': planner_mode,
         'adaptive_priorities': priority_actions,

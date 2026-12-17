@@ -20,6 +20,7 @@ PLAYBOOKS_DIR = PROFILES_DIR / 'playbooks'
 MEMORY_DIR = ROOT / 'memory'
 KNOWLEDGE_PATH = MEMORY_DIR / 'hermes_knowledge.json'
 EPISODIC_DB_PATH = MEMORY_DIR / 'hermes_episodic.db'
+RUN_HISTORY_PATH = MEMORY_DIR / 'run_history.jsonl'
 FLOW_RULES_PATH = ROOT / 'SLOT_GAME_FLOW_RULES.md'
 QUARANTINE_SECTION = '## 7. Pending Review Rules (Quarantine)'
 OVERRIDES_FENCE_RE = re.compile(r'```json\s+hermes-overrides\s*\r?\n([\s\S]*?)\r?\n```', re.IGNORECASE)
@@ -432,6 +433,181 @@ def search_episodic_memory(query_text, game_id=None, provider=None, limit=5, exc
     finally:
         conn.close()
 
+
+def _load_persona_soul_safe(persona_id):
+    """Best-effort loader for a persona's SOUL.md without risking circular imports."""
+    pid = str(persona_id or '').strip().lower()
+    if not pid or pid == 'standard':
+        return ''
+    try:
+        from persona_planner import load_persona_soul
+        return load_persona_soul(pid)
+    except Exception:
+        fallback = ROOT / 'personas/souls' / f'{pid}.md'
+        if fallback.exists():
+            try:
+                return fallback.read_text(encoding='utf-8').strip()
+            except Exception:
+                return ''
+        return ''
+
+
+def build_game_behavior_snapshot(
+    game_id,
+    provider=None,
+    knowledge_path=None,
+    episodic_db_path=None,
+    history_path=None,
+    max_episodes=4,
+    max_history=15,
+):
+    """Build a Honcho-lite dynamic Game Behavior Model from KB, FTS5 episodic DB, and run history."""
+    gid = str(game_id or '').strip()
+    prov = str(provider or '').strip()
+    result = {
+        'game': gid or 'unknown',
+        'provider': prov,
+        'runs_analyzed': 0,
+        'latest_pass_rate': None,
+        'flaky_checks': [],
+        'failure_hotspots': {},
+        'universal_bugs': [],
+        'exclusive_by_persona': {},
+        'recent_episodes': [],
+        'last_patch_verification': None,
+        'snapshot_md': '',
+    }
+    if not gid:
+        return result
+
+    # 1. Persistent Hermes Knowledge Base
+    k_path = Path(knowledge_path) if knowledge_path else KNOWLEDGE_PATH
+    if k_path.exists():
+        try:
+            kb = json.loads(k_path.read_text(encoding='utf-8'))
+            gkb = (kb.get('games') or {}).get(gid) or {}
+            result['runs_analyzed'] = int(gkb.get('runs_analyzed') or 0)
+            fc = gkb.get('failure_counts') or {}
+            top_fc = dict(sorted(((str(k), int(v)) for k, v in fc.items() if int(v or 0) > 0), key=lambda x: (-x[1], x[0]))[:8])
+            result['failure_hotspots'] = top_fc
+            result['last_patch_verification'] = gkb.get('last_patch_verification')
+            psyn = gkb.get('persona_synthesis') or {}
+            if isinstance(psyn.get('universal_bugs'), list):
+                result['universal_bugs'] = [
+                    u.get('id') if isinstance(u, dict) else str(u)
+                    for u in psyn['universal_bugs'] if u
+                ]
+            if isinstance(psyn.get('exclusive_by_persona'), dict):
+                result['exclusive_by_persona'] = {
+                    str(k): [str(x) for x in v]
+                    for k, v in psyn['exclusive_by_persona'].items() if isinstance(v, list) and v
+                }
+        except Exception:
+            pass
+
+    # 2. Run History Flakiness & Pass-Rate Trend
+    h_path = Path(history_path) if history_path else RUN_HISTORY_PATH
+    if h_path.exists():
+        try:
+            g_rows = []
+            for line in h_path.read_text(encoding='utf-8').splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                except Exception:
+                    continue
+                if row.get('game') == gid:
+                    g_rows.append(row)
+            recent_h = g_rows[-max(1, int(max_history)):]
+            if recent_h:
+                if not result['provider'] and recent_h[-1].get('provider'):
+                    result['provider'] = str(recent_h[-1]['provider'])
+                if recent_h[-1].get('pass_rate') is not None:
+                    result['latest_pass_rate'] = recent_h[-1]['pass_rate']
+                passed_ever = set()
+                failed_ever = set()
+                for row in recent_h:
+                    passed_ever.update(str(x) for x in (row.get('passed_ids') or []) if x)
+                    failed_ever.update(str(x) for x in (row.get('failed_ids') or []) if x)
+                result['flaky_checks'] = sorted(passed_ever & failed_ever)
+        except Exception:
+            pass
+
+    # 3. Recent Episodic Memory Rows (SQLite FTS5)
+    d_path = Path(episodic_db_path) if episodic_db_path else EPISODIC_DB_PATH
+    if d_path.exists():
+        conn = None
+        try:
+            conn = sqlite3.connect(str(d_path), timeout=5.0)
+            _ensure_episodic_db(conn)
+            rows = conn.execute(
+                'SELECT game_id, provider, persona, failed_ids, learned_fields, timestamp '
+                'FROM episodic_runs WHERE game_id = ? ORDER BY timestamp DESC LIMIT ?',
+                (gid, max(1, int(max_episodes))),
+            ).fetchall()
+            if not rows and result['provider']:
+                rows = conn.execute(
+                    'SELECT game_id, provider, persona, failed_ids, learned_fields, timestamp '
+                    'FROM episodic_runs WHERE provider = ? ORDER BY timestamp DESC LIMIT ?',
+                    (result['provider'], max(1, int(max_episodes))),
+                ).fetchall()
+            for r in rows:
+                if not result['provider'] and r[1]:
+                    result['provider'] = str(r[1])
+                result['recent_episodes'].append({
+                    'game_id': r[0],
+                    'provider': r[1],
+                    'persona': r[2],
+                    'failed_ids': r[3].split() if r[3] else [],
+                    'learned_fields': [x.strip() for x in r[4].split('|') if x.strip()][:3] if r[4] else [],
+                    'timestamp': r[5],
+                })
+        except Exception:
+            pass
+        finally:
+            if conn is not None:
+                conn.close()
+
+    # 4. Format concise Slot #2 Game Behavior Snapshot markdown
+    has_signal = any([
+        result['runs_analyzed'] > 0,
+        result['flaky_checks'],
+        result['failure_hotspots'],
+        result['universal_bugs'],
+        result['exclusive_by_persona'],
+        result['recent_episodes'],
+    ])
+    if has_signal:
+        prov_lbl = f" ({result['provider']})" if result['provider'] else ''
+        md_lines = [f'## Game Behavior Model: {gid}{prov_lbl}']
+        rate_str = f" | Latest pass rate: {result['latest_pass_rate']}%" if result['latest_pass_rate'] is not None else ''
+        md_lines.append(f"- History: {result['runs_analyzed']} analyzed run(s){rate_str}")
+        if result['flaky_checks']:
+            md_lines.append(f"- Flaky Checks (flipped PASS<->FAIL): {', '.join(result['flaky_checks'][:10])}")
+        if result['failure_hotspots']:
+            hot_str = ', '.join(f'{k}({v}x)' for k, v in result['failure_hotspots'].items())
+            md_lines.append(f'- Top Failure Hotspots: {hot_str}')
+        if result['universal_bugs'] or result['exclusive_by_persona']:
+            parts = []
+            if result['universal_bugs']:
+                parts.append(f"universal={result['universal_bugs'][:6]}")
+            if result['exclusive_by_persona']:
+                parts.append(f"persona_exclusive={result['exclusive_by_persona']}")
+            md_lines.append(f"- Cross-Persona Signals: {' | '.join(parts)}")
+        lpv = result['last_patch_verification']
+        if isinstance(lpv, dict) and lpv.get('status'):
+            md_lines.append(f"- Last Safety Gate: {str(lpv['status']).upper()} — {str(lpv.get('reason') or '')[:120]}")
+        if result['recent_episodes']:
+            ep_bits = [
+                f"{ep['persona']}@{str(ep['timestamp'])[:10]}:fail={ep['failed_ids'][:4]}"
+                for ep in result['recent_episodes'][:3]
+            ]
+            md_lines.append(f"- Recent Episodes: {'; '.join(ep_bits)}")
+        result['snapshot_md'] = '\n'.join(md_lines)[:1200]
+
+    return result
+
 SPIN_KEYWORDS = ('placebet', 'spin', 'play', 'bet', 'round', 'slotsservice')
 LOAD_KEYWORDS = ('loadgame', 'authorize', 'config', 'init', 'sessionservice')
 
@@ -820,6 +996,8 @@ def _run_hermes_rca_agent(
     existing_rules,
     episodic_db_path=None,
     max_steps=4,
+    persona_soul='',
+    behavior_snapshot=None,
 ):
     """Bounded multi-step Hermes RCA agent with diagnostic tool calls (screenshots, traffic, trace, FTS5)."""
     blockers = [
@@ -828,15 +1006,26 @@ def _run_hermes_rca_agent(
     ][:8]
     inconc = [t.get('scenario') for t in summary.get('tests', []) if t.get('status') == 'inconclusive'][:6]
     ep_summary = [
-        {'game': e['game_id'], 'failed': e['failed_ids'], 'fixes': e['learned_fields'][:3]}
+        {'game': e['game_id'], 'persona': e.get('persona', 'standard'), 'failed': e['failed_ids'], 'fixes': e['learned_fields'][:3]}
         for e in episodic_matches[:3]
     ]
     avail_shots = _list_run_screenshots(run_path)
     agent_trace = []
     evidence_cited = []
 
+    persona_lens_block = ''
+    if persona_soul and active_persona != 'standard':
+        persona_lens_block = (
+            f'Active Persona Lens ({active_persona} SOUL.md excerpt — consider whether failures reflect universal game bugs '
+            f'or stress/UI/math edge cases specific to this persona):\n{str(persona_soul)[:550]}\n\n'
+        )
+    snap_md = (behavior_snapshot or {}).get('snapshot_md') if isinstance(behavior_snapshot, dict) else ''
+    behavior_block = f'{snap_md}\n\n' if snap_md else ''
+
     base_context = (
         f'Game: {game_name} (provider: {provider_tag or "unknown"}, persona: {active_persona}).\n'
+        f'{persona_lens_block}'
+        f'{behavior_block}'
         f'Current failures: {run_fail_ids}. Historical failure counts: {prev_failure_counts}.\n'
         f'Diagnostics: {diagnostics}. Blockers: {blockers}. Inconclusive: {inconc}.\n'
         f'Available screenshots in run_dir: {avail_shots}.\n'
@@ -853,7 +1042,8 @@ def _run_hermes_rca_agent(
         '3. {"action": "tool", "tool": "inspect_action_trace", "args": {"tail": 12}} — inspect executed steps & page errors\n'
         '4. {"action": "tool", "tool": "query_episodic_memory", "args": {"query": "<fail id or symptom>", "limit": 4}} — search past runs in FTS5\n\n'
         'To conclude, return JSON with action="finish" (or the verdict object directly):\n'
-        '{"action": "finish", "classification": "game_bug|automation_gap|mixed|none", "root_cause": str, '
+        '{"action": "finish", "classification": "game_bug|automation_gap|mixed|none", '
+        '"bug_scope": "universal|persona_specific|automation_gap|unknown", "root_cause": str, '
         '"runtime_overrides": {"timing": {}, "flow": {}}, "target_fail_id": str|null, '
         '"new_rule": str|null, "promote_to_playbook": bool}\n'
         'Allowed runtime_overrides keys ONLY: '
@@ -1292,6 +1482,13 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
         # 7. Bounded Hermes RCA Agent -> inspect screenshots/traffic/trace/FTS5 -> runtime_overrides + Quarantine rule + Playbook
         if ai_client and (run_fail_ids or diagnostics or any(t.get('status') == 'inconclusive' for t in summary.get('tests', []))):
             existing_rules = load_flow_rules_context(rules_path=rules_path, max_chars=2400, provider=provider_tag or None, playbooks_dir=playbooks_dir)
+            persona_soul_txt = _load_persona_soul_safe(active_persona)
+            behavior_snap = build_game_behavior_snapshot(
+                game_name,
+                provider=provider_tag or None,
+                knowledge_path=k_path,
+                episodic_db_path=episodic_db_path,
+            )
             try:
                 rca_res = _run_hermes_rca_agent(
                     ai_client=ai_client,
@@ -1308,6 +1505,8 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
                     existing_rules=existing_rules,
                     episodic_db_path=episodic_db_path,
                     max_steps=4,
+                    persona_soul=persona_soul_txt,
+                    behavior_snapshot=behavior_snap,
                 )
                 if isinstance(rca_res, dict):
                     ai_findings['episodic_rca'] = rca_res
@@ -1407,6 +1606,7 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
         f'# Hermes Learn & Improve Report — {game_name}',
         '',
         f'- **Run Directory:** `{run_path}`',
+        f'- **Persona:** `{active_persona}`',
         f'- **AI Mode:** `{ai_client.provider if ai_client else "OFF (--API-key NO)"}`',
         f'- **AI Usage:** `{json.dumps(ai_usage)}`' if ai_usage else '- **AI Usage:** `N/A`',
         f'- **Profile Updated:** `{target_profile_path}` ({len(learned_fields)} new fields)',
@@ -1422,6 +1622,7 @@ def learn_from_run(run_dir, game_id=None, profile_path=None, ai_client=None, app
             '',
             '## 3. Hermes Agent Root-Cause Analysis',
             f"- **Classification:** `{rca.get('classification', 'unknown')}`",
+            *([f"- **Bug Scope:** `{rca.get('bug_scope')}`"] if rca.get('bug_scope') else []),
             f"- **Root Cause:** {rca.get('root_cause') or 'N/A'}",
         ]
         if rca.get('agent_steps'):
@@ -1514,11 +1715,30 @@ def synthesize_cross_persona(persona_run_dirs, game_id=None, knowledge_path=None
         }
 
     cross_persona_highlights = []
+    fail_id_to_personas = {}
+    fail_id_detail = {}
+    for pid, pdata in per_persona.items():
+        for item in pdata['failures']:
+            cid = item['id']
+            fail_id_to_personas.setdefault(cid, []).append(pid)
+            fail_id_detail.setdefault(cid, item.get('detail') or '')
+
+    universal_bugs = [
+        {'id': cid, 'personas': sorted(set(pids)), 'detail': fail_id_detail.get(cid, '')}
+        for cid, pids in sorted(fail_id_to_personas.items())
+        if len(set(pids)) >= 2
+    ]
+    if universal_bugs:
+        uni_str = ', '.join(f"{u['id']} ({'+'.join(u['personas'])})" for u in universal_bugs)
+        cross_persona_highlights.append(f'Universal (2+ personas): {uni_str}')
+
+    exclusive_by_persona = {}
     for pid, pdata in per_persona.items():
         other_fail_ids = set().union(*(ids for opid, ids in fail_ids_by_persona.items() if opid != pid)) if len(fail_ids_by_persona) > 1 else set()
         exclusive = [item for item in pdata['failures'] if item['id'] not in other_fail_ids]
         pdata['unique_bugs'] = exclusive
         if exclusive:
+            exclusive_by_persona[pid] = [item['id'] for item in exclusive]
             ids_str = ', '.join(item['id'] for item in exclusive)
             cross_persona_highlights.append(f'Exclusive to {pid}: {ids_str}')
 
@@ -1526,11 +1746,14 @@ def synthesize_cross_persona(persona_run_dirs, game_id=None, knowledge_path=None
         'game': inferred_game or 'unknown',
         'generated_at': datetime.now(timezone.utc).isoformat(),
         'personas': per_persona,
+        'universal_bugs': universal_bugs,
+        'exclusive_by_persona': exclusive_by_persona,
         'totals': {
             'personas_run': len(per_persona),
             'pass': sum(p['pass_count'] for p in per_persona.values()),
             'fail': sum(p['fail_count'] for p in per_persona.values()),
             'blocked': sum(p['blocked_count'] for p in per_persona.values()),
+            'universal_bugs_total': len(universal_bugs),
             'unique_bugs_total': sum(len(p['unique_bugs']) for p in per_persona.values()),
         },
         'cross_persona_highlights': cross_persona_highlights,
@@ -1539,6 +1762,7 @@ def synthesize_cross_persona(persona_run_dirs, game_id=None, knowledge_path=None
     if ai_client and synthesis['totals']['fail'] > 0:
         compact = {
             pid: {
+                'focus_area': p['focus_area'],
                 'pass': p['pass_count'],
                 'fail': p['fail_count'],
                 'failures': p['failures'][:6],
@@ -1548,8 +1772,10 @@ def synthesize_cross_persona(persona_run_dirs, game_id=None, knowledge_path=None
         }
         syn_prompt = (
             f'Cross-persona QA synthesis for slot game "{inferred_game or "unknown"}". '
+            f'Universal bugs (reproduced across 2+ personas): {universal_bugs}. '
             f'Highlights: {cross_persona_highlights}. Persona results: {json.dumps(compact)}. '
-            'Return strict JSON: {"summary": "<2 concise sentences explaining shared root causes vs persona-exclusive bugs>", '
+            'Distinguish universal game defects from persona-specific stress/UI/math edge cases. '
+            'Return strict JSON: {"summary": "<2 concise sentences explaining universal vs persona-exclusive bugs>", '
             '"priority_action": "<1 concrete engineering or QA config fix>"}'
         )
         try:
@@ -1567,6 +1793,8 @@ def synthesize_cross_persona(persona_run_dirs, game_id=None, knowledge_path=None
         game_kb['persona_synthesis'] = {
             'generated_at': synthesis['generated_at'],
             'totals': synthesis['totals'],
+            'universal_bugs': universal_bugs,
+            'exclusive_by_persona': exclusive_by_persona,
             'highlights': cross_persona_highlights,
             **({'ai_summary': synthesis['ai_summary']} if synthesis.get('ai_summary') else {}),
         }

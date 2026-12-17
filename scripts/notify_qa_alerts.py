@@ -154,6 +154,21 @@ def build_webhook_payload(alerts, report_url=None):
     return {'text': '\n'.join(lines), 'alerts': alerts}
 
 
+def _truncate_clean(text, max_len=160):
+    """Truncate text at a sentence or word boundary without cutting mid-word."""
+    txt = ' '.join(str(text or '').split())
+    if len(txt) <= max_len:
+        return txt
+    # Prefer ending at the first complete sentence if it's reasonably informative (>= 45 chars)
+    head = txt[:max_len]
+    for sep in ('. ', '; '):
+        pos = head.rfind(sep)
+        if pos >= 45:
+            return head[:pos + 1].strip()
+    cut = head.rsplit(' ', 1)[0].rstrip(' ,;:-')
+    return (cut or head.rstrip()) + '...'
+
+
 def _load_hermes_rca_notes(game_names, knowledge_path=None):
     """Read latest Hermes AI RCA classifications for the reported games from hermes_knowledge.json."""
     kpath = Path(knowledge_path) if knowledge_path else (ROOT / 'memory/hermes_knowledge.json')
@@ -169,10 +184,11 @@ def _load_hermes_rca_notes(game_names, knowledge_path=None):
         gkb = games_map.get(g) or {}
         rca = gkb.get('last_rca')
         if isinstance(rca, dict) and rca.get('classification') not in (None, 'none'):
-            cls = str(rca['classification']).upper()
-            rc = str(rca.get('root_cause') or '').strip()
-            notes.append(f'`{g}` [{cls}]: {rc[:110]}' if rc else f'`{g}` [{cls}]')
-    return notes[:4]
+            raw_cls = str(rca['classification']).strip().upper()
+            cls = 'Test_Config' if raw_cls == 'AUTOMATION_GAP' else raw_cls
+            rc = _truncate_clean(rca.get('root_cause') or '', max_len=165)
+            notes.append(f'`{g}` [{cls}]: {rc}' if rc else f'`{g}` [{cls}]')
+    return notes[:8]
 
 
 def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=None, games=None, knowledge_path=None):
@@ -286,7 +302,8 @@ def build_summary_payload(history_path=None, heap_threshold_mb=50.0, report_url=
         takeaways.append(f'• *Coverage Gap:* {total_b} checks `BLOCKED` (mostly missing WS field maps or uncalibrated controls).')
     rca_notes = _load_hermes_rca_notes(latest_by_game.keys(), knowledge_path=knowledge_path)
     if rca_notes:
-        takeaways.append('• *Hermes AI RCA:* ' + ' | '.join(rca_notes))
+        indented = '\n'.join(f'    ◦ {note}' for note in rca_notes)
+        takeaways.append('• *Hermes AI RCA:*\n' + indented)
     takeaways.append(f'• *Performance & Memory:* {heap_status}.')
 
     blocks.append({'type': 'divider'})

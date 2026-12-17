@@ -397,7 +397,7 @@ class TestHermesV2(unittest.TestCase):
             payload = build_summary_payload(hist, games=['agent-slot'], knowledge_path=kb)
             blocks_txt = json.dumps(payload['blocks'])
             self.assertIn('Hermes AI RCA', blocks_txt)
-            self.assertIn('AUTOMATION_GAP', blocks_txt)
+            self.assertIn('Test_Config', blocks_txt)
 
     def test_phase3_profile_curator_safety_gate_auto_rollback_and_replay_verify(self):
         with tempfile.TemporaryDirectory() as tmp:

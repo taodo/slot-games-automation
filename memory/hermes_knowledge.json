@@ -1,99 +1,8 @@
 {
   "games": {
     "fur-balls": {
-      "runs_analyzed": 45,
+      "runs_analyzed": 51,
       "history": [
-        {
-          "timestamp": "2026-12-10T11:28:45.460854+00:00",
-          "run_dir": "20261210T111918752057Z-chaotic",
-          "persona": "chaotic",
-          "ai_mode": "NONE",
-          "learned_fields": [
-            "self_heal: hud_regions.balance rx=0.22, rw=0.205"
-          ],
-          "diagnostics": [
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "FIN-004"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T01:48:14.219058+00:00",
-          "run_dir": "20261211T013327996450Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=210",
-            "flow_rule: Autoplay controls may open a preset modal (spin-count or amount options) that must be confirmed before spins start, so if no spins occur within the timeout, check for and dismiss or confirm an open autoplay modal before treating autoplay as blocked."
-          ],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "UI-VISUAL-BASE-GAME-INITIAL",
-            "UI-VISUAL-POST-SPIN-2"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T02:00:05.426408+00:00",
-          "run_dir": "20261211T014814222564Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=270"
-          ],
-          "diagnostics": [
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "FIN-004"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T05:09:57.466834+00:00",
-          "run_dir": "20261211T050036552301Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=210"
-          ],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "FIN-004",
-            "UI-VISUAL-POST-SPIN-2"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T05:17:40.769808+00:00",
-          "run_dir": "20261211T050957471842Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=270"
-          ],
-          "diagnostics": [
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": []
-        },
-        {
-          "timestamp": "2026-12-11T05:25:05.066498+00:00",
-          "run_dir": "20261211T051740775343Z-chaotic",
-          "persona": "chaotic",
-          "ai_mode": "anthropic",
-          "learned_fields": [],
-          "diagnostics": [
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": []
-        },
         {
           "timestamp": "2026-12-11T11:18:36.945990+00:00",
           "run_dir": "20261211T110041887170Z-perfectionist",
@@ -322,52 +231,176 @@
           "failed_ids": [
             "FIN-004"
           ]
+        },
+        {
+          "timestamp": "2026-12-16T10:09:56.897419+00:00",
+          "run_dir": "20261216T100546747651Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "safety_gate_rollback: Failures regressed from 1 to 3 with 0 target fixes"
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "FIN-005",
+            "UI-VISUAL-BASE-GAME-INITIAL",
+            "UI-VISUAL-POST-SPIN-2"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T10:11:20.880989+00:00",
+          "run_dir": "20261216T100546757541Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "self_heal: timing.post_offline_settle_s=13",
+            "self_heal: flow.post_offline_extra_wait_ms=1000",
+            "ai_rca: timing.post_offline_settle_s=6",
+            "ai_rca: flow.post_offline_modal_retries=2",
+            "ai_rca: flow.post_offline_extra_wait_ms=2000",
+            "pending_flow_rule: For fur-balls/pariplay, when NET-001 fails with HUD OCR inactive, extend the post-offline settle window and retry modal dismissal before classifying spin non-recovery as a game bug. Confirm recovery from the balance/spin-button state via screenshot, not from the timing probe alone."
+          ],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": [
+            "NET-001"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T10:17:24.175126+00:00",
+          "run_dir": "20261216T100546747651Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [],
+          "failed_ids": [
+            "FIN-001"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T14:43:53.259522+00:00",
+          "run_dir": "20261216T143852523826Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "self_heal_ai: hud_regions.balance",
+            "self_heal_ai: hud_regions.bet",
+            "self_heal_ai: hud_regions.win"
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "FIN-004",
+            "FIN-005",
+            "UI-VISUAL-BASE-GAME-INITIAL",
+            "UI-VISUAL-POST-SPIN-2"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T14:45:17.097962+00:00",
+          "run_dir": "20261216T143852524831Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "self_heal_ai: hud_regions.balance",
+            "auto_promoted_rule: - **[fur-balls | chaotic]** [target:NET-001] For fur-balls/pariplay, when NET-001 fails wi"
+          ],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": [
+            "FIN-004",
+            "FIN-005"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T14:46:47.369291+00:00",
+          "run_dir": "20261216T143852524831Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "timing.settle_frames=180",
+            "auto_promoted_rule: - **[fur-balls | chaotic]** [target:FIN-004] For Pariplay (and any provider with inline be",
+            "auto_promoted_rule: - **[fur-balls | diligent]** [target:FIN-004] Before evaluating FIN-001/004/005, verify th"
+          ],
+          "diagnostics": [],
+          "failed_ids": []
         }
       ],
-      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\fur-balls\\20261216T055340719339Z-diligent",
-      "last_updated": "2026-12-16T06:12:13.576992+00:00",
+      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\fur-balls\\20261216T143852524831Z-diligent",
+      "last_updated": "2026-12-16T14:46:47.369291+00:00",
       "persona_synthesis": {
-        "generated_at": "2026-12-16T06:12:13.612445+00:00",
+        "generated_at": "2026-12-16T14:46:47.406283+00:00",
         "totals": {
           "personas_run": 3,
-          "pass": 101,
-          "fail": 3,
+          "pass": 54,
+          "fail": 6,
           "blocked": 3,
-          "unique_bugs_total": 1
+          "universal_bugs_total": 2,
+          "unique_bugs_total": 2
+        },
+        "universal_bugs": [
+          {
+            "id": "FIN-004",
+            "personas": [
+              "chaotic",
+              "perfectionist"
+            ],
+            "detail": "UI balance (2000.36) != API balance (2003.86) on normal-spin-2 (diff -3.50)"
+          },
+          {
+            "id": "FIN-005",
+            "personas": [
+              "chaotic",
+              "perfectionist"
+            ],
+            "detail": "UI win (0.00) != API win (3.5) on normal-spin-2 (diff -3.50)"
+          }
+        ],
+        "exclusive_by_persona": {
+          "perfectionist": [
+            "UI-VISUAL-BASE-GAME-INITIAL",
+            "UI-VISUAL-POST-SPIN-2"
+          ]
         },
         "highlights": [
-          "Exclusive to perfectionist: UI-VISUAL-POST-SPIN-2"
+          "Universal (2+ personas): FIN-004 (chaotic+perfectionist), FIN-005 (chaotic+perfectionist)",
+          "Exclusive to perfectionist: UI-VISUAL-BASE-GAME-INITIAL, UI-VISUAL-POST-SPIN-2"
         ],
         "ai_summary": {
-          "summary": "The FIN-004 balance mismatch appears in both the chaotic and diligent personas with different values each time, which points to a shared nondeterministic UI-to-API balance sync race rather than a persona-specific input. UI-VISUAL-POST-SPIN-2 is exclusive to the perfectionist persona: overflow is absent, but HUD/chrome similarity of 0.5759 is below the 0.85 threshold, so it is a visual regression that does not affect financial state.",
-          "priority_action": "Block release on FIN-004 and make the post-spin balance assertion wait for the UI balance to match the API balance (for example, poll with a timeout of about 5 seconds) before comparing, then log both values on any mismatch to find the race."
+          "summary": "FIN-004 and FIN-005 are the only universal defects, reproduced by both the chaotic and perfectionist personas: the UI shows a balance and win that differ from the API on normal-spin-2 (diff -3.50) and on a slow3g double-spin boundary case (diff -1992.22, a much larger divergence). The UI-VISUAL-BASE-GAME-INITIAL reel overflow, logo overlap, and bonus label crowding, plus the UI-VISUAL-POST-SPIN-2 HUD similarity of 0.5757 against an 0.85 threshold, are perfectionist-exclusive cosmetic issues, and the chaotic persona has no unique bugs.",
+          "priority_action": "Fix the UI-to-API financial sync by having the spin-complete handler wait for the API's committed balance and win before rendering, and add a post-spin assertion that UI balance and win equal the API values (including under slow3g), then add FIN-004/FIN-005 to the diligent suite, which currently passes all 23 checks and therefore misses them."
         }
       },
       "failure_counts": {
         "FIN-009": 4,
-        "FIN-004": 21,
+        "FIN-004": 23,
         "BET-002": 1,
         "BET-003": 1,
-        "FIN-005": 2,
+        "FIN-005": 5,
         "NEG-011": 2,
-        "NET-001": 2,
+        "NET-001": 3,
         "CHAOS-MID-SPIN-BET": 1,
         "REC-001": 3,
-        "UI-VISUAL-BASE-GAME-INITIAL": 5,
-        "UI-VISUAL-POST-SPIN-2": 11
+        "UI-VISUAL-BASE-GAME-INITIAL": 7,
+        "UI-VISUAL-POST-SPIN-2": 13,
+        "FIN-001": 1
       },
       "last_rca": {
         "classification": "automation_gap",
-        "root_cause": "FIN-004 is failing because HUD OCR is not active (FIN-001/004/005 are NOT_OBSERVED), so the balance check cannot read the value. The diagnostic points to missing or misconfigured hud_regions in the fur-balls game profile, not a game defect.",
+        "root_cause": "FIN-004 and FIN-005 fail because HUD OCR is not active. The diagnostics report FIN-001/004/005 as NOT_OBSERVED and the fur-balls game profile has no hud_regions configured, so balance and win values are never read. This is a missing-calibra",
         "target_fail_id": "FIN-004",
         "tools_used": [],
-        "updated_at": "2026-12-16T06:12:13.576992+00:00"
+        "updated_at": "2026-12-16T14:45:17.097962+00:00"
       },
       "last_patch_verification": {
         "status": "verified",
-        "reason": "No regression (1 <= 1 failures)",
-        "fixed_targets": [],
-        "verified_at": "2026-12-16T06:12:13.576992+00:00"
+        "reason": "Fixed target(s): FIN-004, FIN-005",
+        "fixed_targets": [
+          "FIN-004",
+          "FIN-005"
+        ],
+        "verified_at": "2026-12-16T14:46:47.369291+00:00"
       },
       "pending_patch_verification": {
         "snapshot": {
@@ -511,22 +544,22 @@
           "use_space_spin": true,
           "hud_regions": {
             "balance": {
-              "rx": 0.3349,
-              "ry": 0.9208,
-              "rw": 0.0567,
-              "rh": 0.0365
+              "rx": 0.3486,
+              "ry": 0.6376,
+              "rw": 0.0273,
+              "rh": 0.0142
             },
             "win": {
-              "rx": 0.485,
-              "ry": 0.9208,
-              "rw": 0.0336,
-              "rh": 0.0365
+              "rx": 0.4866,
+              "ry": 0.9249,
+              "rw": 0.0299,
+              "rh": 0.0274
             },
             "bet": {
-              "rx": 0.6225,
-              "ry": 0.9208,
-              "rw": 0.0336,
-              "rh": 0.0365
+              "rx": 0.6247,
+              "ry": 0.9249,
+              "rw": 0.0294,
+              "rh": 0.0274
             }
           },
           "reconcile": "pariplay-financial",
@@ -617,114 +650,30 @@
           "timing": {
             "settle_frames": 210,
             "post_reload_settle_s": 15,
-            "post_reload_iframe_wait_s": 8
+            "post_reload_iframe_wait_s": 8,
+            "post_offline_settle_s": 6
           },
           "provider": "pariplay",
           "flow": {
-            "post_reload_modal_retries": 4
+            "post_reload_modal_retries": 4,
+            "post_offline_extra_wait_ms": 2000,
+            "post_offline_modal_retries": 2
           }
         },
         "patched_fields": [
-          "self_heal_ai: hud_regions.balance",
           "timing.settle_frames=180",
-          "pending_flow_rule: Before evaluating FIN-001/004/005, verify that the game profile defines hud_regions.balance (and bet/win where applicable) for this game and that OCR is active. If they are NOT_OBSERVED, mark the finance checks as automation_gap rather than game_bug, and calibrate hud_regions (e.g., balance rx/rw) against a base-game screenshot."
+          "auto_promoted_rule: - **[fur-balls | chaotic]** [target:FIN-004] For Pariplay (and any provider with inline be",
+          "auto_promoted_rule: - **[fur-balls | diligent]** [target:FIN-004] Before evaluating FIN-001/004/005, verify th"
         ],
-        "target_fail_ids": [
-          "FIN-004"
-        ],
-        "baseline_fail_count": 1,
-        "run_dir": "20261216T055340719339Z-diligent",
-        "timestamp": "2026-12-16T06:12:13.576992+00:00"
+        "target_fail_ids": [],
+        "baseline_fail_count": 0,
+        "run_dir": "20261216T143852524831Z-diligent",
+        "timestamp": "2026-12-16T14:46:47.369291+00:00"
       }
     },
     "crazy-faces": {
-      "runs_analyzed": 33,
+      "runs_analyzed": 39,
       "history": [
-        {
-          "timestamp": "2026-12-10T11:17:52.315338+00:00",
-          "run_dir": "20261210T110833336443Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "NONE",
-          "learned_fields": [],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "REC-001"
-          ]
-        },
-        {
-          "timestamp": "2026-12-10T11:25:51.417356+00:00",
-          "run_dir": "20261210T111752344733Z-chaotic",
-          "persona": "chaotic",
-          "ai_mode": "NONE",
-          "learned_fields": [],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "REC-001"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T01:46:18.586623+00:00",
-          "run_dir": "20261211T013328471473Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=210",
-            "flow_rule: When balance or bet HUD fields show only a currency label (e.g., 'FUN') or OCR reports NOT_OBSERVED, configure the game profile's hud_regions and re-check before logging AUTO/BET reconciliation blockers, since the numeric values may be rendered but not captured."
-          ],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "UI-VISUAL-POST-SPIN-2"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T01:58:27.110899+00:00",
-          "run_dir": "20261211T014618606421Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=180"
-          ],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": []
-        },
-        {
-          "timestamp": "2026-12-11T05:09:54.961605+00:00",
-          "run_dir": "20261211T050036729373Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "flow_rule: Bet-decrease checks must treat the game's minimum stake as a valid boundary: if the bet is already at minimum (e.g., 0.05), assert it stays at minimum instead of failing for not exceeding the threshold."
-          ],
-          "diagnostics": [
-            "BET-001 FAIL: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "BET-001",
-            "UI-VISUAL-POST-SPIN-2"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T05:17:33.789632+00:00",
-          "run_dir": "20261211T050954970644Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "REC-001"
-          ]
-        },
         {
           "timestamp": "2026-12-11T05:24:48.870507+00:00",
           "run_dir": "20261211T051733798164Z-chaotic",
@@ -908,10 +857,93 @@
             "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
           ],
           "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T10:36:55.708483+00:00",
+          "run_dir": "20261216T103119169893Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": [
+            "UI-VISUAL-BASE-GAME-INITIAL",
+            "UI-VISUAL-POST-SPIN-2"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T10:37:51.893856+00:00",
+          "run_dir": "20261216T103119169893Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T10:40:46.666552+00:00",
+          "run_dir": "20261216T103119169893Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai_rca: timing.settle_frames=120",
+            "pending_flow_rule: For espresso-games with HUD OCR NOT_OBSERVED, a bet-increase check that still reads the minimum bet after bet_plus must first verify the bet_plus coordinates and extend the post-click settle before it is classified as a game bug. Treat unreadable bet/balance fields as a missing hud_regions configuration gap, not a game-side failure."
+          ],
+          "diagnostics": [
+            "BET-001 FAIL: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": [
+            "BET-001"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T15:00:53.940139+00:00",
+          "run_dir": "20261216T145602609714Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "safety_gate_rollback: Failures regressed from 1 to 2 with 0 target fixes"
+          ],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": [
+            "UI-VISUAL-BASE-GAME-INITIAL",
+            "UI-VISUAL-POST-SPIN-2"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T15:01:50.704494+00:00",
+          "run_dir": "20261216T145602609714Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T15:05:12.954058+00:00",
+          "run_dir": "20261216T145602609714Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "auto_promoted_rule: - **[crazy-faces | diligent]** [target:BET-001] For espresso-games with HUD OCR NOT_OBSERV",
+            "pending_flow_rule: For espresso-games with HUD OCR NOT_OBSERVED, configure hud_regions for the crazy-faces profile before evaluating BET-003 and AUTO-002. Until then, report them as BLOCKED/automation_gap, not FAIL. Before classifying any BET-001 bet-increase mismatch as a game bug, re-verify bet_plus coordinates and extend the post-click settle, since BET-001 is flaky."
+          ],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
         }
       ],
-      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\crazy-faces\\20261215T073348145459Z-diligent",
-      "last_updated": "2026-12-15T07:51:21.288360+00:00",
+      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\crazy-faces\\20261216T145602609714Z-diligent",
+      "last_updated": "2026-12-16T15:05:12.954058+00:00",
       "failure_counts": {
         "NEG-011": 1,
         "NET-001": 1,
@@ -919,170 +951,52 @@
         "AUTO-001": 1,
         "UI-VIEWPORT-MOBILE-LANDSCAPE": 2,
         "UX-001": 1,
-        "UI-VISUAL-POST-SPIN-2": 8,
-        "BET-001": 1,
-        "UI-VISUAL-BASE-GAME-INITIAL": 5
+        "UI-VISUAL-POST-SPIN-2": 10,
+        "BET-001": 2,
+        "UI-VISUAL-BASE-GAME-INITIAL": 7
       },
       "persona_synthesis": {
-        "generated_at": "2026-12-15T07:51:21.336755+00:00",
+        "generated_at": "2026-12-16T15:05:13.034048+00:00",
         "totals": {
           "personas_run": 3,
-          "pass": 92,
+          "pass": 46,
           "fail": 2,
-          "blocked": 18,
+          "blocked": 14,
+          "universal_bugs_total": 0,
           "unique_bugs_total": 2
         },
-        "highlights": [
-          "Exclusive to perfectionist: UI-VISUAL-BASE-GAME-INITIAL, UI-VISUAL-POST-SPIN-2"
-        ]
-      }
-    },
-    "karak-forge": {
-      "runs_analyzed": 54,
-      "history": [
-        {
-          "timestamp": "2026-12-10T11:46:59.362949+00:00",
-          "run_dir": "20261210T113655628956Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "NONE",
-          "learned_fields": [],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "NEG-011",
-            "NET-001",
-            "REC-001"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T02:56:17.346126+00:00",
-          "run_dir": "20261211T023850518480Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=210"
-          ],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "REC-001"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T05:40:05.081324+00:00",
-          "run_dir": "20261211T052450943691Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=270"
-          ],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
+        "universal_bugs": [],
+        "exclusive_by_persona": {
+          "perfectionist": [
+            "UI-VISUAL-BASE-GAME-INITIAL",
             "UI-VISUAL-POST-SPIN-2"
           ]
         },
-        {
-          "timestamp": "2026-12-11T05:48:52.602809+00:00",
-          "run_dir": "20261211T054005115074Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "REC-001"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T11:43:53.534995+00:00",
-          "run_dir": "20261211T113025402920Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=210",
-            "flow_rule: For canvas-rendered HUDs, configure per-game hud_regions for OCR and confirm bet/balance readback after the post-win settle window before running bet-change or autoplay checks, because unreadable fields cause BLOCKED results rather than real failures."
-          ],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": []
-        },
-        {
-          "timestamp": "2026-12-11T11:58:36.159438+00:00",
-          "run_dir": "20261211T114353547080Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=210"
-          ],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "AUTO-003"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T17:43:05.535227+00:00",
-          "run_dir": "20261211T173037890808Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=210",
-            "flow_rule: For canvas-rendered slots, HUD balance and bet values are not in the DOM, so configure per-game hud_regions for OCR and capture a baseline bet reading before any +/- click; if the baseline is unreadable, mark the bet-increase check blocked instead of inferring the starting value."
-          ],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": []
-        },
-        {
-          "timestamp": "2026-12-11T17:56:39.715117+00:00",
-          "run_dir": "20261211T174305563066Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=210"
-          ],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "AUTO-003"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T21:38:48.905823+00:00",
-          "run_dir": "20261211T212641450759Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "AUTO-003"
-          ]
-        },
+        "highlights": [
+          "Exclusive to perfectionist: UI-VISUAL-BASE-GAME-INITIAL, UI-VISUAL-POST-SPIN-2"
+        ],
+        "ai_summary": {
+          "summary": "No defects were reproduced across two or more personas, so there are no universal game defects in this run. The only failures are two visual/UI findings from the perfectionist persona (UI-VISUAL-BASE-GAME-INITIAL and UI-VISUAL-POST-SPIN-2), which are persona-exclusive and centre on reel-window symbol clipping, a symbol overlap at the reel top, low payline-badge contrast, and a possibly incomplete Balance readout; the chaotic and diligent personas passed all checks, so gameplay, math and financial integrity show no issues here.",
+          "priority_action": "Reproduce the perfectionist's reel-window clipping on the base game and post-spin screens by capturing screenshots at the target resolutions, then check the reel mask and cell bounds (symbol height versus cell height and the frame's bottom and top inset) and confirm the Balance HUD binds to a numeric credit value, adding a regression test that asserts full symbol visibility and non-empty balance text."
+        }
+      },
+      "last_rca": {
+        "classification": "automation_gap",
+        "root_cause": "No current game failures (current_failures=[]). BET-003 and AUTO-002 are BLOCKED because HUD OCR is not active (FIN-001/004/005 NOT_OBSERVED), so balance and bet fields cannot be read for post-adjustment reconciliation or autoplay numeric c",
+        "target_fail_id": "BET-003",
+        "tools_used": [],
+        "updated_at": "2026-12-16T15:05:12.954058+00:00"
+      },
+      "last_patch_verification": {
+        "status": "rolled_back",
+        "reason": "Failures regressed from 1 to 2 with 0 target fixes",
+        "fixed_targets": [],
+        "verified_at": "2026-12-16T15:00:53.940139+00:00"
+      }
+    },
+    "karak-forge": {
+      "runs_analyzed": 63,
+      "history": [
         {
           "timestamp": "2026-12-11T21:55:13.586376+00:00",
           "run_dir": "20261211T213848917731Z-diligent",
@@ -1255,56 +1169,178 @@
           "failed_ids": [
             "AUTO-003"
           ]
+        },
+        {
+          "timestamp": "2026-12-16T09:21:20.314010+00:00",
+          "run_dir": "20261216T091642932200Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai_rca: timing.settle_frames=180",
+            "pending_flow_rule: For gaming1 demo lobbies, if AUTO-003 fails with autoplay unavailable, treat it as an automation/timing gap: raise timing.settle_frames before retrying, and do not classify it as a game bug. Configure hud_regions in the karak-forge profile so FIN-001/004/005 can be observed before trusting HUD assertions."
+          ],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T09:23:41.461797+00:00",
+          "run_dir": "20261216T091642932200Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T09:29:49.874260+00:00",
+          "run_dir": "20261216T091642932200Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai_rca: timing.settle_frames=210",
+            "pending_flow_rule: On gaming1, after each bet_plus/bet_minus click, wait for the settle window and confirm the bet change from the WS bet field before asserting. Verify the bet_plus/bet_minus coordinates against base-game-ready.png when BET checks are blocked or unchanged. If a balance delta equals exactly one bet amount, search WS traffic for duplicate bet requests before classifying the failure as a game bug."
+          ],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 FAIL: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": [
+            "BET-002",
+            "BET-003"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T10:44:55.175190+00:00",
+          "run_dir": "20261216T104051313013Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T10:47:22.903828+00:00",
+          "run_dir": "20261216T104051313013Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T10:51:26.403022+00:00",
+          "run_dir": "20261216T104051313013Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "timing.settle_frames=270",
+            "ai_rca: timing.settle_frames=210"
+          ],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 FAIL: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": [
+            "BET-002",
+            "BET-003",
+            "BET-007"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T15:10:44.952095+00:00",
+          "run_dir": "20261216T150516523102Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "pending_flow_rule: For karak-forge (gaming1), configure hud_regions in the game profile so HUD OCR activates and FIN-001/004/005 can be observed during perfectionist visual audits. Until then, rely on screenshot-based HUD inspection (base-game-ready.png, normal-spin-*-settled.png) and do not treat NOT_OBSERVED HUD findings as passes."
+          ],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T15:12:50.921619+00:00",
+          "run_dir": "20261216T150516524103Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T15:19:14.774433+00:00",
+          "run_dir": "20261216T150516524103Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "timing.settle_frames=270"
+          ],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
         }
       ],
-      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\karak-forge\\20261216T061218254055Z-perfectionist",
-      "last_updated": "2026-12-16T06:37:34.050064+00:00",
+      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\karak-forge\\20261216T150516524103Z-diligent",
+      "last_updated": "2026-12-16T15:19:14.774433+00:00",
       "failure_counts": {
         "REC-001": 8,
         "BET-001": 3,
         "NET-001": 7,
         "NEG-011": 7,
-        "BET-003": 1,
+        "BET-003": 3,
         "AUTO-003": 12,
-        "BET-002": 1,
+        "BET-002": 3,
         "UI-VISUAL-POST-SPIN-2": 5,
         "UI-VISUAL-BASE-GAME-INITIAL": 2,
-        "CHAOS-MID-SPIN-BET": 1
+        "CHAOS-MID-SPIN-BET": 1,
+        "BET-007": 1
       },
       "persona_synthesis": {
-        "generated_at": "2026-12-16T06:37:34.318580+00:00",
+        "generated_at": "2026-12-16T15:19:14.822172+00:00",
         "totals": {
           "personas_run": 3,
-          "pass": 110,
-          "fail": 3,
-          "blocked": 48,
-          "unique_bugs_total": 1
+          "pass": 81,
+          "fail": 0,
+          "blocked": 41,
+          "universal_bugs_total": 0,
+          "unique_bugs_total": 0
         },
-        "highlights": [
-          "Exclusive to diligent: NET-001"
-        ],
-        "ai_summary": {
-          "summary": "AUTO-003 fails in both the chaotic and perfectionist personas with inconsistent spin counts (0 and 1 versus expected 10 and 5), which points to a shared root cause in autoplay preset configuration or spin-count state handling. NET-001, the failure exclusive to the diligent persona, is an isolated network-recovery defect where spins do not resume after a 3-second offline outage.",
-          "priority_action": "Audit the autoplay preset configuration and its spin-counter initialization and decrement logic, and add a regression test asserting that each preset yields its exact configured spin count, then separately add a network-reconnect handler that retries or resumes the pending spin after an offline interval of 3 seconds or more."
-        }
+        "universal_bugs": [],
+        "exclusive_by_persona": {},
+        "highlights": []
       },
       "last_rca": {
-        "classification": "mixed",
-        "root_cause": "AUTO-003 observed 1 autoplay spin instead of 5. The playbook lists autoplay as possibly disabled on some gaming1 demo lobbies, which would be a game-side condition. Automation may also be stopping autoplay early, since the same run shows po",
-        "target_fail_id": "AUTO-003",
+        "classification": "automation_gap",
+        "root_cause": "BET-003 shows the balance dropped by exactly one extra bet amount (expected 4998.75, actual 4997.25, a 1.50 difference equal to the 1.50 bet). BET-007 shows the same pattern under rapid Bet+ followed by Spin. Both appear only in the diligen",
+        "target_fail_id": "BET-003",
         "tools_used": [
-          "search_traffic",
-          "inspect_action_trace"
+          "search_traffic"
         ],
-        "updated_at": "2026-12-16T06:37:34.050064+00:00"
+        "updated_at": "2026-12-16T10:51:26.403022+00:00"
       },
       "last_patch_verification": {
         "status": "verified",
-        "reason": "Fixed target(s): NET-001",
-        "fixed_targets": [
-          "NET-001"
-        ],
-        "verified_at": "2026-12-16T06:37:34.050064+00:00"
+        "reason": "No regression (0 <= 2 failures)",
+        "fixed_targets": [],
+        "verified_at": "2026-12-16T10:44:55.175190+00:00"
       },
       "pending_patch_verification": {
         "snapshot": {
@@ -1446,7 +1482,7 @@
             "space_spin": true
           },
           "timing": {
-            "settle_frames": 270,
+            "settle_frames": 210,
             "post_reload_settle_s": 16,
             "post_offline_settle_s": 16,
             "post_bg_settle_s": 7,
@@ -1462,215 +1498,17 @@
           }
         },
         "patched_fields": [
-          "ai_rca: timing.settle_frames=210",
-          "pending_flow_rule: For gaming1 autoplay checks, decode Socket.IO '42[...]' frames to confirm autoplay start and per-spin results before asserting the spin count. If no autoplay start frame appears, classify as a possible demo-lobby autoplay disable rather than a timing failure. Configure hud_regions so spin count and bet can be read via OCR."
+          "timing.settle_frames=270"
         ],
-        "target_fail_ids": [
-          "AUTO-003"
-        ],
-        "baseline_fail_count": 1,
-        "run_dir": "20261216T061218254055Z-perfectionist",
-        "timestamp": "2026-12-16T06:37:34.050064+00:00"
+        "target_fail_ids": [],
+        "baseline_fail_count": 0,
+        "run_dir": "20261216T150516524103Z-diligent",
+        "timestamp": "2026-12-16T15:19:14.774433+00:00"
       }
     },
     "gushers-gold": {
-      "runs_analyzed": 62,
+      "runs_analyzed": 74,
       "history": [
-        {
-          "timestamp": "2026-12-09T04:22:14.237073+00:00",
-          "run_dir": "20261209T041342197749Z-chaotic",
-          "persona": "chaotic",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "self_heal: protocol.demo_constant_ids_allowed=True",
-            "capabilities.auto_spin=False",
-            "capabilities.buy_feature=False",
-            "timing.settle_frames=210"
-          ],
-          "diagnostics": [],
-          "failed_ids": [
-            "FIN-010",
-            "FIN-011"
-          ]
-        },
-        {
-          "timestamp": "2026-12-09T05:06:50.777789+00:00",
-          "run_dir": "20261209T045116500609Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=180"
-          ],
-          "diagnostics": [],
-          "failed_ids": [
-            "AUTO-002",
-            "FIN-002",
-            "FIN-005",
-            "FIN-010",
-            "FIN-011"
-          ]
-        },
-        {
-          "timestamp": "2026-12-09T05:17:56.522955+00:00",
-          "run_dir": "20261209T050650785312Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [],
-          "diagnostics": [],
-          "failed_ids": [
-            "AUTO-002"
-          ]
-        },
-        {
-          "timestamp": "2026-12-09T05:27:22.463810+00:00",
-          "run_dir": "20261209T051756528956Z-chaotic",
-          "persona": "chaotic",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "flow_rule: After selecting a stake in any bet modal, close the modal and wait for the HUD balance and bet readouts to settle before reconciling balance, because the stake change or deduction can post after the picker closes."
-          ],
-          "diagnostics": [
-            "BET-002 FAIL: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
-          ],
-          "failed_ids": [
-            "AUTO-002",
-            "BET-002",
-            "BET-003",
-            "FIN-003",
-            "FIN-005",
-            "FIN-010",
-            "FIN-011"
-          ]
-        },
-        {
-          "timestamp": "2026-12-10T01:56:33.581194+00:00",
-          "run_dir": "20261210T014545472361Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "flow_rule: Autoplay may open a `modal_preset` dialog with preset spin counts and a confirm/start button; the flow must select a preset and confirm it before spins begin, and a timeout without spins should check for this unconfirmed modal before marking AUTO tests BLOCKED."
-          ],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": []
-        },
-        {
-          "timestamp": "2026-12-10T11:14:54.380734+00:00",
-          "run_dir": "20261210T110035582301Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "NONE",
-          "learned_fields": [
-            "timing.settle_frames=270"
-          ],
-          "diagnostics": [],
-          "failed_ids": [
-            "NEG-011",
-            "NET-001"
-          ]
-        },
-        {
-          "timestamp": "2026-12-10T11:26:42.937364+00:00",
-          "run_dir": "20261210T111454393306Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "NONE",
-          "learned_fields": [],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
-          ],
-          "failed_ids": [
-            "FIN-005",
-            "NEG-011",
-            "NET-001"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T01:59:24.917107+00:00",
-          "run_dir": "20261211T013327898595Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
-          ],
-          "failed_ids": [
-            "AUTO-002",
-            "NEG-011",
-            "NET-001",
-            "UI-VISUAL-BASE-GAME-INITIAL"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T05:11:19.462315+00:00",
-          "run_dir": "20261211T050036543222Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=210",
-            "flow_rule: Autoplay may open a modal preset (spin-count selection plus a Start/Confirm button); select a preset and confirm Start before waiting for spins, and only mark AUTO checks BLOCKED after that sequence has been attempted."
-          ],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": []
-        },
-        {
-          "timestamp": "2026-12-11T05:23:49.281734+00:00",
-          "run_dir": "20261211T051119477874Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=270"
-          ],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
-          ],
-          "failed_ids": [
-            "AUTO-002",
-            "NEG-011",
-            "NET-001"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T11:16:26.575664+00:00",
-          "run_dir": "20261211T110041870502Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "NEG-011",
-            "NET-001",
-            "REC-001",
-            "UI-VISUAL-BASE-GAME-INITIAL"
-          ]
-        },
-        {
-          "timestamp": "2026-12-11T17:16:24.808175+00:00",
-          "run_dir": "20261211T170036265670Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [],
-          "diagnostics": [
-            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
-          ],
-          "failed_ids": [
-            "NEG-011",
-            "NET-001"
-          ]
-        },
         {
           "timestamp": "2026-12-11T21:16:38.300380+00:00",
           "run_dir": "20261211T210032860647Z-perfectionist",
@@ -1816,27 +1654,203 @@
             "FIN-010",
             "FIN-011"
           ]
+        },
+        {
+          "timestamp": "2026-12-16T09:11:55.854473+00:00",
+          "run_dir": "20261216T090842847437Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [],
+          "failed_ids": [
+            "UI-VISUAL-BASE-GAME-INITIAL"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T09:13:23.574741+00:00",
+          "run_dir": "20261216T090842848426Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "pending_flow_rule: For rival-powered games, merge the spin and endround responses that share tid/round_id, and wait for canvas settle, before running FIN-012 balance reconciliation. Do not read balance from a spin response alone."
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "FIN-012"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T09:16:39.574984+00:00",
+          "run_dir": "20261216T090842848426Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai_rca: timing.settle_frames=120",
+            "pending_flow_rule: For rival-powered bet-modal flows, after each bet_modal +/- press and bet_modal_close, wait for the paired endround response (same tid/round_id) and canvas settle before reading bet, balance, or win. If the bet is still unreadable, treat BET-* as BLOCKED rather than FAIL, and dismiss any open modal or sound prompt before the next spin."
+          ],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T10:20:07.696305+00:00",
+          "run_dir": "20261216T101727462696Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "safety_gate_rollback: Failures regressed from 0 to 1 with 0 target fixes"
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "UI-VISUAL-BASE-GAME-INITIAL"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T10:21:30.459108+00:00",
+          "run_dir": "20261216T101727462696Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [],
+          "failed_ids": [
+            "FIN-012"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T10:31:15.738857+00:00",
+          "run_dir": "20261216T101727462696Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "timing.settle_frames=270"
+          ],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback.",
+            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
+          ],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T11:32:01.890362+00:00",
+          "run_dir": "20261216T112838675399Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "safety_gate_rollback: Failures regressed from 0 to 1 with 0 target fixes"
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "UI-VISUAL-BASE-GAME-INITIAL"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T11:33:34.429507+00:00",
+          "run_dir": "20261216T112838676959Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [],
+          "failed_ids": [
+            "FIN-012"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T11:35:03.122640+00:00",
+          "run_dir": "20261216T112838676959Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "timing.settle_frames=270",
+            "auto_promoted_rule: - **[gushers-gold | diligent]** [target:BET-002] For rival-powered bet-modal flows, after "
+          ],
+          "diagnostics": [
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ],
+          "failed_ids": [
+            "AUTO-002"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T14:50:10.556106+00:00",
+          "run_dir": "20261216T144653701375Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "pending_flow_rule: For rival-powered base-game visual checks, before treating a HUD/chrome similarity shortfall as a regression, confirm the logo/reel-frame overlap and symbol bleed against the design spec, and verify that no translucent ghost/hover element is present after canvas settle. If the artifacts are design-intended, re-baseline the visual-diff reference; if the score remains below threshold after settle, report as visual_regression with the specific region, not as a blocker."
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "UI-VISUAL-BASE-GAME-INITIAL"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T14:51:50.423338+00:00",
+          "run_dir": "20261216T144653701375Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai_rca: timing.settle_frames=120"
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "FIN-005",
+            "FIN-012"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T14:55:59.446118+00:00",
+          "run_dir": "20261216T144653701375Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [],
+          "failed_ids": []
         }
       ],
-      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\gushers-gold\\20261216T081139632825Z",
-      "last_updated": "2026-12-16T08:22:35.727890+00:00",
+      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\gushers-gold\\20261216T144653701375Z-diligent",
+      "last_updated": "2026-12-16T14:55:59.446118+00:00",
       "persona_synthesis": {
-        "generated_at": "2026-12-16T06:55:32.322443+00:00",
+        "generated_at": "2026-12-16T14:55:59.484619+00:00",
         "totals": {
           "personas_run": 3,
-          "pass": 99,
-          "fail": 8,
-          "blocked": 66,
-          "unique_bugs_total": 8
+          "pass": 57,
+          "fail": 4,
+          "blocked": 5,
+          "universal_bugs_total": 0,
+          "unique_bugs_total": 4
+        },
+        "universal_bugs": [],
+        "exclusive_by_persona": {
+          "perfectionist": [
+            "UI-VISUAL-BASE-GAME-INITIAL"
+          ],
+          "chaotic": [
+            "FIN-005",
+            "FIN-012"
+          ],
+          "diligent": [
+            "normal-spin-2"
+          ]
         },
         "highlights": [
-          "Exclusive to chaotic: AUTO-002",
-          "Exclusive to perfectionist: UI-VISUAL-BASE-GAME-INITIAL, UI-VISUAL-POST-SPIN-2, FIN-004",
-          "Exclusive to diligent: FIN-002, FIN-010, FIN-011, FIN-012"
+          "Exclusive to perfectionist: UI-VISUAL-BASE-GAME-INITIAL",
+          "Exclusive to chaotic: FIN-005, FIN-012",
+          "Exclusive to diligent: normal-spin-2"
         ],
         "ai_summary": {
-          "summary": "Most failures share one root cause: the UI balance drifts from the API/ledger balance after spins, showing up as reconciliation failures in chaotic (AUTO-002), diligent (FIN-002, FIN-010, FIN-011, FIN-012), and perfectionist (FIN-004, ui_balance=1 vs api_balance=1995.15). The perfectionist visual issues (HUD similarity 0.75, a possible panel/Stop-button overlap, and motion blur, which is likely intentional) are persona-exclusive and cosmetic, not financial.",
-          "priority_action": "Fix the post-spin balance sync: block the next spin until the API balance commit is confirmed, then reconcile UI against that committed value, and add a regression test that runs autoplay and rapid manual spins while asserting UI balance equals API balance after each round."
+          "summary": "No defect was reproduced across two or more personas, so there are no universal game defects in this run. The failures are persona-exclusive: a HUD/chrome visual similarity miss (0.7548 vs 0.85 threshold) found only by the perfectionist, financial mismatches (UI vs API win on a slow-3G double-submit, and six logical rounds instead of one on rapid double-click) found only by the chaotic persona, and a generic 'spin fail' on normal-spin-2 found only by the diligent persona.",
+          "priority_action": "Triage FIN-005 first by reproducing the slow-3G double-submit with network throttling and idempotency keys, confirming that the UI and API both record a single win of 30.6 (or 15.00) per round, and adding a regression test that asserts UI and API win values match on that path."
         }
       },
       "failure_counts": {
@@ -1844,127 +1858,39 @@
         "FIN-011": 7,
         "FIN-006": 1,
         "FIN-009": 1,
-        "FIN-005": 4,
+        "FIN-005": 5,
         "FIN-003": 2,
-        "AUTO-002": 7,
+        "AUTO-002": 8,
         "FIN-002": 3,
         "BET-003": 2,
         "BET-002": 2,
         "NEG-011": 8,
         "NET-001": 8,
-        "UI-VISUAL-BASE-GAME-INITIAL": 6,
+        "UI-VISUAL-BASE-GAME-INITIAL": 10,
         "REC-001": 1,
         "UI-VISUAL-POST-SPIN-2": 2,
         "FIN-004": 1,
-        "FIN-012": 1
+        "FIN-012": 5
       },
       "last_rca": {
         "classification": "automation_gap",
-        "root_cause": "The FIN-002/010/011 failures look like reconciliation checks running without valid inputs. HUD OCR is not active (FIN-001/004/005 NOT_OBSERVED, hud_regions not configured), so balance and win values are not read reliably. The run also shows",
-        "target_fail_id": "FIN-002",
+        "root_cause": "FIN-012 (chaotic-exclusive) and FIN-005 likely read balance or win before the rival-powered two-phase settlement completed. The spin response was used without merging the paired endround response (same tid/round_id), and the canvas had not ",
+        "target_fail_id": "FIN-012",
         "tools_used": [],
-        "updated_at": "2026-12-16T08:22:35.727890+00:00"
+        "updated_at": "2026-12-16T14:51:50.423338+00:00"
       },
       "last_patch_verification": {
         "status": "verified",
-        "reason": "Fixed target(s): BET-002, BET-003, NEG-011, NET-001",
+        "reason": "Fixed target(s): FIN-005",
         "fixed_targets": [
-          "BET-002",
-          "BET-003",
-          "NEG-011",
-          "NET-001"
+          "FIN-005"
         ],
-        "verified_at": "2026-12-16T08:22:35.727890+00:00"
+        "verified_at": "2026-12-16T14:55:59.446118+00:00"
       }
     },
     "gnome-sweet-home": {
-      "runs_analyzed": 32,
+      "runs_analyzed": 38,
       "history": [
-        {
-          "timestamp": "2026-12-09T04:26:05.958209+00:00",
-          "run_dir": "20261209T041825134413Z-chaotic",
-          "persona": "chaotic",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "capabilities.auto_spin=False",
-            "capabilities.buy_feature=False",
-            "timing.settle_frames=210"
-          ],
-          "diagnostics": [],
-          "failed_ids": [
-            "FIN-005"
-          ]
-        },
-        {
-          "timestamp": "2026-12-09T05:01:50.661062+00:00",
-          "run_dir": "20261209T045116491454Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=180"
-          ],
-          "diagnostics": [],
-          "failed_ids": [
-            "AUTO-002",
-            "FIN-001"
-          ]
-        },
-        {
-          "timestamp": "2026-12-09T05:15:00.884399+00:00",
-          "run_dir": "20261209T050150683330Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "ai.coords.paytable",
-            "timing.settle_frames=180"
-          ],
-          "diagnostics": [],
-          "failed_ids": [
-            "AUTO-002",
-            "FIN-003"
-          ]
-        },
-        {
-          "timestamp": "2026-12-09T05:24:20.485776+00:00",
-          "run_dir": "20261209T051500906029Z-chaotic",
-          "persona": "chaotic",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=180"
-          ],
-          "diagnostics": [],
-          "failed_ids": []
-        },
-        {
-          "timestamp": "2026-12-10T02:38:25.110412+00:00",
-          "run_dir": "20261210T022606450645Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [],
-          "diagnostics": [
-            "BET-002 FAIL: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "BET-002"
-          ]
-        },
-        {
-          "timestamp": "2026-12-10T08:31:19.610438+00:00",
-          "run_dir": "20261210T082423716152Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "NONE",
-          "learned_fields": [
-            "timing.settle_frames=270"
-          ],
-          "diagnostics": [
-            "HUD OCR not active (FIN-001/004/005 NOT_OBSERVED); configure hud_regions in game profile."
-          ],
-          "failed_ids": [
-            "REC-001",
-            "UI-VISUAL-BASE-GAME-INITIAL"
-          ]
-        },
         {
           "timestamp": "2026-12-10T08:38:50.349968+00:00",
           "run_dir": "20261210T083119616438Z-diligent",
@@ -2162,87 +2088,77 @@
             "NEG-011",
             "NET-001"
           ]
-        }
-      ],
-      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\gnome-sweet-home\\20261215T081805741837Z-diligent",
-      "last_updated": "2026-12-15T08:36:40.157136+00:00",
-      "persona_synthesis": {
-        "generated_at": "2026-12-15T08:36:40.215909+00:00",
-        "totals": {
-          "personas_run": 3,
-          "pass": 108,
-          "fail": 10,
-          "blocked": 27,
-          "unique_bugs_total": 10
-        },
-        "highlights": [
-          "Exclusive to chaotic: bet-max-ceiling-1, bet-persist-1, bet-persist-2",
-          "Exclusive to perfectionist: FIN-002, FIN-003, FIN-010, FIN-011",
-          "Exclusive to diligent: AUTO-002, NEG-011, NET-001"
-        ]
-      },
-      "failure_counts": {
-        "FIN-005": 5,
-        "FIN-002": 3,
-        "FIN-001": 4,
-        "AUTO-002": 4,
-        "FIN-003": 4,
-        "BET-002": 2,
-        "REC-001": 1,
-        "UI-VISUAL-BASE-GAME-INITIAL": 2,
-        "NEG-011": 3,
-        "NET-001": 2,
-        "FIN-004": 3,
-        "FIN-011": 4,
-        "FIN-010": 4,
-        "BET-003": 1
-      }
-    },
-    "cream-of-the-crop": {
-      "runs_analyzed": 37,
-      "history": [
-        {
-          "timestamp": "2026-12-10T08:54:44.436267+00:00",
-          "run_dir": "20261210T084731875844Z-diligent",
-          "persona": "diligent",
-          "ai_mode": "NONE",
-          "learned_fields": [],
-          "diagnostics": [],
-          "failed_ids": [
-            "NEG-011",
-            "REC-001"
-          ]
         },
         {
-          "timestamp": "2026-12-10T09:01:20.306671+00:00",
-          "run_dir": "20261210T085444442266Z-chaotic",
-          "persona": "chaotic",
-          "ai_mode": "NONE",
-          "learned_fields": [],
-          "diagnostics": [],
-          "failed_ids": [
-            "NEG-011",
-            "REC-001"
-          ]
-        },
-        {
-          "timestamp": "2026-12-10T11:39:07.862780+00:00",
-          "run_dir": "20261210T113035912797Z-perfectionist",
+          "timestamp": "2026-12-16T10:54:53.674426+00:00",
+          "run_dir": "20261216T105131304002Z-perfectionist",
           "persona": "perfectionist",
-          "ai_mode": "NONE",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T10:59:33.803500+00:00",
+          "run_dir": "20261216T105131304002Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
           "learned_fields": [
-            "timing.settle_frames=210"
+            "pending_flow_rule: For rival-powered Slow-3G double-submit checks, count distinct round_id/tid pairs from spin and endround traffic before reconciling balance. Two accepted rounds from one double-click is a double-deduction candidate and must be confirmed against the balance delta before it is recorded as a game bug. Inject malformed-JSON faults only after the spin trigger is confirmed reachable, so a TimeoutError is not misread as a game failure."
           ],
           "diagnostics": [],
           "failed_ids": [
-            "UI-VISUAL-BASE-GAME-INITIAL"
+            "BOUNDARY-001",
+            "FIN-002",
+            "FIN-010",
+            "FIN-011"
           ]
         },
         {
-          "timestamp": "2026-12-10T11:49:04.864383+00:00",
-          "run_dir": "20261210T113907870292Z-diligent",
+          "timestamp": "2026-12-16T11:00:54.716682+00:00",
+          "run_dir": "20261216T105131304002Z-diligent",
           "persona": "diligent",
-          "ai_mode": "NONE",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ],
+          "failed_ids": [
+            "AUTO-002",
+            "FIN-005"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T15:23:37.393775+00:00",
+          "run_dir": "20261216T151918099021Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai_rca: timing.settle_frames=120"
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "FIN-005"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T15:25:00.098725+00:00",
+          "run_dir": "20261216T151918099021Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "auto_promoted_rule: - **[gnome-sweet-home | chaotic]** [target:BOUNDARY-001] For rival-powered Slow-3G double-"
+          ],
+          "diagnostics": [],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T15:26:21.282322+00:00",
+          "run_dir": "20261216T151918099021Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
           "learned_fields": [
             "timing.settle_frames=270"
           ],
@@ -2252,39 +2168,263 @@
           "failed_ids": [
             "AUTO-002"
           ]
+        }
+      ],
+      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\gnome-sweet-home\\20261216T151918099021Z-diligent",
+      "last_updated": "2026-12-16T15:26:21.282322+00:00",
+      "persona_synthesis": {
+        "generated_at": "2026-12-16T15:26:21.319931+00:00",
+        "totals": {
+          "personas_run": 3,
+          "pass": 61,
+          "fail": 2,
+          "blocked": 11,
+          "universal_bugs_total": 0,
+          "unique_bugs_total": 2
         },
-        {
-          "timestamp": "2026-12-10T11:58:09.843695+00:00",
-          "run_dir": "20261210T114904871475Z-chaotic",
-          "persona": "chaotic",
-          "ai_mode": "NONE",
-          "learned_fields": [
-            "timing.settle_frames=210"
+        "universal_bugs": [],
+        "exclusive_by_persona": {
+          "perfectionist": [
+            "FIN-005"
           ],
-          "diagnostics": [],
-          "failed_ids": [
+          "diligent": [
             "AUTO-002"
           ]
         },
-        {
-          "timestamp": "2026-12-11T02:54:28.369043+00:00",
-          "run_dir": "20261211T023850503492Z-perfectionist",
-          "persona": "perfectionist",
-          "ai_mode": "anthropic",
-          "learned_fields": [
-            "timing.settle_frames=180"
+        "highlights": [
+          "Exclusive to perfectionist: FIN-005",
+          "Exclusive to diligent: AUTO-002"
+        ],
+        "ai_summary": {
+          "summary": "No universal bugs were reproduced across two or more personas, so no defect is confirmed as game-wide. Both defects are persona-exclusive: FIN-005 (perfectionist) is a UI-versus-API win mismatch of -0.36 on normal-spin-2, and AUTO-002 (diligent) is a balance reconciliation failure on 1 of 3 autoplay spins. The chaotic persona found no failures, and because both defects touch financial values, they should be treated as unconfirmed financial-integrity risks until reproduced.",
+          "priority_action": "Run a fixed-seed replay of normal-spin-2 and a 3-spin autoplay sequence, logging the server win, the client-rendered win, and the balance delta for every spin, and add an automated assertion that fails the build whenever UI win differs from API win or the balance delta does not reconcile."
+        }
+      },
+      "failure_counts": {
+        "FIN-005": 7,
+        "FIN-002": 4,
+        "FIN-001": 4,
+        "AUTO-002": 6,
+        "FIN-003": 4,
+        "BET-002": 2,
+        "REC-001": 1,
+        "UI-VISUAL-BASE-GAME-INITIAL": 2,
+        "NEG-011": 3,
+        "NET-001": 2,
+        "FIN-004": 3,
+        "FIN-011": 5,
+        "FIN-010": 5,
+        "BET-003": 1,
+        "BOUNDARY-001": 1
+      },
+      "last_rca": {
+        "classification": "automation_gap",
+        "root_cause": "AUTO-002 failed 1/3 autoplay spins on balance reconciliation. The rival-powered playbook requires the paired endround (same tid/round_id) to be merged and the canvas to settle before reconciling after an autoplay spin, so the failure most l",
+        "target_fail_id": "AUTO-002",
+        "tools_used": [],
+        "updated_at": "2026-12-16T15:26:21.282322+00:00"
+      },
+      "last_patch_verification": {
+        "status": "verified",
+        "reason": "No regression (0 <= 1 failures)",
+        "fixed_targets": [],
+        "verified_at": "2026-12-16T15:25:00.098725+00:00"
+      },
+      "pending_patch_verification": {
+        "snapshot": {
+          "name": "gnome-sweet-home",
+          "url": "https://www.gambl.com/games/rival-powered/gnome-sweet-home",
+          "capability_level": "L1",
+          "host_button": "Play for free",
+          "fullscreen_button": "Fullscreen",
+          "iframe_host": "www.casinocontroller.com",
+          "extra_api_hosts": [
+            "www.casinocontroller.com",
+            "casinocontroller.com"
           ],
-          "diagnostics": [
-            "BET-001 FAIL: verify bet_plus/bet_minus coordinates or increase post-win settle frames."
+          "endpoints": {
+            "spin": "/rival/engine/Slots/SlotsService.php",
+            "load": "/rival/engine/Session/SessionService.php"
+          },
+          "coords": {
+            "start": {
+              "rx": 0.5,
+              "ry": 0.86
+            },
+            "spin": {
+              "rx": 0.9354,
+              "ry": 0.5472
+            },
+            "autoplay": {
+              "rx": 0.9344,
+              "ry": 0.3117
+            },
+            "skip": {
+              "rx": 0.5,
+              "ry": 0.86
+            },
+            "bet_button": {
+              "rx": 0.6971,
+              "ry": 0.9198
+            },
+            "bet_plus": null,
+            "bet_minus": null,
+            "menu": {
+              "rx": 0.16,
+              "ry": 0.91
+            },
+            "bet_modal_close": {
+              "rx": 0.915,
+              "ry": 0.225
+            },
+            "menu_tabs": {
+              "settings": {
+                "rx": 0.5,
+                "ry": 0.28
+              },
+              "history": {
+                "rx": 0.68,
+                "ry": 0.28
+              },
+              "help": {
+                "rx": 0.85,
+                "ry": 0.28
+              }
+            },
+            "bonus_picks": [
+              {
+                "rx": 0.165,
+                "ry": 0.49
+              },
+              {
+                "rx": 0.28,
+                "ry": 0.4
+              },
+              {
+                "rx": 0.48,
+                "ry": 0.4
+              },
+              {
+                "rx": 0.7,
+                "ry": 0.56
+              },
+              {
+                "rx": 0.29,
+                "ry": 0.7
+              },
+              {
+                "rx": 0.41,
+                "ry": 0.7
+              }
+            ]
+          },
+          "use_space_spin": true,
+          "reconcile": null,
+          "hud_regions": {
+            "balance": {
+              "rx": 0.22,
+              "ry": 0.84,
+              "rw": 0.16,
+              "rh": 0.12
+            },
+            "win": {
+              "rx": 0.44,
+              "ry": 0.84,
+              "rw": 0.14,
+              "rh": 0.12
+            },
+            "bet": {
+              "rx": 0.63,
+              "ry": 0.84,
+              "rw": 0.16,
+              "rh": 0.12
+            }
+          },
+          "protocol": {
+            "field_map": {
+              "free_spins_left": "freespins_won",
+              "matrix": "payouts.[dynamic key].standard_payouts.symbols",
+              "balance_after": "balance",
+              "total_bet": "actionCost",
+              "total_win": "win",
+              "err_code": "error",
+              "round_id": "tid",
+              "tx_id": "tid",
+              "balance_before": "balance_before",
+              "ticket_bet": "bet",
+              "is_free_round": "freespin"
+            },
+            "provider": "rival-powered",
+            "currency": "USD",
+            "precision": 2,
+            "demo_constant_ids_allowed": true,
+            "operations": [
+              {
+                "operation": "load_game",
+                "method": "POST",
+                "path_suffix": "/server/SessionService.php"
+              },
+              {
+                "operation": "free_spin",
+                "method": "POST",
+                "path_suffix": "/server/SlotsService.php",
+                "response_equals": {
+                  "freespin": true
+                }
+              },
+              {
+                "operation": "spin_init",
+                "method": "POST",
+                "path_suffix": "/server/SlotsService.php"
+              }
+            ]
+          },
+          "capabilities": {
+            "auto_spin": true,
+            "buy_feature": false,
+            "free_spins": true,
+            "space_spin": true
+          },
+          "timing": {
+            "settle_frames": 120,
+            "post_reload_settle_s": 15,
+            "post_offline_settle_s": 14,
+            "post_bg_settle_s": 7
+          },
+          "provider": "rival-powered",
+          "startup_clicks": [
+            {
+              "rx": 0.5,
+              "ry": 0.86,
+              "label": "SKIP"
+            },
+            {
+              "rx": 0.5,
+              "ry": 0.861,
+              "label": "Skip / Continue (play-skip icon)"
+            }
           ],
-          "failed_ids": [
-            "BET-001",
-            "FIN-002",
-            "FIN-004",
-            "FIN-010",
-            "FIN-011"
-          ]
+          "flow": {
+            "post_reload_modal_retries": 4,
+            "post_bg_extra_wait_ms": 750,
+            "post_offline_extra_wait_ms": 1000,
+            "refocus_iframe_after_bg": true
+          }
         },
+        "patched_fields": [
+          "timing.settle_frames=270"
+        ],
+        "target_fail_ids": [
+          "AUTO-002"
+        ],
+        "baseline_fail_count": 1,
+        "run_dir": "20261216T151918099021Z-diligent",
+        "timestamp": "2026-12-16T15:26:21.282322+00:00"
+      }
+    },
+    "cream-of-the-crop": {
+      "runs_analyzed": 43,
+      "history": [
         {
           "timestamp": "2026-12-11T03:05:26.119887+00:00",
           "run_dir": "20261211T025428379032Z-diligent",
@@ -2470,43 +2610,345 @@
             "FIN-010",
             "FIN-011"
           ]
+        },
+        {
+          "timestamp": "2026-12-16T11:03:54.451858+00:00",
+          "run_dir": "20261216T110100272213Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T11:05:16.105942+00:00",
+          "run_dir": "20261216T110100272213Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T11:09:03.046182+00:00",
+          "run_dir": "20261216T110100272213Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "timing.settle_frames=270"
+          ],
+          "diagnostics": [
+            "BET-001 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BET-002 BLOCKED: verify bet_plus/bet_minus coordinates or increase post-win settle frames.",
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ],
+          "failed_ids": [
+            "AUTO-002"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T15:29:41.072413+00:00",
+          "run_dir": "20261216T152625967201Z-perfectionist",
+          "persona": "perfectionist",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [],
+          "failed_ids": []
+        },
+        {
+          "timestamp": "2026-12-16T15:33:19.759696+00:00",
+          "run_dir": "20261216T152625968265Z-diligent",
+          "persona": "diligent",
+          "ai_mode": "anthropic",
+          "learned_fields": [],
+          "diagnostics": [
+            "BONUS-TRIGGER blocked by modal; verify autospin_close / paytable_close / OCR fallback."
+          ],
+          "failed_ids": [
+            "AUTO-002"
+          ]
+        },
+        {
+          "timestamp": "2026-12-16T15:34:45.496897+00:00",
+          "run_dir": "20261216T152625968265Z-chaotic",
+          "persona": "chaotic",
+          "ai_mode": "anthropic",
+          "learned_fields": [
+            "ai_rca: timing.settle_frames=120"
+          ],
+          "diagnostics": [],
+          "failed_ids": [
+            "BOUNDARY-001",
+            "FIN-002",
+            "FIN-010",
+            "FIN-011"
+          ]
         }
       ],
-      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\cream-of-the-crop\\20261215T083641627360Z-chaotic",
-      "last_updated": "2026-12-15T08:55:27.773458+00:00",
+      "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\cream-of-the-crop\\20261216T152625968265Z-chaotic",
+      "last_updated": "2026-12-16T15:34:45.496897+00:00",
       "persona_synthesis": {
-        "generated_at": "2026-12-15T08:55:27.816695+00:00",
+        "generated_at": "2026-12-16T15:34:45.541329+00:00",
         "totals": {
           "personas_run": 3,
-          "pass": 110,
-          "fail": 8,
-          "blocked": 11,
-          "unique_bugs_total": 4
+          "pass": 58,
+          "fail": 6,
+          "blocked": 12,
+          "universal_bugs_total": 0,
+          "unique_bugs_total": 6
+        },
+        "universal_bugs": [],
+        "exclusive_by_persona": {
+          "diligent": [
+            "AUTO-002"
+          ],
+          "chaotic": [
+            "BOUNDARY-001",
+            "FIN-002",
+            "FIN-010",
+            "FIN-011",
+            "boundary-001-slow3g-double"
+          ]
         },
         "highlights": [
-          "Exclusive to diligent: FIN-003, bonus-hunt-11",
-          "Exclusive to chaotic: FIN-002, bonus-hunt-12"
-        ]
+          "Exclusive to diligent: AUTO-002",
+          "Exclusive to chaotic: BOUNDARY-001, FIN-002, FIN-010, FIN-011, boundary-001-slow3g-double"
+        ],
+        "ai_summary": {
+          "summary": "No defect reproduced across two or more personas, so there are no universal game bugs; the perfectionist persona passed all 18 UI checks. The chaotic persona's BOUNDARY-001, FIN-002, FIN-010, FIN-011 and boundary-001-slow3g-double failures share one root cause, a Slow-3G double-submit that accepted three rounds and left the balance off by 7.80, while the diligent persona's AUTO-002 autoplay reconciliation failure is a separate, persona-exclusive issue.",
+          "priority_action": "Make the spin request idempotent: disable the spin control while a request is in flight, attach a client-generated request ID that the server deduplicates, and reject any second spin for the same round. Then rerun the Slow-3G double-click scenario and FIN-002/010/011 to confirm the balance reconciles."
+        }
       },
       "failure_counts": {
         "FIN-005": 3,
-        "AUTO-002": 8,
+        "AUTO-002": 10,
         "FIN-004": 3,
         "FIN-001": 2,
         "NEG-011": 4,
         "REC-001": 5,
         "NET-001": 2,
         "UI-VISUAL-BASE-GAME-INITIAL": 2,
-        "FIN-002": 3,
-        "FIN-011": 4,
-        "FIN-010": 4,
+        "FIN-002": 4,
+        "FIN-011": 5,
+        "FIN-010": 5,
         "BET-001": 2,
         "FIN-003": 2,
         "UI-VIEWPORT-MOBILE-PORTRAIT": 1,
         "UI-VISUAL-POST-SPIN-2": 1,
         "UI-VIEWPORT-MOBILE-LANDSCAPE": 1,
         "UI-VIEWPORT-DESKTOP": 1,
-        "UI-VIEWPORT-LAPTOP": 1
+        "UI-VIEWPORT-LAPTOP": 1,
+        "BOUNDARY-001": 1
+      },
+      "last_rca": {
+        "classification": "mixed",
+        "root_cause": "BOUNDARY-001 is a double-deduction candidate, not a confirmed game bug. The Slow-3G double-click produced 7 SlotsService.php POST 200 responses, but the distinct tid/round_id pairs were not counted and balance was not reconciled against the",
+        "target_fail_id": "BOUNDARY-001",
+        "tools_used": [
+          "search_traffic",
+          "inspect_failure_screenshot"
+        ],
+        "updated_at": "2026-12-16T15:34:45.496897+00:00"
+      },
+      "last_patch_verification": {
+        "status": "verified",
+        "reason": "No regression (0 <= 1 failures)",
+        "fixed_targets": [],
+        "verified_at": "2026-12-16T15:29:41.072413+00:00"
+      },
+      "pending_patch_verification": {
+        "snapshot": {
+          "name": "cream-of-the-crop",
+          "url": "https://www.gambl.com/games/rival-powered/cream-of-the-crop",
+          "capability_level": "L1",
+          "host_button": "Play for free",
+          "fullscreen_button": "Fullscreen",
+          "iframe_host": "www.casinocontroller.com",
+          "extra_api_hosts": [
+            "www.casinocontroller.com",
+            "casinocontroller.com"
+          ],
+          "endpoints": {
+            "spin": "/rival/engine/Slots/SlotsService.php",
+            "load": "/rival/engine/Session/SessionService.php"
+          },
+          "coords": {
+            "start": {
+              "rx": 0.5,
+              "ry": 0.8325
+            },
+            "spin": {
+              "rx": 0.9354,
+              "ry": 0.5472
+            },
+            "autoplay": {
+              "rx": 0.9354,
+              "ry": 0.3117
+            },
+            "skip": {
+              "rx": 0.5,
+              "ry": 0.83
+            },
+            "bet_button": {
+              "rx": 0.6972,
+              "ry": 0.9207
+            },
+            "menu": {
+              "rx": 0.16,
+              "ry": 0.91
+            },
+            "bet_modal_close": {
+              "rx": 0.915,
+              "ry": 0.225
+            },
+            "menu_tabs": {
+              "settings": {
+                "rx": 0.5,
+                "ry": 0.28
+              },
+              "history": {
+                "rx": 0.68,
+                "ry": 0.28
+              },
+              "help": {
+                "rx": 0.85,
+                "ry": 0.28
+              }
+            },
+            "bonus_picks": [
+              {
+                "rx": 0.165,
+                "ry": 0.49
+              },
+              {
+                "rx": 0.28,
+                "ry": 0.4
+              },
+              {
+                "rx": 0.48,
+                "ry": 0.4
+              },
+              {
+                "rx": 0.7,
+                "ry": 0.56
+              },
+              {
+                "rx": 0.29,
+                "ry": 0.7
+              },
+              {
+                "rx": 0.41,
+                "ry": 0.7
+              }
+            ],
+            "bet_plus": null,
+            "bet_minus": null
+          },
+          "use_space_spin": true,
+          "reconcile": null,
+          "hud_regions": {
+            "balance": {
+              "rx": 0.22,
+              "ry": 0.84,
+              "rw": 0.16,
+              "rh": 0.12
+            },
+            "win": {
+              "rx": 0.44,
+              "ry": 0.84,
+              "rw": 0.14,
+              "rh": 0.12
+            },
+            "bet": {
+              "rx": 0.63,
+              "ry": 0.84,
+              "rw": 0.16,
+              "rh": 0.12
+            }
+          },
+          "protocol": {
+            "field_map": {
+              "free_spins_left": "freespins_won",
+              "matrix": "payouts.[dynamic key].standard_payouts.symbols",
+              "balance_after": "balance",
+              "total_bet": "actionCost",
+              "total_win": "win",
+              "err_code": "error",
+              "round_id": "tid",
+              "tx_id": "tid",
+              "balance_before": "balance_before",
+              "ticket_bet": "bet",
+              "is_free_round": "freespin"
+            },
+            "provider": "rival-powered",
+            "currency": "USD",
+            "precision": 2,
+            "demo_constant_ids_allowed": true,
+            "operations": [
+              {
+                "operation": "load_game",
+                "method": "POST",
+                "path_suffix": "/server/SessionService.php"
+              },
+              {
+                "operation": "free_spin",
+                "method": "POST",
+                "path_suffix": "/server/SlotsService.php",
+                "response_equals": {
+                  "freespin": true
+                }
+              },
+              {
+                "operation": "spin_init",
+                "method": "POST",
+                "path_suffix": "/server/SlotsService.php"
+              }
+            ]
+          },
+          "capabilities": {
+            "auto_spin": true,
+            "buy_feature": false,
+            "free_spins": true,
+            "space_spin": true
+          },
+          "timing": {
+            "settle_frames": 270,
+            "post_reload_settle_s": 15,
+            "post_offline_settle_s": 14,
+            "post_bg_settle_s": 7
+          },
+          "provider": "rival-powered",
+          "startup_clicks": [
+            {
+              "rx": 0.5,
+              "ry": 0.8325,
+              "label": "Skip intro"
+            },
+            {
+              "rx": 0.5,
+              "ry": 0.83,
+              "label": "skip"
+            }
+          ],
+          "flow": {
+            "post_reload_modal_retries": 4,
+            "post_bg_extra_wait_ms": 750,
+            "post_offline_extra_wait_ms": 1000,
+            "refocus_iframe_after_bg": true
+          }
+        },
+        "patched_fields": [
+          "ai_rca: timing.settle_frames=120"
+        ],
+        "target_fail_ids": [
+          "BOUNDARY-001",
+          "FIN-002",
+          "FIN-010",
+          "FIN-011"
+        ],
+        "baseline_fail_count": 4,
+        "run_dir": "20261216T152625968265Z-chaotic",
+        "timestamp": "2026-12-16T15:34:45.496897+00:00"
       }
     }
   }

@@ -19,8 +19,8 @@
       "ry": 0.8325
     },
     "spin": {
-      "rx": 0.9294,
-      "ry": 0.5484
+      "rx": 0.9354,
+      "ry": 0.5472
     },
     "autoplay": {
       "rx": 0.9354,
@@ -31,8 +31,8 @@
       "ry": 0.83
     },
     "bet_button": {
-      "rx": 0.714,
-      "ry": 0.92
+      "rx": 0.6972,
+      "ry": 0.9207
     },
     "menu": {
       "rx": 0.16,
@@ -153,7 +153,10 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 180
+    "settle_frames": 120,
+    "post_reload_settle_s": 15,
+    "post_offline_settle_s": 14,
+    "post_bg_settle_s": 7
   },
   "provider": "rival-powered",
   "startup_clicks": [
@@ -161,6 +164,17 @@
       "rx": 0.5,
       "ry": 0.8325,
       "label": "Skip intro"
+    },
+    {
+      "rx": 0.5,
+      "ry": 0.83,
+      "label": "skip"
     }
-  ]
+  ],
+  "flow": {
+    "post_reload_modal_retries": 4,
+    "post_bg_extra_wait_ms": 750,
+    "post_offline_extra_wait_ms": 1000,
+    "refocus_iframe_after_bg": true
+  }
 }

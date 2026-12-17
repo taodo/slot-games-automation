@@ -16,6 +16,7 @@ from persona_planner import (
     ActionTraceRecorder,
     build_persona_plan,
     list_persona_ids,
+    load_persona_soul,
     load_personas_config,
 )
 
@@ -239,8 +240,236 @@ class TestMultiPersonaAgent(unittest.TestCase):
             self.assertIn('slow_network_double_submit', plan['adaptive_priorities'])
             self.assertEqual(plan['steps'][1]['action_type'], 'slow_network_double_submit')
             action_types = {s['action_type'] for s in plan['steps']}
-            for expected_a in ('autoplay', 'settings_menu', 'slam_stop', 'dynamic_paytable'):
+            for expected_a in ('slam_stop', 'mid_spin_bet_change', 'offline_reconnect', 'reload_recovery'):
                 self.assertIn(expected_a, action_types)
+
+    def test_persona_soul_md_slot1_injection_and_role_specialization(self):
+        from ai_provider import AIProviderClient
+
+        captured = {}
+
+        class _CapturingAIClient:
+            def text_json(self, prompt, system_prompt=None):
+                captured['prompt'] = prompt
+                captured['system_prompt'] = system_prompt
+                return {'steps': [{'action_type': 'visual_hud_audit', 'params': {}, 'reason': 'soul check'}]}
+
+        combined_actions = set()
+        for pid in ('perfectionist', 'diligent', 'chaotic'):
+            soul = load_persona_soul(pid)
+            self.assertIn('# SOUL:', soul)
+            plan = build_persona_plan(pid, profile={'name': 'demo-slot'}, ai_client=None)
+            self.assertTrue(plan['soul_loaded'])
+            self.assertEqual(plan['soul_prompt'], soul)
+            combined_actions.update(s['action_type'] for s in plan['steps'])
+
+        # Specialized personas should not duplicate every action, yet union covers all core pillars
+        perf_actions = {s['action_type'] for s in build_persona_plan('perfectionist')['steps']}
+        dili_actions = {s['action_type'] for s in build_persona_plan('diligent')['steps']}
+        chao_actions = {s['action_type'] for s in build_persona_plan('chaotic')['steps']}
+        self.assertIn('visual_hud_audit', perf_actions)
+        self.assertNotIn('mocked_negative', perf_actions)
+        self.assertIn('bonus_hunt', dili_actions)
+        self.assertNotIn('reload_recovery', dili_actions)
+        self.assertIn('mid_spin_bet_change', chao_actions)
+        self.assertNotIn('viewport_audit', chao_actions)
+        for pillar in ('visual_hud_audit', 'viewport_audit', 'autoplay', 'bonus_hunt', 'reload_recovery', 'mocked_negative'):
+            self.assertIn(pillar, combined_actions)
+
+        # AI planner injects SOUL.md into Slot #1 system_prompt
+        ai_plan = build_persona_plan('perfectionist', profile={'name': 'demo-slot'}, ai_client=_CapturingAIClient())
+        self.assertEqual(ai_plan['planner_mode'], 'ai')
+        self.assertIn('The Perfectionist', captured.get('system_prompt') or '')
+
+        # AIProviderClient places system_prompt in Slot #1 for both Anthropic & OpenAI
+        seen_payloads = []
+        client_anth = AIProviderClient('anthropic', 'sk-test', system_prompt='# SOUL: Test')
+        client_anth._post = lambda url, headers, payload, timeout=45: (seen_payloads.append(payload) or {'content': [{'type': 'text', 'text': '{"ok": true}'}]})
+        client_anth.text_json('hello')
+        self.assertEqual(seen_payloads[-1].get('system'), '# SOUL: Test')
+
+        client_oai = AIProviderClient('openai', 'sk-test', system_prompt='# SOUL: OpenAI')
+        client_oai._post = lambda url, headers, payload, timeout=45: (seen_payloads.append(payload) or {'choices': [{'message': {'content': '{"ok": true}'}}]})
+        client_oai.text_json('hello')
+        self.assertEqual(seen_payloads[-1]['messages'][0], {'role': 'system', 'content': '# SOUL: OpenAI'})
+
+    def test_honcho_lite_behavior_snapshot_and_persona_aware_rca_loop(self):
+        from hermes_harness import build_game_behavior_snapshot, index_episodic_run, learn_from_run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            kb_path = tpath / 'hermes_knowledge.json'
+            db_path = tpath / 'hermes_episodic.db'
+            hist_path = tpath / 'run_history.jsonl'
+            prof_path = tpath / 'demo-slot.json'
+            rules_path = tpath / 'SLOT_GAME_FLOW_RULES.md'
+
+            # 1. Seed run_history.jsonl with a flaky NET-001 check (PASS -> FAIL)
+            hist_rows = [
+                {'game': 'demo-slot', 'provider': 'mock-prov', 'pass_rate': 95.0, 'passed_ids': ['NET-001', 'REC-001'], 'failed_ids': []},
+                {'game': 'demo-slot', 'provider': 'mock-prov', 'pass_rate': 88.0, 'passed_ids': ['REC-001'], 'failed_ids': ['NET-001']},
+            ]
+            hist_path.write_text('\n'.join(json.dumps(r) for r in hist_rows) + '\n', encoding='utf-8')
+
+            # 2. Seed SQLite FTS5 episodic DB
+            index_episodic_run(
+                tpath / 'old-run',
+                game_id='demo-slot',
+                provider='mock-prov',
+                persona='chaotic',
+                failed_ids=['NET-001'],
+                learned_fields=['self_heal.timing.post_offline_settle_s=10'],
+                diagnostics=['Reconnect slow'],
+                db_path=db_path,
+            )
+
+            # 3. Synthesize cross-persona run with 1 universal bug (FIN-002) and 1 exclusive chaotic bug (NEG-011)
+            dirs = {}
+            for pid, fails in (('diligent', ['FIN-002']), ('chaotic', ['FIN-002', 'NEG-011'])):
+                rd = tpath / f'run-{pid}'
+                rd.mkdir()
+                (rd / 'summary.json').write_text(json.dumps({
+                    'game': 'demo-slot',
+                    'persona': pid,
+                    'scenarios': [{'id': fid, 'status': 'FAIL', 'detail': f'{fid} failed'} for fid in fails],
+                }), encoding='utf-8')
+                (rd / 'normalized_analysis.json').write_text(json.dumps({'game': 'demo-slot', 'financial_assertions': {}}), encoding='utf-8')
+                dirs[pid] = rd
+
+            synth = synthesize_cross_persona(dirs, game_id='demo-slot', knowledge_path=kb_path)
+            self.assertEqual(synth['totals']['universal_bugs_total'], 1)
+            self.assertEqual(synth['universal_bugs'][0]['id'], 'FIN-002')
+            self.assertEqual(synth['exclusive_by_persona'].get('chaotic'), ['NEG-011'])
+            self.assertTrue(any('Universal (2+ personas): FIN-002' in h for h in synth['cross_persona_highlights']))
+
+            # 4. Honcho-lite Game Behavior Snapshot aggregates KB + flaky history + episodic DB
+            snap = build_game_behavior_snapshot(
+                'demo-slot',
+                provider='mock-prov',
+                knowledge_path=kb_path,
+                episodic_db_path=db_path,
+                history_path=hist_path,
+            )
+            self.assertIn('NET-001', snap['flaky_checks'])
+            self.assertIn('FIN-002', snap['universal_bugs'])
+            self.assertEqual(snap['exclusive_by_persona'].get('chaotic'), ['NEG-011'])
+            self.assertEqual(len(snap['recent_episodes']), 1)
+            self.assertIn('## Game Behavior Model: demo-slot (mock-prov)', snap['snapshot_md'])
+
+            # 5. build_persona_plan injects Slot #1 SOUL + Slot #2 Behavior Snapshot and boosts flaky NET-001
+            seen_plan_call = {}
+
+            class _PlanAI:
+                def text_json(self, prompt, system_prompt=None):
+                    seen_plan_call['prompt'] = prompt
+                    seen_plan_call['system_prompt'] = system_prompt
+                    return {'steps': [
+                        {'action_type': 'normal_spin', 'params': {}, 'reason': 'baseline'},
+                        {'action_type': 'reload_recovery', 'params': {}, 'reason': 'rec'},
+                        {'action_type': 'offline_reconnect', 'params': {}, 'reason': 'flaky net'},
+                    ]}
+
+            plan = build_persona_plan(
+                'chaotic',
+                profile={'name': 'demo-slot', 'provider': 'mock-prov'},
+                ai_client=_PlanAI(),
+                knowledge_path=kb_path,
+                episodic_db_path=db_path,
+                history_path=hist_path,
+            )
+            self.assertIn('The Chaotic User', seen_plan_call.get('system_prompt') or '')
+            self.assertIn('## Game Behavior Model: demo-slot', seen_plan_call.get('prompt') or '')
+            self.assertIn('offline_reconnect', plan['adaptive_priorities'])
+            self.assertEqual(plan['steps'][1]['action_type'], 'offline_reconnect')
+
+            # 6. Persona-aware Hermes RCA receives Persona Lens + Game Behavior Model and writes Bug Scope to report
+            prof_path.write_text(json.dumps({'name': 'demo-slot', 'provider': 'mock-prov', 'coords': {}, 'protocol': {}}), encoding='utf-8')
+            rca_prompts = []
+
+            class _RcaAI:
+                provider = 'anthropic'
+                usage = {'calls': 1}
+
+                def text_json(self, prompt):
+                    rca_prompts.append(prompt)
+                    return {
+                        'action': 'finish',
+                        'classification': 'game_bug',
+                        'bug_scope': 'persona_specific',
+                        'root_cause': 'Tab backgrounding under Chaotic stress triggers canvas pause.',
+                        'runtime_overrides': {},
+                        'target_fail_id': 'NEG-011',
+                        'new_rule': None,
+                        'promote_to_playbook': False,
+                    }
+
+            res = learn_from_run(
+                dirs['chaotic'],
+                game_id='demo-slot',
+                profile_path=prof_path,
+                ai_client=_RcaAI(),
+                knowledge_path=kb_path,
+                rules_path=rules_path,
+                episodic_db_path=db_path,
+                persona='chaotic',
+            )
+            self.assertEqual(res['rca']['bug_scope'], 'persona_specific')
+            self.assertTrue(any('Active Persona Lens (chaotic SOUL.md' in p for p in rca_prompts))
+            self.assertTrue(any('## Game Behavior Model: demo-slot' in p for p in rca_prompts))
+            hr_md = (dirs['chaotic'] / 'hermes_report.md').read_text(encoding='utf-8')
+            self.assertIn('- **Persona:** `chaotic`', hr_md)
+            self.assertIn('- **Bug Scope:** `persona_specific`', hr_md)
+
+    def test_suite_dedup_autoplay_order_persona_dropdown_and_slack_rca(self):
+        from notify_qa_alerts import _truncate_clean, build_summary_payload
+
+        # 1. AI planner returning duplicate bet_adjustment and autoplay-before-bet must be deduplicated & ordered safely
+        ai_dup = _MockAIClient({'steps': [
+            {'action_type': 'normal_spin', 'params': {}, 'reason': 'base'},
+            {'action_type': 'autoplay', 'params': {}, 'reason': 'auto first'},
+            {'action_type': 'bet_adjustment', 'params': {}, 'reason': 'min'},
+            {'action_type': 'bet_adjustment', 'params': {}, 'reason': 'max'},
+            {'action_type': 'bet_adjustment', 'params': {}, 'reason': 'mid'},
+        ]})
+        plan = build_persona_plan('diligent', profile={'name': 'demo-slot'}, ai_client=ai_dup)
+        atypes = [s['action_type'] for s in plan['steps']]
+        self.assertEqual(atypes.count('bet_adjustment'), 1)
+        self.assertLess(atypes.index('bet_adjustment'), atypes.index('autoplay'))
+
+        # 2. Persona comparison dropdown lists all available games
+        comp_html = render_persona_comparison_html(
+            {'game': 'gushers-gold', 'personas': {'diligent': {'name': 'The Diligent Tester'}}},
+            available_games=['gushers-gold', 'karak-forge', 'fur-balls'],
+        )
+        self.assertIn('id="persona-game-select"', comp_html)
+        self.assertIn('value="persona_run_report_karak-forge.html"', comp_html)
+        self.assertIn('value="persona_run_report_fur-balls.html"', comp_html)
+
+        # 3. Clean truncation & per-game indented Slack RCA formatting
+        self.assertEqual(
+            _truncate_clean('BET-001 reports bet 0.05 after a bet-increase attempt. HUD OCR failed on modal.', max_len=65),
+            'BET-001 reports bet 0.05 after a bet-increase attempt.',
+        )
+        self.assertEqual(
+            _truncate_clean('Short sentence without period ending right at word boundary here', max_len=35),
+            'Short sentence without period...',
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            hist_p = tpath / 'run_history.jsonl'
+            kb_p = tpath / 'hermes_knowledge.json'
+            hist_p.write_text('\n'.join([
+                json.dumps({'game': 'fur-balls', 'provider': 'pariplay', 'pass': 10, 'fail': 1, 'blocked': 0, 'pass_rate': 90.9, 'failed_ids': ['FIN-001']}),
+                json.dumps({'game': 'karak-forge', 'provider': 'gaming1', 'pass': 12, 'fail': 1, 'blocked': 0, 'pass_rate': 92.3, 'failed_ids': ['BET-002']}),
+            ]), encoding='utf-8')
+            kb_p.write_text(json.dumps({'games': {
+                'fur-balls': {'last_rca': {'classification': 'automation_gap', 'root_cause': 'Opening balance OCR missed HUD region. Adjust hud_regions.'}},
+                'karak-forge': {'last_rca': {'classification': 'automation_gap', 'root_cause': 'Bet minus click did not register within settle window.'}},
+            }}), encoding='utf-8')
+            payload = build_summary_payload(history_path=hist_p, knowledge_path=kb_p)
+            takeaway_txt = payload['blocks'][-2]['text']['text']
+            self.assertIn('• *Hermes AI RCA:*\n    ◦ `fur-balls` [Test_Config]:', takeaway_txt)
+            self.assertIn('\n    ◦ `karak-forge` [Test_Config]:', takeaway_txt)
 
 
 if __name__ == '__main__':

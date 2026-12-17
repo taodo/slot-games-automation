@@ -3,6 +3,8 @@ import base64
 import json
 from hashlib import sha256
 import re
+import threading
+import time
 from collections import deque
 from datetime import datetime, timezone
 from urllib.parse import parse_qsl, urlsplit
@@ -130,6 +132,7 @@ class PassiveNetwork:
     def __init__(self, page, output, scenario, projection_path=None, allowed_hosts=None):
         self.output = output
         self.scenario = scenario
+        self._publish_lock = threading.Lock()
         self.projection_path = projection_path or output.with_name('projection.json')
         if allowed_hosts == '*':
             self.allowed_hosts = None
@@ -249,16 +252,25 @@ class PassiveNetwork:
         self.publish()
 
     def publish(self):
-        config_path = self.projection_path
-        config = json.loads(config_path.read_text(encoding='utf-8')) if config_path.exists() else {}
-        check_path = self.output.with_suffix('.ui-checks')
-        ui_checks = json.loads(check_path.read_text(encoding='utf-8')) if check_path.exists() else {}
-        temporary = self.output.with_suffix('.tmp')
-        with temporary.open('w', encoding='utf-8') as stream:
-            for row, request, response in self.samples:
-                rules = config.get(row['url'], {})
-                fields = set(rules.get('fields', []))
-                identifiers = set(rules.get('identifiers', []))
-                sample = dict(row, request=self.project(request, (), fields, identifiers, ui_checks), response=self.project(response, (), fields, identifiers, ui_checks))
-                stream.write(json.dumps(sample, ensure_ascii=True) + '\n')
-        temporary.replace(self.output)
+        with self._publish_lock:
+            config_path = self.projection_path
+            config = json.loads(config_path.read_text(encoding='utf-8')) if config_path.exists() else {}
+            check_path = self.output.with_suffix('.ui-checks')
+            ui_checks = json.loads(check_path.read_text(encoding='utf-8')) if check_path.exists() else {}
+            temporary = self.output.with_suffix('.tmp')
+            samples_snapshot = list(self.samples)
+            with temporary.open('w', encoding='utf-8') as stream:
+                for row, request, response in samples_snapshot:
+                    rules = config.get(row['url'], {})
+                    fields = set(rules.get('fields', []))
+                    identifiers = set(rules.get('identifiers', []))
+                    sample = dict(row, request=self.project(request, (), fields, identifiers, ui_checks), response=self.project(response, (), fields, identifiers, ui_checks))
+                    stream.write(json.dumps(sample, ensure_ascii=True) + '\n')
+            for attempt in range(6):
+                try:
+                    temporary.replace(self.output)
+                    break
+                except PermissionError:
+                    if attempt == 5:
+                        raise
+                    time.sleep(0.05)

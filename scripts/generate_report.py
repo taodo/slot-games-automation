@@ -1185,9 +1185,12 @@ def render_showcase_html(game_entries, generated_at, unit_passed=True, unit_retu
                 try:
                     hr_txt = (Path(run_dir_p) / 'hermes_report.md').read_text(encoding='utf-8')
                     cls_m = re.search(r'-\s+\*\*Classification:\*\*\s+`([^`]+)`', hr_txt)
+                    scope_m = re.search(r'-\s+\*\*Bug Scope:\*\*\s+`([^`]+)`', hr_txt)
                     rc_m = re.search(r'-\s+\*\*Root Cause:\*\*\s+(.+)', hr_txt)
                     if rc_m and (not cls_m or cls_m.group(1).lower() != 'none'):
                         cls_lbl = cls_m.group(1).upper() if cls_m else 'RCA'
+                        if scope_m and scope_m.group(1).lower() not in ('unknown', 'none', cls_lbl.lower()):
+                            cls_lbl = f'{cls_lbl} | {scope_m.group(1).upper()}'
                         rca_note = (
                             f'<div class="rca-note"><strong>Hermes AI RCA [{esc(cls_lbl)}]:</strong> '
                             f'{esc(rc_m.group(1).strip()[:240])}</div>'
@@ -1461,7 +1464,7 @@ function toggleFlakyDetails(rowId, btn) {{
 </html>'''
 
 
-def render_persona_comparison_html(persona_summary, game_dir=None, report_dir=None):
+def render_persona_comparison_html(persona_summary, game_dir=None, report_dir=None, available_games=None):
     """Render a simple, easy-to-read side-by-side comparison HTML (persona_run_report.html) across 3 persona runs."""
     import os
     ps = persona_summary or {}
@@ -1619,24 +1622,82 @@ def render_persona_comparison_html(persona_summary, game_dir=None, report_dir=No
             f'</div>'
         )
 
-    exclusive_cards = []
+    def _format_finding_detail_html(raw_detail):
+        txt = str(raw_detail or '').strip()
+        m_vis = re.match(r'^overflow=(True|False)\s*;\s*visual_issues=(\[.*\])$', txt, re.DOTALL)
+        if m_vis:
+            import ast
+            ov_txt = 'Yes' if m_vis.group(1) == 'True' else 'No'
+            try:
+                issues = ast.literal_eval(m_vis.group(2))
+            except Exception:
+                issues = None
+            if isinstance(issues, list) and issues:
+                items = ''.join(f'<li>{esc(it)}</li>' for it in issues)
+                return f'<div class="meta">Viewport overflow: <strong>{ov_txt}</strong></div><ul class="issue-list">{items}</ul>'
+        return f'<div>{esc(txt)}</div>'
+
+    exclusive_rows = []
     for pid in order:
         pinfo = pmap[pid]
         run_name = pinfo.get('run_name') or (Path(pinfo['run_dir']).name if pinfo.get('run_dir') else '')
         rdir = Path(pinfo.get('run_dir') or '') if pinfo.get('run_dir') else None
         run_prefix = _rel_run_prefix(rdir, run_name)
+        rca_line = ''
+        if rdir and (rdir / 'hermes_report.md').exists():
+            try:
+                hr_txt = (rdir / 'hermes_report.md').read_text(encoding='utf-8')
+                cls_m = re.search(r'-\s+\*\*Classification:\*\*\s+`([^`]+)`', hr_txt)
+                rc_m = re.search(r'-\s+\*\*Root Cause:\*\*\s+(.+)', hr_txt)
+                if rc_m and (not cls_m or cls_m.group(1).lower() != 'none'):
+                    cls_lbl = cls_m.group(1).upper() if cls_m else 'RCA'
+                    rc_clean = rc_m.group(1).strip()
+                    if len(rc_clean) > 220:
+                        rc_clean = rc_clean[:220].rsplit(' ', 1)[0] + '...'
+                    rca_line = f'<div class="rca-note"><strong>Hermes AI RCA [{esc(cls_lbl)}]:</strong> {esc(rc_clean)}</div>'
+            except Exception:
+                rca_line = ''
         for u in (pinfo.get('unique_bugs') or []):
             uid = str(u.get('id') or '')
+            utitle, _ = _describe_test_case(uid)
             udetail = str(u.get('detail') or '')
             _, _, ev, _ = check_matrix.get(uid, {}).get(pid, (None, None, None, run_prefix))
             ev_html = render_comp_evidence(ev, run_prefix)
-            trace_link = f' &middot; <a class="ev-link" href="{esc(run_prefix)}{esc(pinfo["action_trace"])}" target="_blank">action_trace.json</a>' if (run_prefix and pinfo.get('action_trace')) else ''
-            exclusive_cards.append(
-                f'<li><strong>[{esc(pid)}] {esc(uid)}</strong>: {esc(udetail)} '
-                f'<span class="meta">({ev_html}{trace_link})</span></li>'
+            trace_link = f'<br><a class="ev-link" href="{esc(run_prefix)}{esc(pinfo["action_trace"])}" target="_blank">action_trace.json</a>' if (run_prefix and pinfo.get('action_trace')) else ''
+            exclusive_rows.append(
+                f'<tr>'
+                f'<td><span class="badge badge-persona">{esc(pinfo.get("name") or pid)}</span></td>'
+                f'<td><strong>{esc(uid)}</strong><div class="meta">{esc(utitle)}</div></td>'
+                f'<td class="expl-cell">{_format_finding_detail_html(udetail)}{rca_line}</td>'
+                f'<td style="white-space:nowrap">{ev_html}{trace_link}</td>'
+                f'</tr>'
             )
-    hl_items = ''.join(exclusive_cards) or ''.join(f'<li>{esc(h)}</li>' for h in (ps.get('cross_persona_highlights') or [])) or '<li class="muted">No persona-exclusive failures detected.</li>'
+    if exclusive_rows:
+        findings_body = (
+            '<table><thead><tr><th>Persona</th><th>Test ID</th><th>Finding Details</th><th>Evidence</th></tr></thead>'
+            f'<tbody>{"".join(exclusive_rows)}</tbody></table>'
+        )
+    elif ps.get('cross_persona_highlights'):
+        findings_body = '<ul style="margin:0;padding-left:20px">' + ''.join(f'<li>{esc(h)}</li>' for h in ps['cross_persona_highlights']) + '</ul>'
+    else:
+        findings_body = '<div class="muted">No persona-exclusive failures detected.</div>'
     col_headers = ''.join(f'<th>{esc(pmap[p].get("name") or p)}</th>' for p in order)
+
+    games_list = [str(g) for g in (available_games or []) if g]
+    if games_list and game not in games_list:
+        games_list.insert(0, game)
+    if len(games_list) > 1:
+        opts = ''.join(
+            f'<option value="persona_run_report_{esc(g)}.html"{" selected" if g == game else ""}>{esc(g)}</option>'
+            for g in games_list
+        )
+        title_html = (
+            f'Multi-Persona QA Comparison &mdash; '
+            f'<select id="persona-game-select" class="game-select" aria-label="Select game" '
+            f'onchange="if(this.value) window.location.href=this.value">{opts}</select>'
+        )
+    else:
+        title_html = f'Multi-Persona QA Comparison — {esc(game)}'
 
     return f'''<!doctype html>
 <html lang="en" data-theme="dark">
@@ -1684,13 +1745,17 @@ def render_persona_comparison_html(persona_summary, game_dir=None, report_dir=No
   .case-card pre {{ margin:8px 0 0; padding:8px; background:var(--bg); border:1px solid var(--border); border-radius:6px; font-size:0.75rem; white-space:pre-wrap; word-break:break-word; }}
   .muted {{ color:var(--muted); }}
   .empty-row {{ text-align:center; padding:18px; }}
+  .badge-persona {{ background:rgba(56,189,248,.16); color:var(--accent); border:1px solid rgba(56,189,248,.35); }}
+  .issue-list {{ margin:6px 0 0; padding-left:18px; display:flex; flex-direction:column; gap:4px; font-size:0.84rem; }}
+  .rca-note {{ margin-top:8px; padding:7px 10px; background:rgba(56,189,248,.08); border-left:3px solid var(--accent); border-radius:4px; font-size:0.8rem; color:var(--muted); }}
+  .game-select {{ background:var(--card-alt); color:var(--text); border:1px solid var(--accent); border-radius:8px; padding:4px 10px; font-size:1.15rem; font-weight:700; cursor:pointer; vertical-align:middle; }}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
-      <h1>Multi-Persona QA Comparison — {esc(game)}</h1>
+      <h1>{title_html}</h1>
       <div class="meta">Personas Compared: <strong>{len(order)}</strong> &middot; Generated: <strong>{esc(generated_at)}</strong></div>
     </div>
     <div><button class="filter-btn" type="button" onclick="toggleTheme()">Toggle Light/Dark</button></div>
@@ -1700,7 +1765,7 @@ def render_persona_comparison_html(persona_summary, game_dir=None, report_dir=No
 
   <section class="section">
     <div class="section-head"><h2>Key Differences &amp; Exclusive Findings</h2></div>
-    <ul style="margin:0;padding-left:20px">{hl_items}</ul>
+    {findings_body}
   </section>
 
   <section class="section">
@@ -1853,9 +1918,10 @@ def build_report(run_dir=None, games=None):
     if auto_runs.exists():
         persona_dirs = [gdir for gdir in sorted(p for p in auto_runs.iterdir() if p.is_dir()) if (gdir / 'persona_summary.json').exists()]
         persona_dirs.sort(key=lambda p: (p / 'persona_summary.json').stat().st_mtime, reverse=True)
+        avail_games = [p.name for p in persona_dirs]
         for idx, gdir in enumerate(persona_dirs):
             ps_data = json.loads((gdir / 'persona_summary.json').read_text(encoding='utf-8'))
-            comp_html = render_persona_comparison_html(ps_data, game_dir=gdir, report_dir=reports_dir)
+            comp_html = render_persona_comparison_html(ps_data, game_dir=gdir, report_dir=reports_dir, available_games=avail_games)
             (reports_dir / f'persona_run_report_{gdir.name}.html').write_text(comp_html, encoding='utf-8')
             if idx == 0:
                 (reports_dir / 'persona_run_report.html').write_text(comp_html, encoding='utf-8')

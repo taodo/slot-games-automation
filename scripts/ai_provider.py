@@ -51,10 +51,11 @@ OPENAI_FALLBACK_MODELS = (
 
 
 class AIProviderClient:
-    def __init__(self, provider, api_key, model=None, max_calls=None):
+    def __init__(self, provider, api_key, model=None, max_calls=None, system_prompt=None):
         self.provider = provider.lower()
         self.api_key = api_key
         self._explicit_model = model
+        self.system_prompt = str(system_prompt).strip() if system_prompt else None
         if model:
             self.model = model
         elif self.provider == 'anthropic':
@@ -112,12 +113,21 @@ class AIProviderClient:
                 raise last_err from err
         raise last_err
 
-    def vision_json(self, image_path, prompt):
+    def set_persona_soul(self, soul_text):
+        """Attach a persona SOUL.md text to Slot #1 (system prompt) for all subsequent calls."""
+        self.system_prompt = str(soul_text).strip() if soul_text else None
+
+    def _effective_system_prompt(self, system_prompt=None):
+        raw = system_prompt if system_prompt is not None else self.system_prompt
+        return str(raw).strip() if raw else ''
+
+    def vision_json(self, image_path, prompt, system_prompt=None):
         """Send an image + prompt and return parsed JSON."""
         raw_bytes = Path(image_path).read_bytes()
         b64 = base64.b64encode(raw_bytes).decode('ascii')
         ext = Path(image_path).suffix.lower()
         mime = 'image/jpeg' if ext in ('.jpg', '.jpeg') else 'image/png'
+        sys_txt = self._effective_system_prompt(system_prompt)
 
         if self.provider == 'anthropic':
             payload = {
@@ -131,6 +141,8 @@ class AIProviderClient:
                     ],
                 }],
             }
+            if sys_txt:
+                payload['system'] = sys_txt
             headers = {
                 'x-api-key': self.api_key,
                 'anthropic-version': '2023-06-01',
@@ -140,16 +152,19 @@ class AIProviderClient:
             text = ''.join(b.get('text', '') for b in res.get('content', []) if b.get('type') == 'text')
             return _extract_json(text)
 
+        messages = [{
+            'role': 'user',
+            'content': [
+                {'type': 'text', 'text': prompt + '\nReturn ONLY valid JSON.'},
+                {'type': 'image_url', 'image_url': {'url': f'data:{mime};base64,{b64}'}},
+            ],
+        }]
+        if sys_txt:
+            messages.insert(0, {'role': 'system', 'content': sys_txt})
         payload = {
             'model': self.model,
             'response_format': {'type': 'json_object'},
-            'messages': [{
-                'role': 'user',
-                'content': [
-                    {'type': 'text', 'text': prompt + '\nReturn ONLY valid JSON.'},
-                    {'type': 'image_url', 'image_url': {'url': f'data:{mime};base64,{b64}'}},
-                ],
-            }],
+            'messages': messages,
         }
         headers = {
             'Authorization': f'Bearer {self.api_key}',
@@ -159,14 +174,17 @@ class AIProviderClient:
         text = res['choices'][0]['message']['content']
         return _extract_json(text)
 
-    def text_json(self, prompt):
+    def text_json(self, prompt, system_prompt=None):
         """Send a text-only prompt and return parsed JSON."""
+        sys_txt = self._effective_system_prompt(system_prompt)
         if self.provider == 'anthropic':
             payload = {
                 'model': self.model,
                 'max_tokens': 1500,
                 'messages': [{'role': 'user', 'content': prompt + '\nReturn ONLY valid JSON.'}],
             }
+            if sys_txt:
+                payload['system'] = sys_txt
             headers = {
                 'x-api-key': self.api_key,
                 'anthropic-version': '2023-06-01',
@@ -176,10 +194,13 @@ class AIProviderClient:
             text = ''.join(b.get('text', '') for b in res.get('content', []) if b.get('type') == 'text')
             return _extract_json(text)
 
+        messages = [{'role': 'user', 'content': prompt + '\nReturn ONLY valid JSON.'}]
+        if sys_txt:
+            messages.insert(0, {'role': 'system', 'content': sys_txt})
         payload = {
             'model': self.model,
             'response_format': {'type': 'json_object'},
-            'messages': [{'role': 'user', 'content': prompt + '\nReturn ONLY valid JSON.'}],
+            'messages': messages,
         }
         headers = {
             'Authorization': f'Bearer {self.api_key}',

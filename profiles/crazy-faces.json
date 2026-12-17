@@ -19,12 +19,12 @@
       "ry": 0.892
     },
     "bet_plus": {
-      "rx": 0.8242,
-      "ry": 0.9156
+      "rx": 0.7979,
+      "ry": 0.9157
     },
     "bet_minus": {
-      "rx": 0.6962,
-      "ry": 0.9156
+      "rx": 0.6809,
+      "ry": 0.9157
     },
     "autoplay": {
       "rx": 0.4173,
@@ -102,7 +102,13 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 180
+    "settle_frames": 180,
+    "post_reload_settle_s": 16,
+    "post_reload_iframe_wait_s": 15
   },
-  "provider": "espresso-games"
+  "provider": "espresso-games",
+  "flow": {
+    "post_reload_modal_retries": 4,
+    "refocus_iframe_after_bg": true
+  }
 }
