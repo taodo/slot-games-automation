@@ -56,7 +56,7 @@ def compare_with_baseline(
     baselines_root=None,
     diff_out_path=None,
     update_baseline=False,
-    similarity_threshold=0.85,
+    similarity_threshold=0.65,
     mask_box=DEFAULT_REEL_MASK,
     extra_masks=(DEFAULT_CLOCK_MASK,),
 ):

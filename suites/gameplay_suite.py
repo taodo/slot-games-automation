@@ -90,7 +90,8 @@ def test_normal_spin(self, name, click_count=1):
     self.spin_settle_times_ms.append(settle_ms)
 
     fs_left = self._free_spins_left(last_body)
-    if fs_left > 0:
+    bonus_played = fs_left > 0
+    if bonus_played:
         self.record_scenario('BONUS-TRIGGER', 'LIVE', 'PASS', f'Free spins triggered ({fs_left}) during {name}')
         self._play_through_free_spins(fs_left, start_idx=start)
 
@@ -100,6 +101,7 @@ def test_normal_spin(self, name, click_count=1):
     logical_spins = self._count_logical_spins(accepted, prior_round_ids=prior_rids)
     self.rounds_executed += logical_spins
     api_win = self._extract_win_from_spin(accepted)
+    api_bal = self._extract_balance_from_spin(accepted)
     if api_win > 0:
         # Slot APIs return win results before reel/win count-up animation finishes on UI
         self.next_frame(150)
@@ -107,27 +109,37 @@ def test_normal_spin(self, name, click_count=1):
     hud_regs = self.profile.get('hud_regions') or {}
     if (api_win > 0 and hud_regs.get('win')) or hud_regs.get('balance'):
         fs_box = self.summary.get('fullscreen_bounding_box') or (self.summary.get('detected_iframe') or {}).get('bounding_box') or self.game_box
-        for _ in range(2):
+        for _ in range(3):
             try:
                 hud_check = extract_hud_values(self.destination / settled_shot, hud_regs, fs_box)
                 ui_w = (hud_check.get('win') or {}).get('value')
                 ui_b = (hud_check.get('balance') or {}).get('value')
                 win_settling = api_win > 0 and hud_regs.get('win') and (ui_w is None or abs(Decimal(str(ui_w)) - Decimal(str(api_win))) > Decimal('0.01'))
+                bal_rollup_lag = (
+                    api_win > 0 and api_bal is not None and ui_b is not None
+                    and abs((Decimal(str(api_bal)) - Decimal(str(ui_b))) - Decimal(str(api_win))) <= Decimal('0.02')
+                )
                 bal_unreadable = hud_regs.get('balance') and ui_b is None
-                if not win_settling and not bal_unreadable:
+                if not win_settling and not bal_rollup_lag and not bal_unreadable:
                     break
+                self.next_frame(90)
                 self.wait_for_canvas_settled(max_seconds=3, stable_checks=2)
                 settled_shot = self.screenshot(f'{name}-settled')
             except Exception:
                 break
     _, _, live_shot_box = self.detect_game_frame()
+    spin_status = (
+        'pass' if (logical_spins == 1 or (bonus_played and logical_spins >= 1))
+        else ('fail' if logical_spins > 1 else 'inconclusive')
+    )
     self.summary['tests'].append({
         'scenario': name,
         'click_count': click_count,
         'spin_requests': len(requests),
         'accepted_spins': logical_spins,
+        'bonus_triggered': bonus_played,
         'settle_ms': settle_ms,
-        'status': 'pass' if logical_spins == 1 else 'fail' if logical_spins > 1 else 'inconclusive',
+        'status': spin_status,
         'screenshot': settled_shot,
         'iframe_box': live_shot_box or self.game_box,
         'video_offset_s': round(max(0.0, time.monotonic() - self.video_start_monotonic), 2),

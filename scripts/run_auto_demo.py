@@ -223,14 +223,26 @@ def analyze_run_directory(run_dir, profile, summary_override=None):
             for t in (summary.get('tests') or [])
             if isinstance(t, dict) and t.get('scenario') and t.get('iframe_box')
         }
-        # Prefer the last non-reload settled round (crisp fullscreen resolution) when available
-        last_idx_and_round = next(
-            (
-                (idx, r) for idx, r in reversed(list(enumerate(normalized_rounds)))
-                if r.get('screenshot') and not str(r.get('scenario_id') or '').startswith('rec-001')
-            ),
-            None,
-        ) or next(((idx, r) for idx, r in reversed(list(enumerate(normalized_rounds))) if r.get('screenshot')), None)
+        # Prefer a clean settled base-game spin (normal-spin-* / bet-persist-*) for FIN-004/005 OCR matching;
+        # avoid stress/throttled/reload rounds (rec-001, boundary-001, net-001, mocked, tab-background) where UI lags intentionally.
+        _stress_prefixes = ('rec-001', 'boundary-001', 'net-001', 'mocked', 'tab-background', 'rapid-double-click')
+        last_idx_and_round = (
+            next(
+                (
+                    (idx, r) for idx, r in reversed(list(enumerate(normalized_rounds)))
+                    if r.get('screenshot') and str(r.get('scenario_id') or '').startswith(('normal-spin', 'bet-persist'))
+                ),
+                None,
+            )
+            or next(
+                (
+                    (idx, r) for idx, r in reversed(list(enumerate(normalized_rounds)))
+                    if r.get('screenshot') and not str(r.get('scenario_id') or '').startswith(_stress_prefixes)
+                ),
+                None,
+            )
+            or next(((idx, r) for idx, r in reversed(list(enumerate(normalized_rounds))) if r.get('screenshot')), None)
+        )
         if last_idx_and_round:
             rnd_idx, last_with_shot = last_idx_and_round
             ui_observations['round_index'] = rnd_idx

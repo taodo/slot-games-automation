@@ -82,6 +82,58 @@ class TestPOMStructure(unittest.TestCase):
         self.assertTrue(bonus_interrupted)
         self.assertEqual(fake.recovered_tags, ['test-auto-idle-1'])
 
+    def test_generic_false_positive_guards_bonus_credit_demo_ids_and_fin_decoupling(self):
+        from decimal import Decimal
+        from slot_validation import reconcile_round, run_financial_assertions
+
+        # 1. Deferred bonus payout (bet=0, win=0, balance +105) must NOT trigger FIN-002/009/010/011 cascade
+        rounds = [
+            {
+                'scenario': 'normal-spin-1', 'round_id': 'id-001', 'tx_id': 'id-001', 'currency': 'USD',
+                'bet_requested': Decimal('1.00'), 'bet_deducted': Decimal('1.00'), 'win_credited': Decimal('0.00'),
+                'balance_before': Decimal('2000.00'), 'balance_after': Decimal('1999.00'),
+                'demo_constant_ids_allowed': True, 'requests': [{'operation': 'spin_init'}],
+            },
+            {
+                'scenario': 'bonus-hunt-7', 'round_id': 'id-021', 'tx_id': 'id-021', 'currency': 'USD',
+                'bet_requested': Decimal('0.00'), 'bet_deducted': Decimal('0.00'), 'win_credited': Decimal('0.00'),
+                'balance_before': Decimal('1999.00'), 'balance_after': Decimal('2104.00'),
+                'demo_constant_ids_allowed': True, 'requests': [{'operation': 'spin_init'}],
+            },
+            {
+                'scenario': 'rapid-double-click', 'round_id': 'id-001', 'tx_id': 'id-001', 'currency': 'USD',
+                'bet_requested': Decimal('1.00'), 'bet_deducted': Decimal('1.00'), 'win_credited': Decimal('0.00'),
+                'balance_before': Decimal('2104.00'), 'balance_after': Decimal('2103.00'),
+                'demo_constant_ids_allowed': True, 'requests': [{'operation': 'spin_init'}],
+            },
+            {
+                'scenario': 'rapid-double-click', 'round_id': 'id-001', 'tx_id': 'id-001', 'currency': 'USD',
+                'bet_requested': Decimal('0.00'), 'bet_deducted': Decimal('0.00'), 'win_credited': Decimal('0.00'),
+                'balance_before': Decimal('2103.00'), 'balance_after': Decimal('2103.00'),
+                'demo_constant_ids_allowed': True, 'requests': [{'operation': 'spin_init'}],
+            },
+        ]
+        self.assertEqual(reconcile_round(rounds[1])['status'], 'BONUS_CREDIT')
+        fin = run_financial_assertions(rounds)
+        self.assertEqual(fin['FIN-002']['status'], 'PASS')
+        self.assertEqual(fin['FIN-006']['status'], 'NOT_OBSERVED')
+        self.assertEqual(fin['FIN-009']['status'], 'PASS')
+        self.assertEqual(fin['FIN-010']['status'], 'PASS')
+        self.assertEqual(fin['FIN-011']['status'], 'PASS')
+        self.assertEqual(fin['FIN-012']['status'], 'PASS')
+
+        # 2. Genuine over-deduction MUST fail FIN-002 + FIN-010 (and NOT falsely fail FIN-011)
+        bad_deduct = [{
+            'scenario': 'normal-spin-1', 'round_id': 'r-1', 'tx_id': 't-1', 'currency': 'USD',
+            'bet_requested': Decimal('1.00'), 'bet_deducted': Decimal('1.00'), 'win_credited': Decimal('0.00'),
+            'balance_before': Decimal('100.00'), 'balance_after': Decimal('98.00'),
+            'requests': [{'operation': 'spin_init'}],
+        }]
+        fin_bad = run_financial_assertions(bad_deduct)
+        self.assertEqual(fin_bad['FIN-002']['status'], 'FAIL')
+        self.assertEqual(fin_bad['FIN-010']['status'], 'FAIL')
+        self.assertEqual(fin_bad['FIN-011']['status'], 'PASS')
+
 
 if __name__ == '__main__':
     unittest.main()

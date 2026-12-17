@@ -300,12 +300,21 @@ def test_visual_hud_audit(self, label='hud-audit'):
         try:
             vis = self.ai_client.vision_json(
                 self.destination / f'{shot}.png',
-                f'Inspect this slot game screenshot (iframe={box}) as a UI/UX Perfectionist QA engineer. '
-                'Check for layout clipping, overlapping text, truncated numbers, or missing HUD elements (Balance/Bet/Spin). '
-                'Return {"status": "pass"|"fail", "issues": [str], "summary": str}.',
+                f'Inspect this HTML5 slot game screenshot (iframe={box}) for REAL, SEVERE UI/HUD defects ONLY. '
+                'IGNORE normal slot artwork (reel symbols overhanging/peeking over grid lines, decorative borders, '
+                'icon-only buttons without text labels, pre-spin dash "-" win placeholders, or FUN currency labels). '
+                'ONLY report "severe_issues" for genuine UI breakage: unreadable/overlapping HUD text (Balance/Bet/Win numbers colliding), '
+                'missing primary Spin/Balance controls, broken/blank canvas, or clipped/unusable modals. '
+                'Put cosmetic nitpicks in "minor_notes". '
+                'Return {"status": "pass"|"fail", "severe_issues": [str], "minor_notes": [str], "summary": str} '
+                '(status MUST be "pass" when severe_issues is empty).',
             )
-            if isinstance(vis, dict) and str(vis.get('status', '')).lower() == 'fail':
-                ai_issues = [str(i) for i in (vis.get('issues') or []) if i]
+            if isinstance(vis, dict):
+                sev = [str(i) for i in (vis.get('severe_issues') or []) if i]
+                if sev:
+                    ai_issues = sev
+                elif str(vis.get('status', '')).lower() == 'fail' and vis.get('issues') and 'severe_issues' not in vis:
+                    ai_issues = [str(i) for i in (vis.get('issues') or []) if i]
         except Exception:
             pass
     # Baseline visual regression check (chrome/HUD, dynamic reels masked out)

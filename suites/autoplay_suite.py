@@ -111,6 +111,10 @@ def test_autoplay_lifecycle(self):
             exp = prev_b - bet_v + win_v
             if abs(exp - bal_v) <= Decimal('0.02'):
                 math_ok += 1
+            elif bet_v == 0 and win_v == 0 and bal_v > prev_b:
+                # Deferred bonus/free-spin payout settled on a bet=0 frame
+                bonus_seen = True
+                math_ok += 1
             else:
                 math_bad += 1
                 if not first_bad_ctx:

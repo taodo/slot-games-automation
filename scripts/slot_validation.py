@@ -233,6 +233,16 @@ def reconcile_round(rnd):
     else:
         expected_after = round_money(before - deducted + win, precision)
     diff = round_money(actual_after - expected_after, precision)
+    # Generic multi-phase / bonus sub-game payout: a bet=0, win=0 settlement frame where
+    # balance jumps upward by a deferred bonus/free-spin payout is NOT a losing-spin defect.
+    if diff > 0 and deducted == 0 and win == 0:
+        return {
+            'status': 'BONUS_CREDIT',
+            'reason': f'Deferred bonus/feature payout (+{diff}) settled on bet=0 frame',
+            'expected_balance_after': str(expected_after),
+            'actual_balance_after': str(actual_after),
+            'discrepancy': str(diff),
+        }
     return {
         'status': 'PASS' if diff == 0 else 'FAIL',
         'expected_balance_after': str(expected_after),
@@ -263,8 +273,14 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
     else:
         results['FIN-001'] = {'status': 'NOT_OBSERVED', 'detail': 'UI bet or requested bet numeric value not captured'}
 
-    # FIN-002 & FIN-003: Losing & Winning round balance reconciliation
-    losing = [(r, rec) for r, rec in zip(rounds, reconciliations) if r.get('win_credited') is not None and r['win_credited'] == 0]
+    # FIN-002 & FIN-003: Losing (wagered bet > 0, win == 0) & Winning (win > 0) balance reconciliation
+    has_wagered = any(r.get('bet_deducted') is not None and r['bet_deducted'] > 0 for r in rounds)
+    losing = [
+        (r, rec) for r, rec in zip(rounds, reconciliations)
+        if r.get('win_credited') is not None and r['win_credited'] == 0
+        and rec.get('status') != 'BONUS_CREDIT'
+        and (not has_wagered or (r.get('bet_deducted') is not None and r['bet_deducted'] > 0))
+    ]
     winning = [(r, rec) for r, rec in zip(rounds, reconciliations) if r.get('win_credited') is not None and r['win_credited'] > 0]
 
     def _fmt_bad_round(r, rec):
@@ -329,10 +345,11 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
     if len(round_ids) == len(rounds):
         unique_r = len(set(round_ids)) == len(round_ids)
         unique_t = (not tx_ids) or (len(set(tx_ids)) == len(tx_ids))
-        if not unique_r and demo_const_allowed and len(set(round_ids)) == 1:
+        if not unique_r and demo_const_allowed and len(set(round_ids)) <= 3:
+            aliases_lbl = ', '.join(sorted(set(str(x) for x in round_ids)))
             results['FIN-006'] = {
                 'status': 'NOT_OBSERVED',
-                'detail': f'Demo mode returned constant ID alias ({round_ids[0]}); unique IDs not enforced in free-play',
+                'detail': f'Demo mode returned constant ID alias(es) ({aliases_lbl}); unique IDs not enforced in free-play',
             }
         else:
             results['FIN-006'] = {
@@ -377,15 +394,21 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
 
         seg_failures = []
         seg_summaries = []
+        rec_by_round_id = {id(r): rec for r, rec in zip(rounds, reconciliations)}
         for seg_idx, seg in enumerate(segments, 1):
             start_bal = seg[0]['balance_before']
             if seg[0].get('balance_before_includes_deduction'):
                 start_bal = start_bal + seg[0]['bet_deducted']
             total_bet = sum((r['bet_deducted'] for r in seg), Decimal(0))
             total_win = sum((r['win_credited'] for r in seg), Decimal(0))
-            expected_end = round_money(start_bal - total_bet + total_win, prec)
+            deferred_bonus = sum(
+                (Decimal(str(rec_by_round_id[id(r)]['discrepancy'])) for r in seg if rec_by_round_id.get(id(r), {}).get('status') == 'BONUS_CREDIT'),
+                Decimal(0),
+            )
+            expected_end = round_money(start_bal - total_bet + total_win + deferred_bonus, prec)
             actual_end = round_money(seg[-1]['balance_after'], prec)
-            seg_txt = f'start={start_bal}, total_bet={total_bet}, total_win={total_win}, expected_end={expected_end}, actual_end={actual_end}'
+            bonus_note = f', deferred_bonus={deferred_bonus}' if deferred_bonus > 0 else ''
+            seg_txt = f'start={start_bal}, total_bet={total_bet}, total_win={total_win}{bonus_note}, expected_end={expected_end}, actual_end={actual_end}'
             seg_summaries.append(seg_txt if len(segments) == 1 else f'seg{seg_idx}({len(seg)}r): {seg_txt}')
             if expected_end != actual_end:
                 seg_failures.append(seg_txt)
@@ -404,40 +427,48 @@ def run_financial_assertions(rounds, ui_observations=None, expected_currency=Non
         results['FIN-010'] = {'status': 'BLOCKED', 'detail': 'Cannot verify deduction without round_id or numeric bet'}
         results['FIN-011'] = {'status': 'BLOCKED', 'detail': 'Cannot verify payout without round_id or numeric win'}
     else:
-        failed_bal = any(rec['status'] == 'FAIL' for rec in reconciliations)
-        first_fail_pair = next(((r, rec) for r, rec in zip(rounds, reconciliations) if rec['status'] == 'FAIL'), None)
-        fail_ctx = f' ({_fmt_bad_round(*first_fail_pair)})' if first_fail_pair else ''
+        # Decouple FIN-010 (over-deduction / duplicate bet) from FIN-011 (duplicate / over-payout)
+        over_deduct_pairs = [
+            (r, rec) for r, rec in zip(rounds, reconciliations)
+            if rec['status'] == 'FAIL' and rec.get('discrepancy') is not None and Decimal(str(rec['discrepancy'])) < 0
+        ]
+        over_payout_pairs = [
+            (r, rec) for r, rec in zip(rounds, reconciliations)
+            if rec['status'] == 'FAIL' and rec.get('discrepancy') is not None and Decimal(str(rec['discrepancy'])) > 0
+            and (r.get('win_credited') is None or r['win_credited'] > 0)
+        ]
         d10_reasons = []
         if dup_deduct:
             d10_reasons.append('duplicate spin deduction request')
         if dup_ids:
             d10_reasons.append('duplicate round_id')
-        if failed_bal:
-            d10_reasons.append(f'balance deduction mismatch{fail_ctx}')
+        if over_deduct_pairs:
+            d10_reasons.append(f'over-deduction mismatch ({_fmt_bad_round(*over_deduct_pairs[0])})')
         d11_reasons = []
         if dup_ids:
             d11_reasons.append('duplicate round_id')
-        if failed_bal:
-            d11_reasons.append(f'payout balance mismatch{fail_ctx}')
+        if over_payout_pairs:
+            d11_reasons.append(f'over-payout / duplicate win mismatch ({_fmt_bad_round(*over_payout_pairs[0])})')
         results['FIN-010'] = {
-            'status': 'PASS' if not (dup_deduct or dup_ids or failed_bal) else 'FAIL',
-            'detail': '; '.join(d10_reasons) if d10_reasons else 'No duplicate deduction or balance mismatch',
+            'status': 'PASS' if not (dup_deduct or dup_ids or over_deduct_pairs) else 'FAIL',
+            'detail': '; '.join(d10_reasons) if d10_reasons else 'No duplicate deduction or over-deduction detected',
         }
         results['FIN-011'] = {
-            'status': 'PASS' if not (dup_ids or failed_bal) else 'FAIL',
-            'detail': '; '.join(d11_reasons) if d11_reasons else 'No duplicate payout or balance mismatch',
+            'status': 'PASS' if not (dup_ids or over_payout_pairs) else 'FAIL',
+            'detail': '; '.join(d11_reasons) if d11_reasons else 'No duplicate payout or over-payout detected',
         }
 
-    # FIN-012: Rapid double-click
-    double_clicks = [r for r in rounds if any(tok in (r.get('scenario') or '').lower() for tok in ('double-click', 'double_click'))]
+    # FIN-012: Rapid double-click (count only wagered logical rounds when bet_deducted is observed)
+    raw_double_clicks = [r for r in rounds if any(tok in (r.get('scenario') or '').lower() for tok in ('double-click', 'double_click'))]
+    wagered_dc = [r for r in raw_double_clicks if r.get('bet_deducted') is not None and r['bet_deducted'] > 0]
+    double_clicks = wagered_dc if wagered_dc else raw_double_clicks
     if not double_clicks:
         results['FIN-012'] = {'status': 'NOT_OBSERVED', 'detail': 'No rapid-double-click scenario in sample'}
     else:
-        ok = len(double_clicks) == 1 and reconciliations[rounds.index(double_clicks[0])]['status'] in ('PASS', 'BLOCKED')
         if len(double_clicks) == 1:
             rec_st = reconciliations[rounds.index(double_clicks[0])]['status']
             results['FIN-012'] = {
-                'status': 'PASS' if rec_st == 'PASS' else ('PASS' if rec_st == 'BLOCKED' and len(double_clicks) == 1 else 'FAIL'),
+                'status': 'PASS' if rec_st in ('PASS', 'BLOCKED', 'BONUS_CREDIT') else 'FAIL',
                 'detail': f'logical_rounds={len(double_clicks)}, balance_reconciliation={rec_st}',
             }
         else:
