@@ -1,5 +1,6 @@
 """Unit tests for the Page Object Model (POM) pages/ and suites/ structure."""
 
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -177,6 +178,61 @@ class TestPOMStructure(unittest.TestCase):
         self.assertEqual(len(g1_rounds), 1)
         g1_fin = run_financial_assertions(g1_rounds)
         self.assertEqual(g1_fin['FIN-006']['status'], 'PASS')
+
+    def test_video_clip_deduplication_merges_overlapping_fin_timestamps(self):
+        import tempfile
+        import run_auto_demo as rad
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / 'run'
+            dest.mkdir()
+            vdir = dest / '_video_tmp'
+            vdir.mkdir()
+            raw = vdir / 'game.webm'
+            raw.write_bytes(b'x' * 60_000)
+
+            (dest / 'traffic.jsonl').write_text(
+                json.dumps({'timestamp': '2026-12-17T05:00:02+00:00', 'scenario': 'normal-spin-1'}) + '\n',
+                encoding='utf-8',
+            )
+            (dest / 'normalized_analysis.json').write_text(json.dumps({
+                'normalized_rounds': [{
+                    'scenario_id': 'normal-spin-1',
+                    'reconciliation': {'status': 'FAIL'},
+                }],
+                'financial_assertions': {
+                    'FIN-003': {'status': 'FAIL', 'detail': 'bad win math'},
+                    'FIN-009': {'status': 'FAIL', 'detail': 'session mismatch'},
+                    'FIN-010': {'status': 'FAIL', 'detail': 'over-deduction'},
+                },
+            }), encoding='utf-8')
+            summary = {
+                'video_start_iso': '2026-12-17T05:00:00+00:00',
+                'video_duration_wall_s': 60.0,
+                'scenarios': [],
+                'tests': [{'scenario': 'normal-spin-1', 'video_offset_s': 2.0, 'status': 'pass'}],
+                'financial_assertions': {
+                    'FIN-003': {'status': 'FAIL', 'detail': 'bad win math'},
+                    'FIN-009': {'status': 'FAIL', 'detail': 'session mismatch'},
+                    'FIN-010': {'status': 'FAIL', 'detail': 'over-deduction'},
+                },
+            }
+
+            def _fake_run(cmd, **_kw):
+                out_p = Path(cmd[-1])
+                out_p.write_bytes(b'webm' * 5000)
+                return type('R', (), {'returncode': 0})()
+
+            with patch.object(rad, '_find_ffmpeg_binary', return_value='ffmpeg'), \
+                 patch.object(rad, '_probe_video_duration_s', return_value=60.0), \
+                 patch.object(rad.subprocess, 'run', side_effect=_fake_run) as m_sub:
+                rad._finalize_run_video(dest, summary, vdir, mode='on-fail')
+
+            # All 3 FIN checks point to ~2.0s -> must produce ONE merged clip, not 3 identical videos
+            self.assertEqual(m_sub.call_count, 1)
+            self.assertEqual(len(summary['video_clips']), 1)
+            self.assertEqual(summary['video_clips'][0]['id'], 'FIN-003 + FIN-009 + FIN-010')
+            self.assertIn('FIN-003 + FIN-009 + FIN-010', summary['video_clips'][0]['caption'])
 
 
 if __name__ == '__main__':

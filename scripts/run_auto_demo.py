@@ -1821,18 +1821,42 @@ def _finalize_run_video(destination, summary, video_dir, mode='on-fail', har_pat
         actual_vid_dur = _probe_video_duration_s(ffmpeg, raw_video)
         wall_dur = float(summary.get('video_duration_wall_s') or 0.0)
         vfr_scale = (actual_vid_dur / wall_dur) if (actual_vid_dur and wall_dur > 5.0 and actual_vid_dur < wall_dur * 0.95) else 1.0
+
+        # Group/deduplicate targets whose clip windows overlap closely (<= 5s) so we never emit duplicate 30s videos
+        grouped_targets = []
         seen_ids = set()
-        for idx, (tid, offset, sc_ref, detail_txt) in enumerate(targets[:6], 1):
+        for idx, (tid, offset, sc_ref, detail_txt) in enumerate(targets[:12], 1):
             safe_id = re.sub(r'[^a-zA-Z0-9_-]+', '-', str(tid or f'fail-{idx}')).strip('-')
             if safe_id in seen_ids:
                 continue
             seen_ids.add(safe_id)
             mapped_offset = float(offset) * vfr_scale
             start_s = max(0.0, mapped_offset - 18.0)
+            match_grp = next((g for g in grouped_targets if abs(g['start_s'] - start_s) <= 5.0), None)
+            if match_grp is not None:
+                match_grp['ids'].append(str(tid))
+                if sc_ref is not None:
+                    match_grp['sc_refs'].append(sc_ref)
+                if detail_txt and str(detail_txt) not in match_grp['details']:
+                    match_grp['details'].append(str(detail_txt))
+            else:
+                grouped_targets.append({
+                    'safe_id': safe_id,
+                    'ids': [str(tid)],
+                    'offset': offset,
+                    'start_s': start_s,
+                    'sc_refs': [sc_ref] if sc_ref is not None else [],
+                    'details': [str(detail_txt)] if detail_txt else [],
+                })
+
+        for grp in grouped_targets[:6]:
+            start_s = grp['start_s']
             dur_s = 30.0
-            clip_name = f'fail_{safe_id}.webm'
+            clip_name = f"fail_{grp['safe_id']}.webm"
             clip_path = destination / clip_name
-            caption = _sanitize_drawtext(f'FAIL {tid}: {detail_txt}' if detail_txt else f'FAIL {tid}')
+            merged_id = ' + '.join(grp['ids'])
+            first_detail = grp['details'][0] if grp['details'] else ''
+            caption = _sanitize_drawtext(f'FAIL {merged_id}: {first_detail}' if first_detail else f'FAIL {merged_id}')
             vf_filter = (
                 f"drawbox=x=0:y=0:w=iw:h=36:color=black@0.72:t=fill,"
                 f"drawtext=text='{caption}':fontcolor=yellow:fontsize=18:x=12:y=10"
@@ -1859,14 +1883,14 @@ def _finalize_run_video(destination, summary, video_dir, mode='on-fail', har_pat
                 )
             if proc.returncode == 0 and clip_path.exists() and clip_path.stat().st_size >= 10_000:
                 clips.append({
-                    'id': tid,
+                    'id': merged_id,
                     'file': clip_name,
-                    'offset_s': offset,
+                    'offset_s': grp['offset'],
                     'mapped_start_s': round(start_s, 2),
-                    'caption': f'FAIL {tid}: {detail_txt[:100]}' if detail_txt else f'FAIL {tid}',
+                    'caption': f'FAIL {merged_id}: {first_detail[:100]}' if first_detail else f'FAIL {merged_id}',
                 })
-                if sc_ref is not None:
-                    sc_ref['video_clip'] = clip_name
+                for sref in grp['sc_refs']:
+                    sref['video_clip'] = clip_name
             elif clip_path.exists():
                 clip_path.unlink(missing_ok=True)
     elif ffmpeg:

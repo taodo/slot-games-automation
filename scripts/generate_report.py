@@ -1918,11 +1918,46 @@ def build_report(run_dir=None, games=None):
     (reports_dir / 'showcase_report.html').write_text(html_body, encoding='utf-8')
 
     if auto_runs.exists():
+        from hermes_harness import synthesize_cross_persona
         persona_dirs = [gdir for gdir in sorted(p for p in auto_runs.iterdir() if p.is_dir()) if (gdir / 'persona_summary.json').exists()]
         persona_dirs.sort(key=lambda p: (p / 'persona_summary.json').stat().st_mtime, reverse=True)
         avail_games = [p.name for p in persona_dirs]
         for idx, gdir in enumerate(persona_dirs):
-            ps_data = json.loads((gdir / 'persona_summary.json').read_text(encoding='utf-8'))
+            ps_path = gdir / 'persona_summary.json'
+            ps_data = json.loads(ps_path.read_text(encoding='utf-8'))
+            pmap = ps_data.get('personas') or {}
+            live_run_dirs = {}
+            for pid, pinfo in pmap.items():
+                rdir_val = pinfo.get('run_dir')
+                rdir_p = Path(rdir_val) if rdir_val else None
+                if rdir_p and rdir_p.exists() and (rdir_p / 'summary.json').exists():
+                    live_run_dirs[pid] = rdir_p
+            if live_run_dirs:
+                prev_fail_total = (ps_data.get('totals') or {}).get('fail')
+                prev_ai_summary = ps_data.get('ai_summary')
+                fresh_ps = synthesize_cross_persona(live_run_dirs, game_id=gdir.name)
+                if prev_ai_summary and (fresh_ps.get('totals') or {}).get('fail') == prev_fail_total:
+                    fresh_ps['ai_summary'] = prev_ai_summary
+                ps_path.write_text(json.dumps(fresh_ps, indent=2), encoding='utf-8')
+                ps_data = fresh_ps
+                # Refresh per-persona report.html so Open Report always matches the comparison matrix
+                for pid, rdir_p in live_run_dirs.items():
+                    s_obj = json.loads((rdir_p / 'summary.json').read_text(encoding='utf-8'))
+                    d_obj = json.loads((rdir_p / 'discovery.json').read_text(encoding='utf-8')) if (rdir_p / 'discovery.json').exists() else {}
+                    a_obj = json.loads((rdir_p / 'normalized_analysis.json').read_text(encoding='utf-8')) if (rdir_p / 'normalized_analysis.json').exists() else {}
+                    has_any_fail = (
+                        any(str(c.get('status', '')).upper() == 'FAIL' for c in (s_obj.get('scenarios') or []))
+                        or any(str(t.get('status', '')).lower() == 'fail' for t in (s_obj.get('tests') or []))
+                        or any(isinstance(v, dict) and str(v.get('status', '')).upper() == 'FAIL' for v in (a_obj.get('financial_assertions') or {}).values())
+                    )
+                    if not has_any_fail and (s_obj.get('video_clips') or s_obj.get('video_file')):
+                        s_obj['video_clips'] = []
+                        s_obj['video_file'] = None
+                        for old_v in rdir_p.glob('fail_*.webm'):
+                            old_v.unlink(missing_ok=True)
+                        (rdir_p / 'summary.json').write_text(json.dumps(s_obj, indent=2), encoding='utf-8')
+                    per_html = render_dashboard_html(s_obj, a_obj, discovery=d_obj, run_dir=rdir_p, persona_summary=ps_data)
+                    (rdir_p / 'report.html').write_text(per_html, encoding='utf-8')
             comp_html = render_persona_comparison_html(ps_data, game_dir=gdir, report_dir=reports_dir, available_games=avail_games)
             (reports_dir / f'persona_run_report_{gdir.name}.html').write_text(comp_html, encoding='utf-8')
             if idx == 0:

@@ -317,7 +317,7 @@
       "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\fur-balls\\20261217T041227481093Z-diligent",
       "last_updated": "2026-12-17T04:26:16.043943+00:00",
       "persona_synthesis": {
-        "generated_at": "2026-12-17T04:26:16.078116+00:00",
+        "generated_at": "2026-12-17T08:05:26.802477+00:00",
         "totals": {
           "personas_run": 3,
           "pass": 58,
@@ -334,11 +334,7 @@
         },
         "highlights": [
           "Exclusive to perfectionist: UI-VISUAL-POST-SPIN-2"
-        ],
-        "ai_summary": {
-          "summary": "No universal defects were reproduced across two or more personas, so the build shows no shared game-logic, math, or financial failures. The single failure, UI-VISUAL-POST-SPIN-2, is exclusive to the perfectionist persona: no overflow occurred, but HUD/chrome visual similarity scored 0.5763 against a 0.65 threshold, which points to a post-spin visual-regression or threshold-calibration issue rather than a game defect.",
-          "priority_action": "Re-capture the post-spin HUD baseline screenshot under the perfectionist persona's viewport and rendering settings, then re-run UI-VISUAL-POST-SPIN-2; if the drop is confirmed as a real rendering change, fix the HUD/chrome layer, otherwise update the baseline and pin the comparison to a stable viewport and font configuration."
-        }
+        ]
       },
       "failure_counts": {
         "FIN-009": 4,
@@ -912,7 +908,7 @@
         "UI-VISUAL-BASE-GAME-INITIAL": 7
       },
       "persona_synthesis": {
-        "generated_at": "2026-12-17T04:45:13.433201+00:00",
+        "generated_at": "2026-12-17T08:05:26.614958+00:00",
         "totals": {
           "personas_run": 3,
           "pass": 45,
@@ -1271,41 +1267,16 @@
         "FIN-006": 2
       },
       "persona_synthesis": {
-        "generated_at": "2026-12-17T05:03:43.724742+00:00",
+        "generated_at": "2026-12-17T08:05:26.522862+00:00",
         "totals": {
           "personas_run": 3,
-          "pass": 52,
-          "fail": 10,
+          "pass": 58,
+          "fail": 4,
           "blocked": 16,
-          "universal_bugs_total": 3,
+          "universal_bugs_total": 0,
           "unique_bugs_total": 4
         },
-        "universal_bugs": [
-          {
-            "id": "FIN-006",
-            "personas": [
-              "diligent",
-              "perfectionist"
-            ],
-            "detail": "round_ids=3 unique=False, tx_ids=0 unique=True"
-          },
-          {
-            "id": "FIN-010",
-            "personas": [
-              "diligent",
-              "perfectionist"
-            ],
-            "detail": "duplicate round_id"
-          },
-          {
-            "id": "FIN-011",
-            "personas": [
-              "diligent",
-              "perfectionist"
-            ],
-            "detail": "duplicate round_id"
-          }
-        ],
+        "universal_bugs": [],
         "exclusive_by_persona": {
           "diligent": [
             "BET-002",
@@ -1315,13 +1286,8 @@
           ]
         },
         "highlights": [
-          "Universal (2+ personas): FIN-006 (diligent+perfectionist), FIN-010 (diligent+perfectionist), FIN-011 (diligent+perfectionist)",
           "Exclusive to diligent: BET-002, BET-003, bet-max-ceiling-2, bet-rapid-adjust-spin"
-        ],
-        "ai_summary": {
-          "summary": "The duplicate round_id defects (FIN-006, FIN-010, FIN-011) reproduced under both the diligent and perfectionist personas, so they are universal and point to a shared round-ID generation or persistence fault rather than a load or UI artifact. The bet-cap, balance-drift, and spin-failure issues (BET-002, BET-003, bet-max-ceiling-2, bet-rapid-adjust-spin) appear only in the diligent persona, and the chaotic persona's 21/21 pass does not rule them out, so they need targeted financial-math regression tests.",
-          "priority_action": "Make round_id generation globally unique (for example, a UUIDv4 or a database sequence with a UNIQUE constraint on round_id) and add a pre-commit assertion in the round-recording path that rejects any duplicate before the transaction is written."
-        }
+        ]
       },
       "last_rca": {
         "classification": "automation_gap",
@@ -1795,7 +1761,7 @@
       "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\gushers-gold\\20261217T042619162608Z-diligent",
       "last_updated": "2026-12-17T04:32:34.819350+00:00",
       "persona_synthesis": {
-        "generated_at": "2026-12-17T04:32:34.867091+00:00",
+        "generated_at": "2026-12-17T08:05:26.708716+00:00",
         "totals": {
           "personas_run": 3,
           "pass": 53,
@@ -1812,11 +1778,7 @@
         },
         "highlights": [
           "Exclusive to perfectionist: FIN-005"
-        ],
-        "ai_summary": {
-          "summary": "No universal defects were reproduced across two or more personas. The only failure, FIN-005 (UI win 15.4 vs API win 75.4 on normal-spin-2), is exclusive to the perfectionist persona's UI/UX focus, while the chaotic and diligent personas passed all checks, including the financial FIN-001..012 suite, which suggests the mismatch lives in the rendering layer rather than the math or ledger.",
-          "priority_action": "Reproduce normal-spin-2 with a captured API response and UI state trace, then add an automated per-spin assertion that the rendered win equals the API win within 0.01 so the FIN-005 display mismatch is caught on every spin."
-        }
+        ]
       },
       "failure_counts": {
         "FIN-010": 8,
@@ -2145,49 +2107,18 @@
       "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\gnome-sweet-home\\20261217T050350044509Z-diligent",
       "last_updated": "2026-12-17T05:11:39.013044+00:00",
       "persona_synthesis": {
-        "generated_at": "2026-12-17T05:11:39.042875+00:00",
+        "generated_at": "2026-12-17T08:05:26.416042+00:00",
         "totals": {
           "personas_run": 3,
-          "pass": 48,
-          "fail": 6,
+          "pass": 53,
+          "fail": 0,
           "blocked": 8,
-          "universal_bugs_total": 3,
+          "universal_bugs_total": 0,
           "unique_bugs_total": 0
         },
-        "universal_bugs": [
-          {
-            "id": "FIN-003",
-            "personas": [
-              "diligent",
-              "perfectionist"
-            ],
-            "detail": "1/1 failed reconciliation \u2014 e.g. open-demo: prior 2000.0 - bet 0 + win 10 = expected 2010.00, actual 2000 (diff -10.00)"
-          },
-          {
-            "id": "FIN-009",
-            "personas": [
-              "diligent",
-              "perfectionist"
-            ],
-            "detail": "start=2000.0, total_bet=2, total_win=10, expected_end=2008.00, actual_end=1998.00"
-          },
-          {
-            "id": "FIN-010",
-            "personas": [
-              "diligent",
-              "perfectionist"
-            ],
-            "detail": "over-deduction mismatch (open-demo: prior 2000.0 - bet 0 + win 10 = expected 2010.00, actual 2000 (diff -10.00))"
-          }
-        ],
+        "universal_bugs": [],
         "exclusive_by_persona": {},
-        "highlights": [
-          "Universal (2+ personas): FIN-003 (diligent+perfectionist), FIN-009 (diligent+perfectionist), FIN-010 (diligent+perfectionist)"
-        ],
-        "ai_summary": {
-          "summary": "Three financial reconciliation defects (FIN-003, FIN-009, FIN-010) reproduced in both the diligent and perfectionist personas, so they are universal game defects in balance accounting, most visibly in open-demo, where wins are not credited or are misapplied. No persona produced a unique bug: chaotic recorded zero failures, and perfectionist's three failures are the same financial defects rather than UI or layout issues.",
-          "priority_action": "Fix the open-demo balance ledger so every win is credited atomically with its bet debit, then add an automated reconciliation regression test (start + wins - bets = end, to the cent) that gates release on FIN-003, FIN-009, and FIN-010 passing."
-        }
+        "highlights": []
       },
       "failure_counts": {
         "FIN-005": 7,
@@ -2677,7 +2608,7 @@
       "last_run_dir": "D:\\Project\\slot-games-automation\\evidence\\network\\auto-runs\\cream-of-the-crop\\20261217T051144966168Z-diligent",
       "last_updated": "2026-12-17T05:17:50.918725+00:00",
       "persona_synthesis": {
-        "generated_at": "2026-12-17T05:17:50.965524+00:00",
+        "generated_at": "2026-12-17T08:05:26.328044+00:00",
         "totals": {
           "personas_run": 3,
           "pass": 56,
