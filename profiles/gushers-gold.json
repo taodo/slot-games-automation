@@ -98,6 +98,13 @@
         "rx": 0.41,
         "ry": 0.7
       }
+    ],
+    "fallback_clicks": [
+      {
+        "rx": 0.4997,
+        "ry": 0.8325,
+        "label": "skip_intro_icon"
+      }
     ]
   },
   "use_space_spin": true,

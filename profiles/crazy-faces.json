@@ -53,7 +53,14 @@
     "menu": {
       "rx": 0.934,
       "ry": 0.98
-    }
+    },
+    "fallback_clicks": [
+      {
+        "rx": 0.885,
+        "ry": 0.865,
+        "label": "skip_next_icon_button"
+      }
+    ]
   },
   "use_space_spin": true,
   "reconcile": null,
@@ -108,7 +115,7 @@
   },
   "provider": "espresso-games",
   "flow": {
-    "post_reload_modal_retries": 4,
+    "post_reload_modal_retries": 3,
     "refocus_iframe_after_bg": true
   }
 }

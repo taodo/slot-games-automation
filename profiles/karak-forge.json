@@ -67,7 +67,14 @@
     "bet_button": {
       "rx": 0.284,
       "ry": 0.903
-    }
+    },
+    "fallback_clicks": [
+      {
+        "rx": 0.5,
+        "ry": 0.47,
+        "label": "dismiss Karak Forge info overlay (center"
+      }
+    ]
   },
   "use_space_spin": true,
   "startup_clicks": [
@@ -137,7 +144,7 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 300,
+    "settle_frames": 120,
     "post_reload_settle_s": 16,
     "post_offline_settle_s": 16,
     "post_bg_settle_s": 7,

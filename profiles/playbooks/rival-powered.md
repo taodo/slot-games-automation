@@ -9,11 +9,12 @@
 - **Hermes Learned:** For rival-powered base-game visual checks, before treating a HUD/chrome similarity shortfall as a regression, confirm the logo/reel-frame overlap and symbol bleed against the design spec, and verify that no translucent ghost/hover element is present after canvas settle. If the artifacts are design-intended, re-baseline the visual-diff reference; if the score remains below threshold after settle, report as visual_regression with the specific region, not as a blocker.
 - **Hermes Learned:** For rival-powered games, merge the spin and endround responses that share tid/round_id, and wait for canvas settle, before running FIN-012 balance reconciliation. Do not read balance from a spin response alone.
 - **Hermes Learned:** For rival-powered games, wait for the paired endround response (same tid/round_id) and canvas settle (settle_frames=120) before reading win or balance for FIN-005-class financial checks. Do not record a game bug until the balance delta is confirmed after settle.
+- **Hermes Learned:** For rival-powered games, after an offline/reconnect cycle, do not declare recovery from a screenshot alone. Wait for canvas settle and confirm a spin-trigger reachable state (spin control present and a spin POST accepted, or a clean spin request observed on SlotsService) before recording NET-001 PASS or FAIL. If no spin POST is observed within the settle window, mark NET-001 as BLOCKED/inconclusive and do not trigger malformed-JSON faults (NEG-010) until the spin trigger is confirmed reachable.
 
 ```json hermes-overrides
 {
   "timing": {
-    "settle_frames": 180,
+    "settle_frames": 120,
     "post_reload_settle_s": 15,
     "post_offline_settle_s": 14,
     "post_bg_settle_s": 7

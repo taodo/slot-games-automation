@@ -89,10 +89,10 @@
   "reconcile": null,
   "hud_regions": {
     "balance": {
-      "rx": 0.22,
-      "ry": 0.84,
-      "rw": 0.16,
-      "rh": 0.12
+      "rx": 0.2614,
+      "ry": 0.9208,
+      "rw": 0.0824,
+      "rh": 0.0396
     },
     "win": {
       "rx": 0.44,
@@ -101,10 +101,10 @@
       "rh": 0.12
     },
     "bet": {
-      "rx": 0.63,
-      "ry": 0.84,
-      "rw": 0.16,
-      "rh": 0.12
+      "rx": 0.6719,
+      "ry": 0.9228,
+      "rw": 0.0514,
+      "rh": 0.0355
     }
   },
   "protocol": {
@@ -153,9 +153,9 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 270,
+    "settle_frames": 120,
     "post_reload_settle_s": 15,
-    "post_offline_settle_s": 14,
+    "post_offline_settle_s": 6,
     "post_bg_settle_s": 7
   },
   "provider": "rival-powered",
@@ -174,7 +174,8 @@
   "flow": {
     "post_reload_modal_retries": 4,
     "post_bg_extra_wait_ms": 750,
-    "post_offline_extra_wait_ms": 1000,
-    "refocus_iframe_after_bg": true
+    "post_offline_extra_wait_ms": 2000,
+    "refocus_iframe_after_bg": true,
+    "post_offline_modal_retries": 2
   }
 }

@@ -235,6 +235,11 @@ def test_offline_reconnect(self):
         if not self.recover_from_blocking_screen(f'net-001-reconnect-{step + 1}'):
             break
     res = self.run_spin_test('net-001-post-offline', click_count=1)
+    if not res and live_box:
+        # If the game was inside an interactive Pick-a-Bonus round during reconnect, finish it and re-test spin
+        if self.play_pick_bonus('net-001-bonus', live_box):
+            self.wait_for_canvas_settled(max_seconds=4, stable_checks=2)
+            res = self.run_spin_test('net-001-post-offline-retry', click_count=1)
     shot = 'net-001-post-offline-settled.png' if (self.destination / 'net-001-post-offline-settled.png').exists() else self.screenshot('net-001-reconnect')
     self.record_scenario(
         'NET-001',

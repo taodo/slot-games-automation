@@ -2070,14 +2070,34 @@ def main():
         with sync_playwright() as playwright:
             launch_args = ['--force-device-scale-factor=1', '--window-size=1920,1080']
             custom_exe = os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE')
+            browser = None
             if custom_exe:
                 browser = playwright.chromium.launch(headless=args.headless, executable_path=custom_exe, args=launch_args)
             else:
                 try:
                     browser = playwright.chromium.launch(headless=args.headless, args=launch_args)
                 except Exception as launch_err:
-                    print(f'[WARN] Default Chromium launch failed ({type(launch_err).__name__}); falling back to system Chrome...')
-                    browser = playwright.chromium.launch(headless=args.headless, channel='chrome', args=launch_args)
+                    print(f'[WARN] Default Chromium launch failed ({type(launch_err).__name__}); scanning alternate Chromium builds...')
+                    search_roots = []
+                    if os.environ.get('PLAYWRIGHT_BROWSERS_PATH'):
+                        search_roots.append(Path(os.environ['PLAYWRIGHT_BROWSERS_PATH']))
+                    local_app = os.environ.get('LOCALAPPDATA')
+                    if local_app:
+                        search_roots.append(Path(local_app) / 'ms-playwright')
+                    candidates = []
+                    for sroot in search_roots:
+                        if sroot.exists():
+                            candidates.extend(sorted(sroot.glob('chromium-*/chrome-win64/chrome.exe'), reverse=True))
+                    for cand in candidates:
+                        try:
+                            browser = playwright.chromium.launch(headless=args.headless, executable_path=str(cand), args=launch_args)
+                            print(f'[INFO] Using Playwright Chromium build: {cand}')
+                            break
+                        except Exception:
+                            browser = None
+                    if browser is None:
+                        print('[WARN] Alternate Chromium builds unavailable; falling back to system Chrome...')
+                        browser = playwright.chromium.launch(headless=args.headless, channel='chrome', args=launch_args)
             video_dir = destination / '_video_tmp'
             har_tmp = destination / '_har_tmp.har'
             ctx_kwargs = {'viewport': {'width': 1920, 'height': 1080}, 'device_scale_factor': 1}
@@ -2088,7 +2108,17 @@ def main():
                 ctx_kwargs['record_har_path'] = str(har_tmp)
             try:
                 context = browser.new_context(**ctx_kwargs)
-                runner = AutoDemoRunner(context.new_page(), destination, local_profile, discover=(args.discover or args.calibrate), max_rounds=effective_max_rounds, ai_client=persona_ai, persona=active_persona, update_baselines=args.update_baselines)
+                try:
+                    page = context.new_page()
+                except Exception as page_err:
+                    print(f'[WARN] context.new_page() failed ({type(page_err).__name__}); retrying once...')
+                    try:
+                        context.close()
+                    except Exception:
+                        pass
+                    context = browser.new_context(**ctx_kwargs)
+                    page = context.new_page()
+                runner = AutoDemoRunner(page, destination, local_profile, discover=(args.discover or args.calibrate), max_rounds=effective_max_rounds, ai_client=persona_ai, persona=active_persona, update_baselines=args.update_baselines)
                 try:
                     runner.start_demo()
                     explicit_keys = [k.strip() for k in args.calibrate_keys.split(',') if k.strip()] if args.calibrate_keys else None
