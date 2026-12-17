@@ -2,6 +2,38 @@
 
 from decimal import Decimal
 import json
+import time
+
+
+def _wait_autoplay_spins_with_watchdog(self, start_idx, target_spins, timeout_s=24, idle_trigger_s=10.0, max_interventions=2, tag='autoplay'):
+    """Wait for target autoplay spins; if idle >= 10s (e.g. bonus/free-spin modal), invoke AI/OCR recovery."""
+    t_start = time.monotonic()
+    last_progress = t_start
+    last_count = 0
+    interventions = 0
+    bonus_interrupted = False
+
+    while (time.monotonic() - t_start) < timeout_s:
+        bodies = [b for r, _, b in self.spin_requests_since(start_idx) if r.get('status') in (200, 201) and isinstance(b, dict)]
+        cur_count = self._count_logical_spins(bodies)
+        if cur_count >= target_spins:
+            return cur_count, bonus_interrupted
+        if cur_count > last_count:
+            last_count = cur_count
+            last_progress = time.monotonic()
+            if bodies and self._free_spins_left(bodies[-1]) > 0:
+                bonus_interrupted = True
+        idle_elapsed = time.monotonic() - last_progress
+        if idle_elapsed >= idle_trigger_s and interventions < max_interventions:
+            interventions += 1
+            recovered = self.recover_from_blocking_screen(f'{tag}-idle-{interventions}')
+            if recovered:
+                bonus_interrupted = True
+            last_progress = time.monotonic()
+        self.next_frame(30)
+
+    bodies = [b for r, _, b in self.spin_requests_since(start_idx) if r.get('status') in (200, 201) and isinstance(b, dict)]
+    return self._count_logical_spins(bodies), bonus_interrupted
 
 
 def test_autoplay_lifecycle(self):
@@ -19,12 +51,12 @@ def test_autoplay_lifecycle(self):
     pre_bodies = [b for r, _, b in self.spin_requests_since(0) if r.get('status') in (200, 201) and isinstance(b, dict)]
     pre_bal = self._extract_balance_from_spin(pre_bodies)
 
-    # AUTO-001: Start autoplay, run 3 spins, then stop manually and verify halt
+    # AUTO-001: Start autoplay, run 3 spins with 10s idle AI watchdog, then stop manually and verify halt
     start = self.mark('autospin-run')
+    auto_start_offset = round(time.monotonic() - self.video_start_ts, 2) if getattr(self, 'video_start_ts', None) else None
     mode, preset = self._start_autoplay_if_modal(auto_xy, start)
-    self.wait_for(
-        lambda: self._count_logical_spins([b for r, _, b in self.spin_requests_since(start) if r.get('status') in (200, 201) and isinstance(b, dict)]) >= 3,
-        seconds=24,
+    _, watchdog_bonus = _wait_autoplay_spins_with_watchdog(
+        self, start, target_spins=3, timeout_s=24, idle_trigger_s=10.0, max_interventions=2, tag='autospin-run'
     )
     self.click_coord(*stop_xy)
     self.wait_for_canvas_settled(max_seconds=5, stable_checks=2)
@@ -64,9 +96,10 @@ def test_autoplay_lifecycle(self):
         dedup_bodies.append(b)
     prev_b = pre_bal
     math_ok, math_bad = 0, 0
+    first_bad_ctx = ''
     bets_seen = set()
-    bonus_seen = False
-    for b in dedup_bodies:
+    bonus_seen = bool(watchdog_bonus)
+    for spin_idx, b in enumerate(dedup_bodies, 1):
         bet_v = self._extract_bet_from_spin([b])
         bal_v = self._extract_balance_from_spin([b])
         win_v = self._extract_win_from_spin([b])
@@ -80,6 +113,9 @@ def test_autoplay_lifecycle(self):
                 math_ok += 1
             else:
                 math_bad += 1
+                if not first_bad_ctx:
+                    diff = bal_v - exp
+                    first_bad_ctx = f' — spin #{spin_idx}: prior {prev_b} - bet {bet_v} + win {win_v} = expected {exp}, actual {bal_v} (diff {diff:+})'
         if bal_v is not None:
             prev_b = bal_v
     if math_ok == 0 and math_bad == 0:
@@ -87,16 +123,20 @@ def test_autoplay_lifecycle(self):
     elif math_bad == 0:
         self.record_scenario('AUTO-002', 'LIVE', 'PASS', f'All {math_ok}/{math_ok} autoplay spins reconciled cleanly')
     else:
-        self.record_scenario('AUTO-002', 'LIVE', 'FAIL', f'{math_bad}/{math_ok + math_bad} autoplay spins failed balance reconciliation')
+        self.record_scenario('AUTO-002', 'LIVE', 'FAIL', f'{math_bad}/{math_ok + math_bad} autoplay spins failed balance reconciliation{first_bad_ctx}')
+        if auto_start_offset is not None and self.scenarios:
+            # Anchor video clip to the actual autoplay spin window rather than post-timeout idle wait
+            self.scenarios[-1]['video_offset_s'] = round(auto_start_offset + 14.0, 2)
 
     # AUTO-003: Full preset completion (only when modal preset <= 10 is available)
     if preset and isinstance(preset, int) and preset <= 10 and self.rounds_executed + preset <= self.max_rounds:
         p_start = self.mark('autospin-preset-full')
         self._start_autoplay_if_modal(auto_xy, p_start)
-        self.wait_for(
-            lambda: self._count_logical_spins([b for r, _, b in self.spin_requests_since(p_start) if r.get('status') in (200, 201) and isinstance(b, dict)]) >= preset,
-            seconds=preset * 7,
+        _, p_bonus = _wait_autoplay_spins_with_watchdog(
+            self, p_start, target_spins=preset, timeout_s=preset * 7, idle_trigger_s=10.0, max_interventions=2, tag='autospin-preset'
         )
+        if p_bonus:
+            bonus_seen = True
         self.next_frame(180)
         p_count = self._count_logical_spins([b for r, _, b in self.spin_requests_since(p_start) if r.get('status') in (200, 201) and isinstance(b, dict)])
         self.rounds_executed += p_count

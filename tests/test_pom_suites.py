@@ -49,6 +49,39 @@ class TestPOMStructure(unittest.TestCase):
             self.assertEqual(page_obj.run_reload_recovery_test(), 'rec-ok')
             m_rec.assert_called_once_with(page_obj)
 
+    def test_autoplay_idle_watchdog_triggers_ai_recovery_on_popup(self):
+        class _FakeGamePage:
+            def __init__(self):
+                self.recovered_tags = []
+                self.spins = [{'tid': '1'}]
+
+            def spin_requests_since(self, _idx):
+                return [({'status': 200}, {}, b) for b in self.spins]
+
+            def _count_logical_spins(self, bodies):
+                return len(bodies)
+
+            def _free_spins_left(self, _body):
+                return 0
+
+            def recover_from_blocking_screen(self, tag):
+                self.recovered_tags.append(tag)
+                # Simulate AI clicking CONTINUE on bonus popup -> 2 more spins arrive
+                self.spins.extend([{'tid': '2'}, {'tid': '3'}])
+                return True
+
+            def next_frame(self, _frames=30):
+                import time
+                time.sleep(0.02)
+
+        fake = _FakeGamePage()
+        count, bonus_interrupted = autoplay_suite._wait_autoplay_spins_with_watchdog(
+            fake, start_idx=0, target_spins=3, timeout_s=1.0, idle_trigger_s=0.05, max_interventions=2, tag='test-auto'
+        )
+        self.assertEqual(count, 3)
+        self.assertTrue(bonus_interrupted)
+        self.assertEqual(fake.recovered_tags, ['test-auto-idle-1'])
+
 
 if __name__ == '__main__':
     unittest.main()

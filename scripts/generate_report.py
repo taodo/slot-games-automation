@@ -601,9 +601,11 @@ def render_dashboard_html(summary, analysis, discovery=None, run_dir=None, meta=
         for vc in video_clips:
             vfile = vc.get('file')
             if vfile:
+                cap_txt = vc.get('caption') or f'FAIL {vc.get("id")}'
                 v_cards.append(
                     f'<div style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:10px">'
-                    f'<div style="font-weight:700;margin-bottom:6px">{esc(vc.get("id"))} <span class="meta">(@ {esc(vc.get("offset_s"))}s)</span></div>'
+                    f'<div style="font-weight:700;margin-bottom:4px">{esc(vc.get("id"))} <span class="meta">(@ {esc(vc.get("offset_s"))}s)</span></div>'
+                    f'<div style="background:#1e293b;color:#fde047;border-left:3px solid #facc15;padding:5px 8px;border-radius:4px;font-size:0.78rem;margin-bottom:8px">{esc(cap_txt)}</div>'
                     f'<video controls preload="metadata" style="width:100%;max-height:320px;border-radius:6px" src="{esc(vfile)}"></video>'
                     f'</div>'
                 )

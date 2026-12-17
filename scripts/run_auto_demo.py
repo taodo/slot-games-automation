@@ -55,7 +55,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILES_DIR = ROOT / 'profiles'
 PROVIDERS_DIR = PROFILES_DIR / 'providers'
 GAMES_CONFIG_PATH = PROFILES_DIR / 'games_config.json'
-PROJECTION = ROOT / 'evidence/network/passive-api/projection.json'
+PROJECTION = ROOT / 'profiles/projection.json'
 
 
 def _merge_template_defaults(target, defaults):

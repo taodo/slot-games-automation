@@ -126,6 +126,14 @@ def route(url):
 
 
 DEFAULT_HOSTS = set()
+DEFAULT_PROJECTION_FIELDS = {
+    'balance', 'Balance', 'BalanceBefore', 'BalanceAfter', 'RealBalance', 'BonusBalance',
+    'bet', 'totalBet', 'TotalBet', 'TotalBetAmount', 'Stake', 'actionCost', 'bets', 'defaultBet', 'minBet', 'maxBet',
+    'win', 'totalWin', 'TotalWinAmount', 'creditsWon', 'pending_win', 'sub_game_win',
+    'freespin', 'freespins', 'freeSpins', 'freespins_won', 'freespins_available',
+    'currency', 'CurrencyCode', 'state', 'error', 'ErrCode', 'game_id', 'sub_game_id',
+}
+DEFAULT_PROJECTION_IDENTIFIERS = {'tid', 'last_tid', 'Id', 'id', 'RoundId', 'GameNum', 'txID', 'hid', 'round_id', 'tx_id'}
 
 
 class PassiveNetwork:
@@ -262,8 +270,8 @@ class PassiveNetwork:
             with temporary.open('w', encoding='utf-8') as stream:
                 for row, request, response in samples_snapshot:
                     rules = config.get(row['url'], {})
-                    fields = set(rules.get('fields', []))
-                    identifiers = set(rules.get('identifiers', []))
+                    fields = set(rules.get('fields', [])) or DEFAULT_PROJECTION_FIELDS
+                    identifiers = set(rules.get('identifiers', [])) or (DEFAULT_PROJECTION_IDENTIFIERS if not rules else set())
                     sample = dict(row, request=self.project(request, (), fields, identifiers, ui_checks), response=self.project(response, (), fields, identifiers, ui_checks))
                     stream.write(json.dumps(sample, ensure_ascii=True) + '\n')
             for attempt in range(6):
