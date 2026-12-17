@@ -134,6 +134,50 @@ class TestPOMStructure(unittest.TestCase):
         self.assertEqual(fin_bad['FIN-010']['status'], 'FAIL')
         self.assertEqual(fin_bad['FIN-011']['status'], 'PASS')
 
+    def test_open_demo_restore_win_and_non_financial_echo_round_id_filtered(self):
+        from slot_validation import normalize_rounds, run_financial_assertions
+
+        rival_profile = {
+            'name': 'demo-rival',
+            'endpoints': {'spin': '/rival/engine/Slots/SlotsService.php'},
+            'protocol': {
+                'provider': 'rival-powered',
+                'field_map': {
+                    'round_id': 'tid', 'balance_after': 'balance', 'total_bet': 'actionCost', 'total_win': 'win',
+                },
+            },
+        }
+        rows = [
+            # open-demo restores an old session win=10 with bet=0 -> must be skipped, not counted as a live spin
+            {'kind': 'http', 'method': 'POST', 'url': 'https://example.com/rival/engine/Slots/SlotsService.php', 'status': 200,
+             'scenario': 'open-demo', 'response': {'tid': 'id-001', 'actionCost': 0, 'win': 10, 'balance': 2000.0}},
+            {'kind': 'http', 'method': 'POST', 'url': 'https://example.com/rival/engine/Slots/SlotsService.php', 'status': 200,
+             'scenario': 'normal-spin-1', 'response': {'tid': 'id-001', 'actionCost': 1.0, 'win': 0, 'balance': 1999.0}},
+        ]
+        opening, rounds = normalize_rounds(rows, rival_profile)
+        self.assertEqual(len(rounds), 1)
+        self.assertEqual(rounds[0]['scenario'], 'normal-spin-1')
+
+        # Gaming1-style WS bet-button echo repeating existing round_id without monetary values must not fail FIN-006/010/011
+        g1_profile = {
+            'name': 'demo-g1',
+            'protocol': {
+                'transport': 'websocket',
+                'operations': [{'operation': 'spin_init', 'transport': 'websocket', 'response_has_key': 'MasterGameResponse.RoundId'}],
+                'field_map': {'round_id': 'MasterGameResponse.RoundId'},
+            },
+        }
+        ws_rows = [
+            {'kind': 'websocket_frame', 'direction': 'framereceived', 'url': 'wss://host/socket.io/1/websocket/abc',
+             'scenario': 'normal-spin-1', 'response': {'MasterGameResponse': {'RoundId': 'r-100'}}},
+            {'kind': 'websocket_frame', 'direction': 'framereceived', 'url': 'wss://host/socket.io/1/websocket/abc',
+             'scenario': 'bet-max-ceiling', 'response': {'MasterGameResponse': {'RoundId': 'r-100'}}},
+        ]
+        _, g1_rounds = normalize_rounds(ws_rows, g1_profile)
+        self.assertEqual(len(g1_rounds), 1)
+        g1_fin = run_financial_assertions(g1_rounds)
+        self.assertEqual(g1_fin['FIN-006']['status'], 'PASS')
+
 
 if __name__ == '__main__':
     unittest.main()

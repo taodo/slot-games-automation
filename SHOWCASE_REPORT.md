@@ -1,6 +1,6 @@
 # Multi-Game Slot Automation & Financial Validation — Showcase Report
 
-Generated: `2026-12-17T03:33:44.706283+00:00`
+Generated: `2026-12-17T07:46:48.030546+00:00`
 
 ## 1. Execution Summary
 
@@ -16,4 +16,9 @@ Generated: `2026-12-17T03:33:44.706283+00:00`
 
 | Game | Provider | Latest Run | Readiness | Pass / Fail / Blocked | Perf Health |
 |---|---|---|---|---|---|
-| gushers-gold | `rival-powered` | `20261217T032420851646Z-diligent` | `BLOCKED — DO NOT RELEASE` | 14 / 6 / 1 | `WARNING / LEAK RISK` |
+| karak-forge | `gaming1` | `20261217T044514863950Z-diligent` | `BLOCKED — DO NOT RELEASE` | 21 / 4 / 8 | `WARNING / LEAK RISK` |
+| gnome-sweet-home | `rival-powered` | `20261217T050350044509Z-diligent` | `CONDITIONAL — REVIEW BLOCKERS` | 16 / 0 / 4 | `WARNING / LEAK RISK` |
+| cream-of-the-crop | `rival-powered` | `20261217T051144966168Z-diligent` | `CONDITIONAL — REVIEW BLOCKERS` | 16 / 0 / 4 | `HEALTHY` |
+| crazy-faces | `espresso-games` | `20261217T043239104084Z-diligent` | `CONDITIONAL — REVIEW BLOCKERS` | 14 / 0 / 6 | `MODERATE` |
+| gushers-gold | `rival-powered` | `20261217T042619162608Z-diligent` | `CONDITIONAL — REVIEW BLOCKERS` | 15 / 0 / 1 | `HEALTHY` |
+| fur-balls | `pariplay` | `20261217T041227481093Z-diligent` | `CONDITIONAL — REVIEW BLOCKERS` | 21 / 0 / 1 | `MODERATE` |

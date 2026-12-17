@@ -153,7 +153,7 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 120,
+    "settle_frames": 270,
     "post_reload_settle_s": 15,
     "post_offline_settle_s": 14,
     "post_bg_settle_s": 7

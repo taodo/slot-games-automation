@@ -130,6 +130,8 @@ DEFAULT_PROJECTION_FIELDS = {
     'balance', 'Balance', 'BalanceBefore', 'BalanceAfter', 'RealBalance', 'BonusBalance',
     'bet', 'totalBet', 'TotalBet', 'TotalBetAmount', 'Stake', 'actionCost', 'bets', 'defaultBet', 'minBet', 'maxBet',
     'win', 'totalWin', 'TotalWinAmount', 'creditsWon', 'pending_win', 'sub_game_win',
+    'Value', 'PlayerCredits', 'GameCredits', 'CurrentRoundCreditsWinnings', 'CurrentWinningsCredits',
+    'MinStake', 'MaxStake', 'NextStake', 'IsRunningBonus', 'IsFinishedBonus',
     'freespin', 'freespins', 'freeSpins', 'freespins_won', 'freespins_available',
     'currency', 'CurrencyCode', 'state', 'error', 'ErrCode', 'game_id', 'sub_game_id',
 }
@@ -269,7 +271,7 @@ class PassiveNetwork:
             samples_snapshot = list(self.samples)
             with temporary.open('w', encoding='utf-8') as stream:
                 for row, request, response in samples_snapshot:
-                    rules = config.get(row['url'], {})
+                    rules = config.get(row['url']) or config.get(route(row['url'])) or {}
                     fields = set(rules.get('fields', [])) or DEFAULT_PROJECTION_FIELDS
                     identifiers = set(rules.get('identifiers', [])) or (DEFAULT_PROJECTION_IDENTIFIERS if not rules else set())
                     sample = dict(row, request=self.project(request, (), fields, identifiers, ui_checks), response=self.project(response, (), fields, identifiers, ui_checks))

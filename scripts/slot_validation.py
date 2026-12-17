@@ -158,8 +158,12 @@ def normalize_rounds(rows, profile):
         err_code = get_path(resp, fmap.get('err_code', ''))
         currency = get_path(resp, fmap.get('currency', '')) or currency_default
 
-        # Skip pre-spin open-demo init/config calls that carry zero bet & zero win
-        if row.get('scenario') == 'open-demo' and bet_deducted in (None, Decimal(0)) and win_credited in (None, Decimal(0)):
+        # Skip pre-spin open-demo init/restore packets where no wager was placed (bet=0/None)
+        if row.get('scenario') == 'open-demo' and bet_deducted in (None, Decimal(0)):
+            continue
+
+        # Skip non-financial UI echo frames (e.g. bet-increase/max-ceiling WS acks) that repeat an existing round_id without monetary fields
+        if round_id and round_id in by_round_id and all(x is None for x in (bet_deducted, win_credited, bal_before, bal_after)):
             continue
 
         if bal_before is None:
