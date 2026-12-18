@@ -83,6 +83,13 @@
         "rx": 0.41,
         "ry": 0.7
       }
+    ],
+    "fallback_clicks": [
+      {
+        "rx": 0.4997,
+        "ry": 0.8599,
+        "label": "skip/play intro button (icon-only, cente"
+      }
     ]
   },
   "use_space_spin": true,
@@ -153,7 +160,7 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 120,
+    "settle_frames": 210,
     "post_reload_settle_s": 15,
     "post_offline_settle_s": 6,
     "post_bg_settle_s": 7

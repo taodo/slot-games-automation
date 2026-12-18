@@ -3,6 +3,7 @@
 - **Transport & Settlement:** Binary/Socket.IO WebSocket frames (`42[...]`) inside `game-lobby.gaming1.com`; decode WS payloads before asserting bet/win/balance.
 - **UI & Modals:** Startup sound/promo overlays block spin until dismissed; `bet` and `menu` controls sit on the lower bar—use AI Vision or `startup_clicks` if spin produces 0 frames.
 - **Edge Cases:** Rapid bet clicks can emit duplicate requests (`bet-rapid-adjust-spin`); `autoplay` may be disabled on some demo lobbies (`AUTO-003`).
+- **Hermes Learned:** On gaming1, after each bet_plus/bet_minus click, wait for the settle window and confirm the bet change from the WS bet field before asserting. Verify the bet_plus/bet_minus coordinates against base-game-ready.png when BET checks are blocked or unchanged. If a balance delta equals exactly one bet amount, search WS traffic for duplicate bet requests before classifying the failure as a game bug.
 
 ```json hermes-overrides
 {

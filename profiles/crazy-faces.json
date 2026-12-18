@@ -109,13 +109,17 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 120,
-    "post_reload_settle_s": 16,
-    "post_reload_iframe_wait_s": 15
+    "settle_frames": 210,
+    "post_reload_settle_s": 6,
+    "post_reload_iframe_wait_s": 15,
+    "post_offline_settle_s": 13,
+    "post_bg_settle_s": 7
   },
   "provider": "espresso-games",
   "flow": {
     "post_reload_modal_retries": 3,
-    "refocus_iframe_after_bg": true
+    "refocus_iframe_after_bg": true,
+    "post_bg_extra_wait_ms": 750,
+    "post_offline_extra_wait_ms": 1000
   }
 }

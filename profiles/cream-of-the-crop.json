@@ -83,7 +83,19 @@
       }
     ],
     "bet_plus": null,
-    "bet_minus": null
+    "bet_minus": null,
+    "fallback_clicks": [
+      {
+        "rx": 0.4998,
+        "ry": 0.8329,
+        "label": "skip intro play button"
+      },
+      {
+        "rx": 0.932,
+        "ry": 0.548,
+        "label": "skip big win animation (>| icon)"
+      }
+    ]
   },
   "use_space_spin": true,
   "reconcile": null,
@@ -153,7 +165,7 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 210,
+    "settle_frames": 180,
     "post_reload_settle_s": 15,
     "post_offline_settle_s": 14,
     "post_bg_settle_s": 7

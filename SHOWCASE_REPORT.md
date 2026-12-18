@@ -1,6 +1,6 @@
 # Multi-Game Slot Automation & Financial Validation — Showcase Report
 
-Generated: `2026-12-17T10:58:01.980172+00:00`
+Generated: `2026-12-18T05:54:28.922727+00:00`
 
 ## 1. Execution Summary
 
@@ -16,9 +16,9 @@ Generated: `2026-12-17T10:58:01.980172+00:00`
 
 | Game | Provider | Latest Run | Readiness | Pass / Fail / Blocked | Perf Health |
 |---|---|---|---|---|---|
-| cream-of-the-crop | `rival-powered` | `20261217T105159701543Z-diligent` | `CONDITIONAL — REVIEW BLOCKERS` | 12 / 0 / 1 | `MODERATE` |
-| gnome-sweet-home | `rival-powered` | `20261217T104605732154Z-chaotic` | `CONDITIONAL — REVIEW BLOCKERS` | 18 / 0 / 4 | `MODERATE` |
-| karak-forge | `gaming1` | `20261217T102906103304Z-chaotic` | `BLOCKED — DO NOT RELEASE` | 17 / 6 / 1 | `WARNING / LEAK RISK` |
-| crazy-faces | `espresso-games` | `20261217T101623622015Z-diligent` | `BLOCKED — DO NOT RELEASE` | 14 / 1 / 6 | `MODERATE` |
-| gushers-gold | `rival-powered` | `20261217T100825975326Z-diligent` | `BLOCKED — DO NOT RELEASE` | 17 / 2 / 1 | `MODERATE` |
-| fur-balls | `pariplay` | `20261217T094920890559Z-diligent` | `CONDITIONAL — REVIEW BLOCKERS` | 28 / 0 / 2 | `MODERATE` |
+| cream-of-the-crop | `rival-powered` | `20261218T054724460843Z-diligent` | `CONDITIONAL — REVIEW BLOCKERS` | 13 / 0 / 1 | `MODERATE` |
+| gnome-sweet-home | `rival-powered` | `20261218T053742131841Z-diligent` | `BLOCKED — DO NOT RELEASE` | 13 / 1 / 1 | `WARNING / LEAK RISK` |
+| karak-forge | `gaming1` | `20261218T052904791870Z-diligent` | `BLOCKED — DO NOT RELEASE` | 4 / 5 / 23 | `HEALTHY` |
+| crazy-faces | `espresso-games` | `20261218T051627442175Z-diligent` | `BLOCKED — DO NOT RELEASE` | 13 / 2 / 6 | `MODERATE` |
+| gushers-gold | `rival-powered` | `20261218T050856002009Z-diligent` | `CONDITIONAL — REVIEW BLOCKERS` | 18 / 0 / 2 | `MODERATE` |
+| fur-balls | `pariplay` | `20261218T050003639685Z-chaotic` | `READY FOR RELEASE` | 19 / 0 / 0 | `WARNING / LEAK RISK` |

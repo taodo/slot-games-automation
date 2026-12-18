@@ -105,6 +105,28 @@
         "ry": 0.8325,
         "label": "skip_intro_icon"
       }
+    ],
+    "bonus_actions": [
+      {
+        "action_type": "click",
+        "rx": 0.392,
+        "ry": 0.232,
+        "label": "choose_middle_oil_rig"
+      },
+      {
+        "action_type": "drag",
+        "rx": 0.7375,
+        "ry": 0.2071,
+        "to_rx": 0.7375,
+        "to_ry": 0.6081,
+        "label": "pull red depth lever down"
+      },
+      {
+        "action_type": "click",
+        "rx": 0.7375,
+        "ry": 0.8782,
+        "label": "REVEAL"
+      }
     ]
   },
   "use_space_spin": true,
@@ -167,7 +189,7 @@
     "space_spin": true
   },
   "timing": {
-    "settle_frames": 120,
+    "settle_frames": 180,
     "post_reload_settle_s": 15,
     "post_offline_settle_s": 5,
     "post_bg_settle_s": 3

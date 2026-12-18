@@ -243,7 +243,7 @@
     }
   },
   "timing": {
-    "settle_frames": 240,
+    "settle_frames": 270,
     "post_reload_settle_s": 15,
     "post_reload_iframe_wait_s": 8,
     "post_offline_settle_s": 6
